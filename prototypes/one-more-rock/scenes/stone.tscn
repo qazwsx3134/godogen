@@ -1,5 +1,7 @@
 [gd_scene format=4]
 
+[ext_resource type="Script" path="res://stone_fracture.gd" id="1_hmdus"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bmt60"]
 albedo_color = Color(0.48235294, 0.50980395, 0.5254902, 1)
 
@@ -61,6 +63,7 @@ radial_segments = 5
 rings = 0
 
 [node name="Stone" type="StaticBody3D" unique_id=1971923717]
+script = ExtResource("1_hmdus")
 
 [node name="Shell" type="MeshInstance3D" parent="." unique_id=1974958440]
 material_override = SubResource("StandardMaterial3D_bmt60")
@@ -102,3 +105,18 @@ mesh = SubResource("CylinderMesh_uitxq")
 transform = Transform3D(-0.11157191, -0.9937184, 0.008688054, 0.9937184, -0.11163986, -0.007766911, 0.008688054, 0.007766911, 0.9999321, -0.038608734, 0.6578138, 0.36250204)
 material_override = SubResource("StandardMaterial3D_0ek5v")
 mesh = SubResource("CylinderMesh_3rvyy")
+
+[node name="ShellShards" type="Node3D" parent="." unique_id=233685191]
+unique_name_in_owner = true
+visible = false
+
+[node name="InnerCore" type="Node3D" parent="." unique_id=629238379]
+unique_name_in_owner = true
+visible = false
+
+[node name="CrackGlowLight" type="OmniLight3D" parent="." unique_id=2114696671]
+unique_name_in_owner = true
+visible = false
+light_color = Color(1, 0.9137255, 0.65882355, 1)
+light_energy = 0.0
+omni_range = 2.0

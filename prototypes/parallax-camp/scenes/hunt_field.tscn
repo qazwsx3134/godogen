@@ -1,0 +1,1549 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hunt_field.gd" id="1_dw73k"]
+[ext_resource type="Texture2D" path="res://art/final/sky.png" id="2_lkyo7"]
+[ext_resource type="Texture2D" path="res://art/final/sky_night.png" id="3_jqmxx"]
+[ext_resource type="Texture2D" path="res://art/final/far.png" id="4_boa47"]
+[ext_resource type="Texture2D" path="res://art/final/mid.png" id="5_dnuej"]
+[ext_resource type="Texture2D" path="res://art/final/near.png" id="6_h118j"]
+[ext_resource type="Texture2D" path="res://art/final/closest.png" id="7_6uaaa"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="8_8sttn"]
+[ext_resource type="Texture2D" path="res://assets/items/short_sword_01.png" id="9_ogowy"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="10_fc6mx"]
+[ext_resource type="Script" path="res://scripts/sfx.gd" id="11_wr4xc"]
+[ext_resource type="Theme" path="res://scenes/fantasy_theme.tres" id="12_g5dwi"]
+[ext_resource type="Script" path="res://addons/proto_kit/ui_anim/tween_once.gd" id="13_a4v7f"]
+[ext_resource type="Texture2D" path="res://assets/items/gold-coin_pile-S_01.png" id="14_qln20"]
+[ext_resource type="PackedScene" path="res://scenes/fantasy_slot.tscn" id="15_iqqo4"]
+[ext_resource type="Texture2D" path="res://assets/items/potion_red_01.png" id="16_ygcbx"]
+[ext_resource type="Texture2D" path="res://assets/items/potion_blue_01.png" id="17_jwtuh"]
+[ext_resource type="PackedScene" path="res://scenes/fantasy_button.tscn" id="18_5thlr"]
+[ext_resource type="AudioStream" path="res://assets/sfx/hover.ogg" id="19_daxq7"]
+[ext_resource type="AudioStream" path="res://assets/sfx/unhover.ogg" id="20_eimk5"]
+[ext_resource type="AudioStream" path="res://assets/sfx/press.ogg" id="21_yh3gl"]
+[ext_resource type="Script" path="res://addons/proto_kit/floating_stick.gd" id="22_l0t1f"]
+[ext_resource type="Script" path="res://addons/proto_kit/ui_anim/container_tween.gd" id="23_g6wmp"]
+[ext_resource type="AudioStream" path="res://assets/sfx/appear.ogg" id="24_naks3"]
+[ext_resource type="PackedScene" path="res://addons/proto_kit/orientation_guard.tscn" id="25_ndgme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wr0v7"]
+bg_color = Color(0.08, 0.07, 0.1, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gqjin"]
+bg_color = Color(0.86, 0.24, 0.24, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ynpn8"]
+bg_color = Color(0.08, 0.07, 0.1, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5jcsl"]
+bg_color = Color(0.3, 0.5, 0.95, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jntpl"]
+bg_color = Color(0.08, 0.07, 0.1, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gj0mj"]
+bg_color = Color(0.95, 0.78, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6iurb"]
+bg_color = Color(0.1, 0.1, 0.15, 0.35)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.35)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_k5hhn"]
+bg_color = Color(1, 0.95, 0.85, 0.6)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.35)
+corner_radius_top_left = 45
+corner_radius_top_right = 45
+corner_radius_bottom_right = 45
+corner_radius_bottom_left = 45
+
+[node name="HuntField" type="Node2D" unique_id=578150205]
+script = ExtResource("1_dw73k")
+
+[node name="Screen" type="CanvasLayer" parent="." unique_id=142118246]
+layer = -1
+
+[node name="View" type="SubViewportContainer" parent="Screen" unique_id=1034000485]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+stretch_shrink = 3
+
+[node name="World" type="SubViewport" parent="Screen/View" unique_id=2089678466]
+unique_name_in_owner = true
+snap_2d_transforms_to_pixel = true
+canvas_item_default_texture_filter = 0
+audio_listener_enable_2d = true
+
+[node name="Sky" type="Parallax2D" parent="Screen/View/World" unique_id=1513603955]
+z_index = -7
+scroll_scale = Vector2(0.03, 0.15)
+scroll_offset = Vector2(-286, -14)
+repeat_size = Vector2(1080, 0)
+
+[node name="DaySky" type="Sprite2D" parent="Screen/View/World/Sky" unique_id=668320407]
+texture = ExtResource("2_lkyo7")
+centered = false
+
+[node name="NightSky" type="Sprite2D" parent="Screen/View/World/Sky" unique_id=1820176454]
+self_modulate = Color(1, 1, 1, 0)
+texture = ExtResource("3_jqmxx")
+centered = false
+
+[node name="Far" type="Parallax2D" parent="Screen/View/World" unique_id=2058209508]
+light_mask = 2
+z_index = -6
+scroll_scale = Vector2(0.1, 0.3)
+scroll_offset = Vector2(-542, 0)
+repeat_size = Vector2(1662, 0)
+
+[node name="Art" type="Sprite2D" parent="Screen/View/World/Far" unique_id=1243204074]
+light_mask = 2
+position = Vector2(0, 81)
+texture = ExtResource("4_boa47")
+centered = false
+
+[node name="Mid" type="Parallax2D" parent="Screen/View/World" unique_id=805459980]
+light_mask = 4
+z_index = -5
+scroll_scale = Vector2(0.24, 0.45)
+scroll_offset = Vector2(-305, 0)
+repeat_size = Vector2(1320, 0)
+
+[node name="Art" type="Sprite2D" parent="Screen/View/World/Mid" unique_id=863469222]
+light_mask = 4
+position = Vector2(0, 102)
+texture = ExtResource("5_dnuej")
+centered = false
+
+[node name="Near" type="Parallax2D" parent="Screen/View/World" unique_id=66180996]
+light_mask = 8
+z_index = -4
+scroll_scale = Vector2(0.45, 0.65)
+scroll_offset = Vector2(216, 0)
+repeat_size = Vector2(480, 0)
+repeat_times = 3
+
+[node name="Art" type="Sprite2D" parent="Screen/View/World/Near" unique_id=1466544001]
+light_mask = 8
+texture = ExtResource("6_h118j")
+centered = false
+
+[node name="Closest" type="Parallax2D" parent="Screen/View/World" unique_id=1806882445]
+light_mask = 16
+z_index = -3
+scroll_scale = Vector2(0.7, 0.85)
+scroll_offset = Vector2(336, 0)
+repeat_size = Vector2(480, 0)
+repeat_times = 3
+
+[node name="Art" type="Sprite2D" parent="Screen/View/World/Closest" unique_id=661894190]
+light_mask = 16
+texture = ExtResource("7_6uaaa")
+centered = false
+
+[node name="MapSlot" type="Node2D" parent="Screen/View/World" unique_id=556897148]
+unique_name_in_owner = true
+
+[node name="Mobs" type="Node2D" parent="Screen/View/World" unique_id=156780528]
+unique_name_in_owner = true
+
+[node name="Player" parent="Screen/View/World" unique_id=1198963220 instance=ExtResource("8_8sttn")]
+unique_name_in_owner = true
+position = Vector2(120, 214)
+collision_mask = 3
+
+[node name="Slash" type="Polygon2D" parent="Screen/View/World" unique_id=620246039]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+z_index = 5
+color = Color(1, 0.97, 0.82, 0.95)
+polygon = PackedVector2Array(-2, -14, 8, -10, 14, 0, 8, 10, -2, 14, 5, 6, 8, 0, 5, -6)
+
+[node name="Weapon" type="Sprite2D" parent="Screen/View/World" unique_id=765212180]
+unique_name_in_owner = true
+visible = false
+z_index = 3
+scale = Vector2(0.36, 0.36)
+texture = ExtResource("9_ogowy")
+offset = Vector2(14, -14)
+
+[node name="Spark" type="CPUParticles2D" parent="Screen/View/World" unique_id=50860678]
+unique_name_in_owner = true
+z_index = 6
+emitting = false
+amount = 12
+lifetime = 0.28
+one_shot = true
+explosiveness = 1.0
+spread = 180.0
+gravity = Vector2(0, 160)
+initial_velocity_min = 50.0
+initial_velocity_max = 120.0
+damping_min = 80.0
+damping_max = 140.0
+scale_amount_max = 2.0
+color = Color(1, 0.9, 0.6, 1)
+
+[node name="CameraRig" parent="Screen/View/World" unique_id=1801212460 instance=ExtResource("10_fc6mx")]
+unique_name_in_owner = true
+position = Vector2(240, 170)
+limits = Rect2(0, -80, 1440, 413)
+look_ahead_distance = 60.0
+
+[node name="Sfx" type="Node" parent="." unique_id=1813515629]
+unique_name_in_owner = true
+script = ExtResource("11_wr4xc")
+
+[node name="Hud" type="CanvasLayer" parent="." unique_id=767893487]
+
+[node name="Ui" type="Control" parent="Hud" unique_id=287116522]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("12_g5dwi")
+
+[node name="Numbers" type="Control" parent="Hud/Ui" unique_id=889863861]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Tags" type="Control" parent="Hud/Ui" unique_id=1007318735]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Safe" type="MarginContainer" parent="Hud/Ui" unique_id=1880636469]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 20
+
+[node name="Column" type="VBoxContainer" parent="Hud/Ui/Safe" unique_id=1941088707]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Top" type="HBoxContainer" parent="Hud/Ui/Safe/Column" unique_id=318392801]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Status" type="PanelContainer" parent="Hud/Ui/Safe/Column/Top" unique_id=1905644165]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/Safe/Column/Top/Status" unique_id=700330382]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Level" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=172134031]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+text = "Lv.1 旅人"
+script = ExtResource("13_a4v7f")
+
+[node name="HpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=1495899267]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 26)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_wr0v7")
+theme_override_styles/fill = SubResource("StyleBoxFlat_gqjin")
+value = 60.0
+show_percentage = false
+
+[node name="HpText" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/HpBar" unique_id=29741886]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "HP 50 / 50"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=989710314]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 20)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_ynpn8")
+theme_override_styles/fill = SubResource("StyleBoxFlat_5jcsl")
+value = 60.0
+show_percentage = false
+
+[node name="MpText" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/MpBar" unique_id=1276825486]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "MP 14 / 14"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="XpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=683548462]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 18)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_jntpl")
+theme_override_styles/fill = SubResource("StyleBoxFlat_gj0mj")
+value = 60.0
+show_percentage = false
+
+[node name="XpText" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/XpBar" unique_id=1456471276]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "EXP 0%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Money" type="HBoxContainer" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=1890310333]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Coin" type="TextureRect" parent="Hud/Ui/Safe/Column/Top/Status/Rows/Money" unique_id=168685631]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("14_qln20")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Meso" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/Money" unique_id=1710884125]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.4, 1)
+text = "楓幣 0"
+script = ExtResource("13_a4v7f")
+
+[node name="Gap" type="Control" parent="Hud/Ui/Safe/Column/Top" unique_id=1295630192]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="MapPanel" type="PanelContainer" parent="Hud/Ui/Safe/Column/Top" unique_id=1521077391]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/Safe/Column/Top/MapPanel" unique_id=813961251]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MapName" type="Label" parent="Hud/Ui/Safe/Column/Top/MapPanel/Rows" unique_id=1171631939]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+text = "營地外林道"
+horizontal_alignment = 2
+
+[node name="Rate" type="Label" parent="Hud/Ui/Safe/Column/Top/MapPanel/Rows" unique_id=1737991799]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "約 0 經驗／時"
+horizontal_alignment = 2
+
+[node name="Toast" type="Label" parent="Hud/Ui/Safe/Column" unique_id=2120263329]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"BannerSmall"
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Bottom" type="HBoxContainer" parent="Hud/Ui/Safe/Column" unique_id=839137820]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="PotionSlot" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1875165362 instance=ExtResource("15_iqqo4")]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "紅藥水（點一下喝）"
+focus_mode = 0
+toggle_mode = false
+icon = ExtResource("16_ygcbx")
+
+[node name="BlueSlot" parent="Hud/Ui/Safe/Column/Bottom" unique_id=749458557 instance=ExtResource("15_iqqo4")]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "藍藥水（點一下喝）"
+focus_mode = 0
+toggle_mode = false
+icon = ExtResource("17_jwtuh")
+
+[node name="Gap" type="Control" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1963728919]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ShopButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1455128973 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "商店"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="JobButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=545675841 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "轉職"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="AutoButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=2109551937 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+toggle_mode = true
+button_pressed = true
+text = "自動中"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="MapButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=951669794 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "地圖"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="SkillButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=303562583 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "技能"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="StatsButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=474540922 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "能力"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="BagButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=981682823 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "背包"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="ManualControls" type="Control" parent="Hud/Ui" unique_id=686366277]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Stick" type="Control" parent="Hud/Ui/ManualControls" unique_id=1239412183]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_top = 0.3
+anchor_right = 0.45
+anchor_bottom = 0.86
+script = ExtResource("22_l0t1f")
+
+[node name="Base" type="Panel" parent="Hud/Ui/ManualControls/Stick" unique_id=1957479353]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 200.0
+offset_bottom = 200.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_6iurb")
+
+[node name="Knob" type="Panel" parent="Hud/Ui/ManualControls/Stick/Base" unique_id=849662075]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 55.0
+offset_top = 55.0
+offset_right = 145.0
+offset_bottom = 145.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_k5hhn")
+
+[node name="Pad" type="HBoxContainer" parent="Hud/Ui/ManualControls" unique_id=729555426]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -60.0
+offset_bottom = -120.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 22
+alignment = 2
+
+[node name="JumpButton" parent="Hud/Ui/ManualControls/Pad" unique_id=1758312574 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "跳"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="AttackButton" parent="Hud/Ui/ManualControls/Pad" unique_id=916394702 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 160)
+layout_mode = 2
+focus_mode = 0
+text = "攻擊"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="DeathOverlay" type="Control" parent="Hud/Ui" unique_id=814726510]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/DeathOverlay" unique_id=183770964]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/DeathOverlay" unique_id=1498704987]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/DeathOverlay/Panel" unique_id=645899256]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/DeathOverlay/Panel/Rows" unique_id=1610970426]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "倒下了"
+horizontal_alignment = 1
+
+[node name="DeathText" type="Label" parent="Hud/Ui/DeathOverlay/Panel/Rows" unique_id=774280569]
+unique_name_in_owner = true
+layout_mode = 2
+text = "你倒下了。"
+
+[node name="ReviveButton" parent="Hud/Ui/DeathOverlay/Panel/Rows" unique_id=2048415491 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+text = "回營地復活"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="BagOverlay" type="Control" parent="Hud/Ui" unique_id=3578200]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/BagOverlay" unique_id=1767942749]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/BagOverlay" unique_id=239980079]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/BagOverlay/Panel" unique_id=788574711]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=44525290]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "背包"
+horizontal_alignment = 1
+
+[node name="BagStats" type="Label" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=291740151]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "武器：木劍"
+
+[node name="BagCap" type="Label" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=1372153717]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+theme_override_font_sizes/font_size = 20
+text = "背包 1 / 16 格"
+
+[node name="Scroll" type="ScrollContainer" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=466399398]
+custom_minimum_size = Vector2(700, 270)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="BagGrid" type="GridContainer" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll" unique_id=1481609295]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 8
+
+[node name="Slot1" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1269826389 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot2" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1354373402 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot3" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1059126373 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot4" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1202014449 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot5" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1838960439 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot6" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=336726591 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot7" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=107772820 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot8" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1010541318 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot9" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1511827890 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot10" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=375085623 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot11" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1481019887 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot12" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=570656920 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot13" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1652511167 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot14" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=403666495 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot15" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=736039117 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot16" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1700845733 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot17" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=86771341 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot18" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1365381331 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot19" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1251342116 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot20" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=584426454 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot21" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=907241168 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot22" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=2032230021 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot23" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1926938823 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot24" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=2096170098 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot25" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1850887444 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot26" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1972677258 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot27" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1689117552 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot28" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=14838476 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot29" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1367461389 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot30" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=2021722473 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot31" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1019489282 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot32" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1879745536 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot33" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=183924824 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot34" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=2053914419 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot35" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=186407933 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot36" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=100295726 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot37" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1723223138 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot38" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=664285797 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot39" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1989360827 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot40" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=2012105603 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot41" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=210971165 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot42" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=778552785 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot43" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1855641750 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot44" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1695415300 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot45" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=136498383 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot46" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=1905327181 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot47" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=290909475 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Slot48" parent="Hud/Ui/BagOverlay/Panel/Rows/Scroll/BagGrid" unique_id=557213209 instance=ExtResource("15_iqqo4")]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = false
+
+[node name="Actions" type="HBoxContainer" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=1723799530]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BuyButton" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=765146456 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 64)
+layout_mode = 2
+focus_mode = 0
+text = "買 10 瓶紅藥水（250 楓幣）"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="EnhanceButton" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1272441668 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+text = "強化"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="AutoBlue" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1089794720 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 64)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_pressed = true
+text = "自動藍水：開"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="BagClose" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1055091803 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+text = "關閉"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="StatsOverlay" type="Control" parent="Hud/Ui" unique_id=1267076711]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/StatsOverlay" unique_id=2136004978]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/StatsOverlay" unique_id=1276092543]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/StatsOverlay/Panel" unique_id=515549087]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=1297461657]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "能力"
+horizontal_alignment = 1
+
+[node name="StatsText" type="Label" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=338792189]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "力量 12　敏捷 5"
+script = ExtResource("13_a4v7f")
+
+[node name="Manual" type="HBoxContainer" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=658175403]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PlusStr" parent="Hud/Ui/StatsOverlay/Panel/Rows/Manual" unique_id=1104025356 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+text = "＋力量"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="PlusDex" parent="Hud/Ui/StatsOverlay/Panel/Rows/Manual" unique_id=1546623497 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+text = "＋敏捷"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="PlanTitle" type="Label" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=2141548070]
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+theme_override_font_sizes/font_size = 20
+text = "自動配點（升級時與離線都會套用）"
+
+[node name="PlanAuto" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=298347721 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_pressed = true
+text = "自動配點：開"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="DexRow" type="HBoxContainer" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=1482145716]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Caption" type="Label" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=1131760761]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "先把敏捷補到"
+
+[node name="DexDown" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=487392138 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 56)
+layout_mode = 2
+focus_mode = 0
+text = "−5"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="DexTarget" type="Label" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=1486385802]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+text = "15"
+horizontal_alignment = 1
+script = ExtResource("13_a4v7f")
+
+[node name="DexUp" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=936861724 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 56)
+layout_mode = 2
+focus_mode = 0
+text = "+5"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="RestButton" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=49536140 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+text = "其餘點數：力量"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="StatsClose" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=991531173 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "關閉"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="MapOverlay" type="Control" parent="Hud/Ui" unique_id=605704139]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/MapOverlay" unique_id=399598842]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/MapOverlay" unique_id=1488749711]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/MapOverlay/Panel" unique_id=997784556]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/MapOverlay/Panel/Rows" unique_id=363475564]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "地圖"
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Hud/Ui/MapOverlay/Panel/Rows" unique_id=1919926979]
+custom_minimum_size = Vector2(840, 430)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="MapList" type="VBoxContainer" parent="Hud/Ui/MapOverlay/Panel/Rows/Scroll" unique_id=1201772867]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+script = ExtResource("23_g6wmp")
+trigger = 2
+
+[node name="MapClose" parent="Hud/Ui/MapOverlay/Panel/Rows" unique_id=443231630 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "關閉"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="SkillOverlay" type="Control" parent="Hud/Ui" unique_id=1976416506]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/SkillOverlay" unique_id=2025701534]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/SkillOverlay" unique_id=1508253154]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/SkillOverlay/Panel" unique_id=231909359]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/SkillOverlay/Panel/Rows" unique_id=1884391125]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "技能"
+horizontal_alignment = 1
+
+[node name="Head" type="HBoxContainer" parent="Hud/Ui/SkillOverlay/Panel/Rows" unique_id=971664240]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SpLabel" type="Label" parent="Hud/Ui/SkillOverlay/Panel/Rows/Head" unique_id=1823196119]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+theme_override_font_sizes/font_size = 22
+text = "SP 0"
+script = ExtResource("13_a4v7f")
+
+[node name="SkillAuto" parent="Hud/Ui/SkillOverlay/Panel/Rows/Head" unique_id=1989863219 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 64)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_pressed = true
+text = "自動學習：開"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="Scroll" type="ScrollContainer" parent="Hud/Ui/SkillOverlay/Panel/Rows" unique_id=182647500]
+custom_minimum_size = Vector2(840, 430)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="SkillList" type="VBoxContainer" parent="Hud/Ui/SkillOverlay/Panel/Rows/Scroll" unique_id=766404139]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+script = ExtResource("23_g6wmp")
+trigger = 2
+
+[node name="SkillClose" parent="Hud/Ui/SkillOverlay/Panel/Rows" unique_id=562677467 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "關閉"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="ShopOverlay" type="Control" parent="Hud/Ui" unique_id=1458637061]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/ShopOverlay" unique_id=1665614623]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/ShopOverlay" unique_id=229483556]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/ShopOverlay/Panel" unique_id=1503894247]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/ShopOverlay/Panel/Rows" unique_id=1434739683]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "道具商"
+horizontal_alignment = 1
+
+[node name="ShopMeso" type="Label" parent="Hud/Ui/ShopOverlay/Panel/Rows" unique_id=670469577]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+theme_override_font_sizes/font_size = 22
+text = "楓幣 0"
+
+[node name="Scroll" type="ScrollContainer" parent="Hud/Ui/ShopOverlay/Panel/Rows" unique_id=741281265]
+custom_minimum_size = Vector2(840, 430)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="ShopList" type="VBoxContainer" parent="Hud/Ui/ShopOverlay/Panel/Rows/Scroll" unique_id=1489585548]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+script = ExtResource("23_g6wmp")
+trigger = 2
+
+[node name="ShopClose" parent="Hud/Ui/ShopOverlay/Panel/Rows" unique_id=1630775996 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "關閉"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="EnhanceOverlay" type="Control" parent="Hud/Ui" unique_id=1151632325]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/EnhanceOverlay" unique_id=252619292]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/EnhanceOverlay" unique_id=803272353]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/EnhanceOverlay/Panel" unique_id=1101387736]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/EnhanceOverlay/Panel/Rows" unique_id=323156785]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "裝備強化"
+horizontal_alignment = 1
+
+[node name="EnhanceInfo" type="Label" parent="Hud/Ui/EnhanceOverlay/Panel/Rows" unique_id=658275981]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "每張卷軸用掉一次強化次數；失敗只扣次數"
+
+[node name="Scroll" type="ScrollContainer" parent="Hud/Ui/EnhanceOverlay/Panel/Rows" unique_id=1627554355]
+custom_minimum_size = Vector2(840, 430)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="EnhanceList" type="VBoxContainer" parent="Hud/Ui/EnhanceOverlay/Panel/Rows/Scroll" unique_id=912941897]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+script = ExtResource("23_g6wmp")
+trigger = 2
+
+[node name="EnhanceClose" parent="Hud/Ui/EnhanceOverlay/Panel/Rows" unique_id=522254622 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "關閉"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="JobOverlay" type="Control" parent="Hud/Ui" unique_id=1968920667]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/JobOverlay" unique_id=483182847]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/JobOverlay" unique_id=1830533589]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/JobOverlay/Panel" unique_id=666140190]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/JobOverlay/Panel/Rows" unique_id=730315985]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "轉職教官"
+horizontal_alignment = 1
+
+[node name="JobText" type="Label" parent="Hud/Ui/JobOverlay/Panel/Rows" unique_id=870473380]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "目前職業：初心者"
+autowrap_mode = 3
+
+[node name="Options" type="HBoxContainer" parent="Hud/Ui/JobOverlay/Panel/Rows" unique_id=697846758]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="JobA" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=1608188748 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 64)
+layout_mode = 2
+focus_mode = 0
+text = "轉職"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="JobB" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=967281700 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 64)
+layout_mode = 2
+focus_mode = 0
+text = "轉職"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="JobClose" parent="Hud/Ui/JobOverlay/Panel/Rows" unique_id=1056553147 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "關閉"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="ReportOverlay" type="Control" parent="Hud/Ui" unique_id=1960552544]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Hud/Ui/ReportOverlay" unique_id=2002769584]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="PanelContainer" parent="Hud/Ui/ReportOverlay" unique_id=137101579]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Ui/ReportOverlay/Panel" unique_id=267791291]
+layout_mode = 2
+theme_override_constants/separation = 14
+script = ExtResource("23_g6wmp")
+trigger = 1
+appear_sound = ExtResource("24_naks3")
+
+[node name="Title" type="Label" parent="Hud/Ui/ReportOverlay/Panel/Rows" unique_id=165705815]
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 30
+text = "離線收益"
+horizontal_alignment = 1
+
+[node name="ReportText" type="Label" parent="Hud/Ui/ReportOverlay/Panel/Rows" unique_id=1227082106]
+unique_name_in_owner = true
+layout_mode = 2
+text = "離開了 0 小時 0 分"
+
+[node name="ReportClaim" parent="Hud/Ui/ReportOverlay/Panel/Rows" unique_id=1553933084 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "領取"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="OrientationGuard" parent="." unique_id=1234392471 instance=ExtResource("25_ndgme")]

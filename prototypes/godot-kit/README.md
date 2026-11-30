@@ -40,8 +40,8 @@ python3 tools/capabilities.py check
 
 | 模組 | 解決什麼 | 使用中 |
 |---|---|---|
-| [`vfx/`](addons/proto_kit/vfx/README.md) | 41 組 Scenario 的 2D／3D 場景、46 種 00GameDevs 原生特效、圖集播放器、[網頁展示](showcase/README.md)與匯入工具；[網站接入狀態](docs/vfx/SOURCES.md) | **尚未採用**（2026-11-01 使用者明確要求）；本機素材已接入；46 份 Three.js 已原生移植，GPU／瀏覽器外觀待驗 |
-| [`ui_anim/`](addons/proto_kit/ui_anim/) | UI 動畫：Container 子 node 依序出場（只動透明度不動 visible）、auto_tween（visible 切換時自動出場）、tween_once（`_set` 攔截屬性寫入就彈一下） | godot-ui（2026-11-22） |
+| [`godot-vfx`](../godot-vfx/README.md)（已獨立整併） | 原 `vfx/` 已整併至獨立專案 `prototypes/godot-vfx/`：含 VFEZ 模組化著色器、vfx.lab 分層 3D 光暈／光束、41 組 Scenario、46 種 00GameDevs 原生特效與展示頁，以 `prototypes/godot-vfx/sync.sh` 同步 | `one-more-rock`（2026-12-01 已採用 `--core`） |
+| [`ui_anim/`](addons/proto_kit/ui_anim/) | UI 動畫：Container 子 node 依序出場（只動透明度不動 visible）、auto_tween（visible 切換時自動出場）、tween_once（`_set` 攔截屬性寫入就彈一下）、`UiAnim.disappear()`（縮回中心＋淡出）、`UiAnim.burst()`（獎勵放射爆開＋彈跳）、`JuicyButton`（hover 擠壓＋小旋轉、按下 squish、音效；各專案寫 `extends JuicyButton` 的小腳本在 `_init` 設風格） | godot-ui（2026-11-22）、one-more-rock、pixel-aquarium（只複製 `ui_anim.gd`＋`juicy_button.gd`） |
 | [`synth.gd`](addons/proto_kit/synth.gd) | 程序合成佔位音：掃頻、敲擊噪音、音符串。不用下載或授權任何音檔 | pachinko、pixel-monster |
 | [`atomic_file.gd`](addons/proto_kit/atomic_file.gd) | 存檔寫到一半當機或關掉分頁，也不會留下半個檔案 | debt-commission、pixel-monster |
 | [`test_kit.gd`](addons/proto_kit/test_kit.gd) | headless 測試基底：斷言、等幾幀、等條件成立、模擬點擊與手勢 | debt-commission、pixel-monster |

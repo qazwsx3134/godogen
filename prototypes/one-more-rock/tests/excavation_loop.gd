@@ -2,7 +2,6 @@ extends SceneTree
 
 const Quarry = preload("res://quarry.gd")
 const RockVolume = preload("res://rock_volume.gd")
-const RockSkin = preload("res://rock_skin.gd")
 const Debris = preload("res://excavation_debris.gd")
 var q: Quarry
 var failures := 0
@@ -32,50 +31,68 @@ func hit_wall(offset := Vector3.ZERO) -> Dictionary:
 	return q.get_world_3d().direct_space_state.intersect_ray(ray)
 
 
-func check_single_strike_opening() -> void:
+func check_repeated_opening() -> void:
 	var from := Vector3(15.1, 1.35, 3.27)
 	var space := q.get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.RIGHT * 16.0, 4)
 	var hit := space.intersect_ray(ray)
 	var rock := hit.get("collider") as RockVolume
-	expect(rock != null, "高處落鎬測試能打到岩山")
+	expect(rock != null, "入口高處可打到岩山")
 	if rock == null:
 		return
-	var original: Dictionary[Vector2i, Vector3] = {}
-	for y in range(-4, 5):
-		for z in range(-4, 5):
-			var offset := Vector2i(y, z)
-			if offset.length_squared() > 16:
+	var previous_x: float = hit.position.x
+	for cut in 3:
+		var samples: Array[Dictionary] = []
+		for y in range(-3, 4):
+			for z in range(-3, 4):
+				var start := from + Vector3(0, y * 0.09, z * 0.09)
+				var probe := PhysicsRayQueryParameters3D.create(start, start + Vector3.RIGHT * 16.0, 4)
+				var sample := space.intersect_ray(probe)
+				if sample.get("collider") == rock:
+					samples.append({"query": probe, "point": sample.position,
+						"cell": rock._hit_cell(rock.to_local(sample.position - sample.normal * 0.01))})
+		expect(rock.chip(hit.position, hit.normal, 1), "鎬尖真正挖除一段岩材")
+		await wait_physics()
+		expect(not rock.surface.visible and rock.collider.shape == null, "挖口只使用岩格網格及其碰撞")
+		var advanced := 0
+		for sample in samples:
+			if rock.solid.has(sample.cell):
 				continue
-			ray.from = from + Vector3(0.0, y * 0.09, z * 0.09)
-			ray.to = ray.from + Vector3.RIGHT * 16.0
-			var sample := space.intersect_ray(ray)
-			if sample.get("collider") == rock:
-				original[offset] = sample.position
-	expect(original.size() > 35, "取樣覆蓋鎬尖周圍的岩面")
-	expect(rock.chip(hit.position, hit.normal, 1), "以單次普通揮鎬打出凹口")
+			var after := space.intersect_ray(sample.query)
+			expect(after.is_empty() or after.position.x > sample.point.x + 0.005,
+				"已移除岩格表面不可殘留碰撞")
+			advanced += 1
+		expect(advanced > 10, "檢查到至少十條穿過已移除岩格的探針")
+		hit = space.intersect_ray(ray)
+		if hit.is_empty():
+			break
+		expect(hit.position.x > previous_x + 0.05, "連挖時中心射線每次都有進深")
+		previous_x = hit.position.x
+
+
+func check_independent_cracks() -> void:
+	var first := hit_wall(Vector3.UP * 0.8)
+	var rock := first.get("collider") as RockVolume
+	if rock == null:
+		expect(false, "能瞄準裂痕測試岩壁")
+		return
+	var second: Dictionary = {}
+	for shift in [2.0, -2.0, 2.8, -2.8]:
+		second = hit_wall(Vector3(0, 0.8, shift))
+		if second.get("collider") == rock:
+			break
+	expect(second.get("collider") == rock, "同塊岩壁有兩個相隔的落點")
+	if second.get("collider") != rock:
+		return
+	expect(not rock.strike(first.position, first.normal, 1, false), "甲首鎬留痕")
+	expect(not rock.strike(second.position, second.normal, 1, false), "乙首鎬留痕")
+	expect(rock.cracks.size() == 2 and rock.cracks[0].patch.visible and rock.cracks[1].patch.visible,
+		"甲乙兩個裂痕同時可見")
+	expect(rock.strike(first.position, first.normal, 1, false), "回到甲只需補第二鎬")
 	await wait_physics()
-	for offset in original:
-		ray.from = from + Vector3(0.0, offset.x * 0.09, offset.y * 0.09)
-		ray.to = ray.from + Vector3.RIGHT * 16.0
-		var sample := space.intersect_ray(ray)
-		expect(sample.get("collider") != rock or sample.position.x > original[offset].x + 0.015,
-			"單次揮鎬清除挖口中央的舊岩皮碰撞，取樣 %s" % offset)
-
-
-func check_skin_sliver() -> void:
-	var surface := MeshInstance3D.new()
-	var triangle := SurfaceTool.new()
-	triangle.begin(Mesh.PRIMITIVE_TRIANGLES)
-	triangle.add_vertex(Vector3(-1, 0, 0))
-	triangle.add_vertex(Vector3(1, 0, 0))
-	triangle.add_vertex(Vector3(1, 2, 0))
-	surface.mesh = triangle.commit()
-	var skin := RockSkin.new(surface)
-	var bounds := AABB(Vector3(-2, -1, -1), Vector3(4, 4, 2))
-	expect(skin.remove([Plane(Vector3.RIGHT, 0.998)], bounds), "切面與原始岩面相交")
-	expect(skin.make_mesh().get_surface_count() == 0, "裁切後極薄的原始岩面殘片被清掉")
-	surface.free()
+	expect(rock.cracks.size() == 1 and rock.cracks[0].point == second.position,
+		"甲破裂之後，乙的裂痕與進度保留")
+	expect(rock.strike(second.position, second.normal, 1, false), "回到乙也只需補第二鎬")
 
 
 func check_exhausted_shell() -> void:
@@ -95,9 +112,9 @@ func check_exhausted_shell() -> void:
 	collider.shape = shell_mesh.create_trimesh_shape()
 	rock.add_child(collider)
 	q.add_child(rock)
-	expect(rock.chip(rock.to_global(Vector3(-1.4, 0.25, 0.0)), Vector3.LEFT, 1), "挖去岩塊最後一格岩材")
+	expect(rock.chip(rock.to_global(Vector3(-0.34, 0.25, 0.0)), Vector3.LEFT, 1), "挖去岩塊最後一格岩材")
 	await wait_physics()
-	expect(rock.solid.is_empty() and skin_view.mesh.get_surface_count() == 0 and collider.shape == null,
+	expect(rock.solid.is_empty() and not skin_view.visible and collider.shape == null,
 		"岩材挖空時整層舊岩皮和碰撞一併清除")
 	rock.queue_free()
 
@@ -127,9 +144,9 @@ func create_support_fixture() -> RockVolume:
 
 
 func run() -> void:
-	check_skin_sliver()
 	q = load("res://scenes/quarry.tscn").instantiate()
 	root.add_child(q)
+	q.excavation.ore_landed.disconnect(q._landslide) # This fixture checks geometry and drops.
 	await wait_physics()
 	await check_exhausted_shell()
 	var hit := hit_wall()
@@ -138,11 +155,8 @@ func run() -> void:
 	if mountain:
 		var previous := mountain.solid.size()
 		var collider_before := mountain.collider.shape
-		mountain.prepare()
-		var intact := mountain.skin.original.back() as Dictionary
 		var previous_point: Vector3 = hit.position
 		mountain.chipped.connect(func(_point: Vector3, _normal: Vector3, count: int): drops_per_hit.append(count))
-		var original_cells := mountain.solid.keys()
 		var sample_offsets: Array[Vector3] = [Vector3.UP * 0.12, Vector3.DOWN * 0.12,
 			Vector3.BACK * 0.12, Vector3.FORWARD * 0.12]
 		var original_depths: Array[float] = []
@@ -162,11 +176,10 @@ func run() -> void:
 			var sample := hit_wall(sample_offsets[index])
 			expect(sample.is_empty() or sample.position.x > original_depths[index] + 0.12,
 				"挖口鄰近射線不會卡在原來的薄面")
-		expect(mountain.surface.visible and mountain.skin.skin.has(intact), "遠離挖口的原始岩面仍留在網格上")
-		var shell_cuts := mountain.cut_cells.keys().filter(func(cell: Vector3i): return cell not in original_cells)
-		expect(shell_cuts.size() > 1, "挖口周圍多個空心格裡的原始外殼都會被裁切")
+		expect(not mountain.surface.visible and mountain.collider.shape == null, "切削後只保留實體岩格表面與碰撞")
 		expect(drops_per_hit == [1, 1], "普通敲擊只掉一顆原石")
 
+	q.excavation.collapse_ore_chance = 1.0
 	var test_rock := create_support_fixture()
 	await wait_physics()
 	var stability_sample := Vector3i(1, 7, 2)
@@ -204,8 +217,16 @@ func run() -> void:
 	await wait_physics()
 	q = load("res://scenes/quarry.tscn").instantiate()
 	root.add_child(q)
+	q.excavation.ore_landed.disconnect(q._landslide) # This fixture checks geometry and drops.
 	await wait_physics()
-	await check_single_strike_opening()
+	await check_independent_cracks()
+	q.queue_free()
+	await wait_physics()
+	q = load("res://scenes/quarry.tscn").instantiate()
+	root.add_child(q)
+	q.excavation.ore_landed.disconnect(q._landslide)
+	await wait_physics()
+	await check_repeated_opening()
 	await create_timer(0.70).timeout
 	q.queue_free()
 	await wait_physics()

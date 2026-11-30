@@ -2,18 +2,20 @@ extends Node3D
 
 signal specimen_opened(item: String)
 signal sample_collected(index: int)
+signal specimen_kept(index: int, grade: float)
 signal coins_changed(total: int)
 signal wallet_displayed_changed(total: int)
+signal relic_crafted(recipe_id: StringName)
 
 const SOFT_DURABILITY := 5
-# ponytail: inline loot table; moves to data/loot .tres in M3.
 # find is the index shared by Finds and IconModels.
-const LOOT: Array[Dictionary] = [
-	{"name": "碎石", "price": 2, "weight": 55.0, "find": 3, "rare": false},
-	{"name": "石英", "price": 8, "weight": 25.0, "find": 0, "rare": false},
-	{"name": "方解石", "price": 15, "weight": 14.0, "find": 1, "rare": false},
-	{"name": "紫水晶", "price": 60, "weight": 6.0, "find": 2, "rare": true},
-]
+const Minerals = preload("res://mineral_catalog.gd")
+const StoneFracture = preload("res://stone_fracture.gd")
+const Crafting = preload("res://unique_crafting.gd")
+const Vfez = preload("res://addons/godot_vfx/vfez/vfez_material_3d.gd")
+const LOOT := Minerals.LOOT
+const ORDER_SIZE := 3
+const ORDER_BONUS := 20
 const GLOW := Color("ffe9a8")
 const DULL := Color("6f675c")
 const REPEAT_DELAY := 0.18
@@ -40,7 +42,7 @@ const STEADY := Color("f3ead8")
 @export var raw_shells: Array[ArrayMesh] = []
 @export var raw_hulls: Array[ConvexPolygonShape3D] = []
 
-@onready var stone: StaticBody3D = %Stone
+@onready var stone: StoneFracture = %Stone
 @onready var shell := $Stone/Shell as MeshInstance3D
 @onready var hit_shape := $Stone/HitShape as CollisionShape3D
 @onready var original_shell := shell.mesh
@@ -62,11 +64,25 @@ const STEADY := Color("f3ead8")
 @onready var price_color := price.modulate
 @onready var ring: MeshInstance3D = %TimingRing
 @onready var ring_material := ring.mesh.surface_get_material(0) as StandardMaterial3D
+@onready var gem_aura: Node3D = %GemAura
+@onready var sky_beam: Node3D = %SkyBeam
+@onready var impact_burst: Node3D = %ImpactBurst
+@onready var shatter_debris: Node3D = %ShatterDebris
+@onready var rare_sound: AudioStreamPlayer = %RareSound
+@onready var first_rare_sound: AudioStreamPlayer = %FirstRareSound
+@onready var unique_sound: AudioStreamPlayer = %UniqueSound
+@onready var craft_sound: AudioStreamPlayer = %CraftSound
+@onready var craft_button: Button = %CraftButton
+@onready var craft_panel: PanelContainer = %CraftPanel
+@onready var craft_material_count: Label = %CraftMaterialCount
+@onready var craft_list: VBoxContainer = %CraftList
+@onready var craft_close: Button = %CraftClose
 
 var take_raw_stone: Callable
 var source_id := -1
 var source_mineral := -1
 var source_hardness := 1
+var source_encased := false
 var waiting_hardness := 0
 var at_station := true
 
@@ -81,8 +97,14 @@ var repeat_in := 0.0
 var reveal_until := 0.0
 var clear_animation: Tween
 var opened := 0
+var order_delivered := 0
 var coins := 0
-var loot_index := 0
+var loot_index := 0:
+	set(value):
+		var clamped := clampi(value, 0, LOOT.size() - 1)
+		loot_index = clamped
+		if is_node_ready() and stone.visible and hits == 0:
+			_sync_stone_fracture()
 var revealing := false
 var new_sample := false
 var clearing := false
@@ -112,33 +134,59 @@ var shake: Tween
 var price_animation: Tween
 var rng := RandomNumberGenerator.new()
 
+## Once-per-run unique mineral guard & relic crafting state.
+var unique_claimed := false
+var crafting := Crafting.new()
+var rare_rate_boost := 1.0
+var price_relic_multiplier := 1.0
+var perfect_window_bonus := 0.0
+var relic_strike_bonus := 0.0
+var durability_reduction := 0
+var last_celebration_kind := "none"
+var last_sky_beam_fired := false
+
+
 func _ready() -> void:
+	%Keep.pressed.connect(_take_product.bind(true))
+	craft_button.pressed.connect(_toggle_craft_panel)
+	craft_close.pressed.connect(_close_craft_panel)
+	for recipe in Crafting.RECIPES:
+		var card := craft_list.get_node_or_null(String(recipe.id))
+		if card:
+			var btn := card.get_node("Row/Action") as Button
+			btn.pressed.connect(craft_relic.bind(recipe.id))
 	if indoor:
 		$Meadow.hide()
 		$Foothills.hide()
 	if take_raw_stone.is_valid():
 		$Handcart.hide()
+		count.text = "試單 0／%d　賞 %d 幣" % [ORDER_SIZE, ORDER_BONUS]
 		coins_label.hide()
 	%MineralIcon.texture = icon_viewport.get_texture()
 	# The torus lies flat on Y; turn it to face the bench camera.
 	ring.basis = Basis(Quaternion(Vector3.UP, (camera.position - ring.position).normalized()))
+	_refresh_craft_ui()
 	_next_stone()
+
 
 func set_station_active(active: bool) -> void:
 	at_station = active
 	$HUD.visible = active
 	if not active:
 		cancel_held_strike()
+		_close_craft_panel()
 		%StockClear.hide()
 		return
 	camera.make_current()
+	_refresh_craft_ui()
 	if not stone.visible and not revealing and not clearing and not loading_stone:
 		_next_stone()
+
 
 func _process(delta: float) -> void:
 	clock += delta
 	cooldown -= delta
-	if held_pointer == -1 or not at_station:
+	if held_pointer == -1 or not at_station or craft_panel.visible:
 		return
 	if revealing:
 		if clock >= reveal_until:
@@ -150,6 +198,22 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if craft_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_close_craft_panel()
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch and event.pressed and not event.canceled:
+		if %Keep.is_visible_in_tree() and %Keep.get_global_rect().has_point(event.position):
+			cancel_held_strike()
+			_take_product(true)
+			get_viewport().set_input_as_handled()
+			return
+		if craft_button.is_visible_in_tree() and craft_button.get_global_rect().has_point(event.position):
+			cancel_held_strike()
+			_toggle_craft_panel()
+			get_viewport().set_input_as_handled()
+			return
 	if held_pointer == -1:
 		return
 	if event is InputEventScreenTouch and event.index == held_pointer and (not event.pressed or event.canceled):
@@ -159,7 +223,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not at_station:
+	if not at_station or craft_panel.visible:
 		return
 	if event is InputEventScreenDrag:
 		if event.index == held_pointer:
@@ -176,7 +240,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _pointer(pointer: int, point: Vector2) -> void:
-	if held_pointer != -1 or clearing or loading_stone:
+	if held_pointer != -1 or clearing or loading_stone or craft_panel.visible:
 		return
 	if revealing:
 		_take_product()
@@ -228,6 +292,7 @@ func play_stock_clear() -> void:
 	clear_animation.tween_property(label, "modulate:a", 0.0, 0.45)
 	clear_animation.tween_callback(label.hide)
 
+
 func _strike(contact: Vector3, normal: Vector3) -> void:
 	cooldown = min_hit_interval
 	var grade := _grade(clock - last_strike_at if last_strike_at >= 0.0 else -1.0)
@@ -258,26 +323,42 @@ func _strike(contact: Vector3, normal: Vector3) -> void:
 
 
 func _grade(since: float) -> String:
-	if since >= PERFECT_FROM and since <= PERFECT_TO:
+	if since >= PERFECT_FROM and since <= PERFECT_TO + perfect_window_bonus:
 		return "perfect"
 	return "lucky" if rng.randf() < lucky_chance else "steady"
 
 
 func _impact(contact: Vector3, normal: Vector3, final: bool, grade := "steady") -> void:
 	last_impact = contact
-	var stage := mini(3, ceili(float(hits) / durability * 3.0))
-	for index in 3:
-		stone.get_node("Crack%d" % (index + 1)).visible = index < stage
-	if not final:
-		var remaining := ceili(float(durability - hits) / hit_power)
-		hint.text = "硬度 %d　%d／%d　再敲 %d 下" % [source_hardness, hits, durability, remaining]
+	var loot: Dictionary = LOOT[loot_index]
+	var rarity_tier := int(loot.get("rarity_tier", 0))
+	var loot_color: Color = loot.get("color", GLOW)
+	var is_unique := bool(loot.get("unique", false))
+
+	# Progressive partial rock fracturing: chips fly off proportionally to hits taken,
+	# opening a real window into the 3D mineral sitting inside the stone!
+	stone.apply_fracture(hits, durability, contact, normal, final)
+
+	# Layered godot-vfx impact flash/ring on perfect/lucky/final hits or enchanted hammer.
+	var burst_tint := loot_color if (final or rarity_tier >= 2) else (GOLD if grade == "perfect" else Color("f6e0b3"))
+	var burst_prism := is_unique or crafting.has_crafted(&"prismatic_hammer")
+	if final or grade != "steady" or rarity_tier >= 2 or burst_prism:
+		impact_burst.trigger(contact + normal * 0.03, normal, burst_tint, 1.25 if final else 0.72, burst_prism)
+
+	# Subtle preview aura bleeding out of rare/unique cracking rocks before full reveal.
+	if not final and rarity_tier >= 2:
+		var ratio := clampf(float(hits) / float(maxi(1, durability)), 0.0, 1.0)
+		if not gem_aura.is_active:
+			gem_aura.play_tier(rarity_tier, loot_color, is_unique, true)
+		gem_aura.set_preview_intensity(0.30 + 0.65 * ratio)
+
 	var emitter := impact_emitters[impact_index % impact_emitters.size()] as CPUParticles3D
 	impact_index += 1
 	emitter.global_position = contact + normal * 0.02
 	emitter.direction = (normal + Vector3.UP * 0.55).normalized()
 	emitter.restart()
 	emitter.emitting = true
-	var increase := STEADY_BONUS + finishing_level * 0.02
+	var increase := STEADY_BONUS + finishing_level * 0.02 + relic_strike_bonus
 	var label := "+%.2f　×%.2f"
 	var tint := Color("d9efbb")
 	match grade:
@@ -290,6 +371,9 @@ func _impact(contact: Vector3, normal: Vector3, final: bool, grade := "steady") 
 			increase += LUCKY_BONUS
 			label = "亮面！ +%.2f　×%.2f"
 			tint = Color("c7b3ff")
+	if not final:
+		var remaining_strikes := ceili(float(durability - hits) / float(maxi(1, hit_power)))
+		hint.text = "%d／%d（剩 %d 敲）　%s" % [hits, durability, remaining_strikes, ["◇◇", "◆◇", "◆◆"][mini(perfects, 2)]]
 	quality += increase
 	match grade:
 		"lucky": %Tap.pitch_scale = 1.20
@@ -320,7 +404,7 @@ func _start_ring() -> void:
 	ring_animation = create_tween()
 	ring_animation.tween_property(ring, "scale", Vector3.ONE, maxf(0.01, PERFECT_FROM - elapsed))
 	ring_animation.tween_callback(func(): ring_material.albedo_color = Color(GOLD, 0.95))
-	ring_animation.tween_property(ring, "scale", Vector3.ONE * 0.94, PERFECT_TO - PERFECT_FROM)
+	ring_animation.tween_property(ring, "scale", Vector3.ONE * 0.94, (PERFECT_TO + perfect_window_bonus) - PERFECT_FROM)
 	ring_animation.tween_callback(ring.hide)
 
 
@@ -361,39 +445,102 @@ func _draw_wallet(value: float) -> void:
 func _reveal() -> void:
 	source_id = -1
 	var loot: Dictionary = LOOT[loot_index]
+	var rarity_tier := int(loot.get("rarity_tier", 0))
+	var loot_color: Color = loot.get("color", GLOW)
+	var is_rare := bool(loot.get("rare", false))
+	var is_unique := bool(loot.get("unique", false))
+	var is_first_discovery := not discoveries.has(loot.name)
+	if is_unique:
+		unique_claimed = true
+
 	if ring_animation:
 		ring_animation.kill()
 	ring.hide()
 	flawless = perfects >= FLAWLESS_PERFECTS
 	if flawless:
 		quality *= FLAWLESS_BONUS
-	payout = maxi(1, roundi(snappedf(loot.price * quality, 0.000001)))
+	var effective_base := int(roundi(float(loot.price) * price_relic_multiplier))
+	payout = maxi(1, roundi(snappedf(effective_base * quality, 0.000001)))
 	_draw_estimate(quality)
 	stone.hide()
 	opened += 1
 	revealing = true
 	reveal_until = clock + HELD_PRODUCT_DELAY
-	count.text = "已開石　%d" % opened
+	if not take_raw_stone.is_valid() or order_delivered == ORDER_SIZE:
+		count.text = "已開石　%d" % opened
 	%Burst.global_position = last_impact
 	%Burst.restart()
 	%Burst.emitting = true
 
 	var display := %Finds.get_child(loot.find) as Node3D
 	display.show()
+	_apply_reveal_crystal_sheen(display, rarity_tier, loot_color, is_unique)
+
 	product_animation = create_tween()
-	product_animation.tween_property(display, "position:y", 0.30, 0.30).from(0.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if loot.rare:
-		product_animation.parallel().tween_property(display, "rotation:y", TAU, 0.94).from(0.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_shake(0.075)
-	if loot_index > 0:
+	product_animation.tween_property(display, "position:y", 0.34 if is_unique else 0.30, 0.30).from(0.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# Tiered celebration VFX (godot-vfx GemAura + SkyBeam) & distinct celebration SFX.
+	last_sky_beam_fired = false
+	if is_unique:
+		last_celebration_kind = "unique"
+		gem_aura.play_tier(4, Color.WHITE, true, false)
+		sky_beam.fire(Color.WHITE, true, 1.55)
+		last_sky_beam_fired = true
+		impact_burst.trigger(display.global_position + Vector3.UP * 0.3, Vector3.UP, Color.WHITE, 1.55, true)
+		unique_sound.play()
+		product_animation.parallel().tween_property(display, "rotation:y", TAU * 1.5, 1.35).from(0.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_shake(0.11)
+		cancel_held_strike()
+	elif is_rare:
+		gem_aura.play_tier(rarity_tier, loot_color, false, false)
+		product_animation.parallel().tween_property(display, "rotation:y", TAU, 0.94 + float(rarity_tier - 2) * 0.18).from(0.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if is_first_discovery:
+			last_celebration_kind = "first_rare"
+			sky_beam.fire(loot_color, false, 1.25 + float(rarity_tier - 2) * 0.22)
+			last_sky_beam_fired = true
+			first_rare_sound.pitch_scale = 1.0 + float(rarity_tier - 2) * 0.06
+			first_rare_sound.play()
+			_shake(0.095)
+		else:
+			last_celebration_kind = "rare"
+			rare_sound.pitch_scale = 1.0 + float(rarity_tier - 2) * 0.08
+			rare_sound.play()
+			_shake(0.075)
+		cancel_held_strike()
+	elif rarity_tier >= 1:
+		last_celebration_kind = "normal"
+		gem_aura.play_tier(1, loot_color, false, false)
+		%Chime.pitch_scale = 1.06
 		%Chime.play()
+	else:
+		last_celebration_kind = "normal" if loot_index > 0 else "none"
+		gem_aura.stop_aura()
+		if loot_index > 0:
+			%Chime.pitch_scale = 1.0
+			%Chime.play()
+
 	var verdict := "完美無瑕！" if flawless else ""
-	hint.text = "%s%s　／　點一下或按住收走" % [verdict, loot.name]
+	%Keep.visible = take_raw_stone.is_valid() and not is_unique
+	if %Keep.visible and is_rare:
+		cancel_held_strike()
+
+	var action := ""
+	if is_unique:
+		action = "點擊收入合成素材（＋%d 幣）" % payout
+		hint.text = "★ 獨特礦石！%s%s ★　／　%s" % [verdict, loot.name, action]
+	else:
+		action = "點擊出售 %d 幣" % payout if %Keep.visible else "點一下或按住收走"
+		var prefix := "✦ 首次發現！ " if (is_rare and is_first_discovery) else ""
+		hint.text = "%s%s%s　／　%s" % [prefix, verdict, loot.name, action]
+
 	# The price appears only now, as base × quality.
-	_show_price("%d × %.2f = %d 幣" % [loot.price, quality, payout],
-		GOLD if flawless else price_color, last_impact + Vector3.UP * 0.3, 80 if flawless else 64, 1.6)
+	var price_tint := Color("ffdd78") if (flawless or is_unique) else (loot_color.lightened(0.25) if is_rare else price_color)
+	_show_price("%d × %.2f = %d 幣" % [effective_base, quality, payout],
+		price_tint, last_impact + Vector3.UP * 0.3, 84 if (flawless or is_unique) else 64, 1.8 if is_unique else 1.6)
 	if flawless:
 		_unlock("完美無瑕")
+	if is_unique:
+		_unlock("獨特礦石：%s" % loot.name)
 	new_sample = _record_discovery(loot)
 	if opened == 1:
 		_unlock("第一次開石")
@@ -402,10 +549,23 @@ func _reveal() -> void:
 	specimen_opened.emit(loot.name)
 
 
-func _take_product() -> void:
+func _apply_reveal_crystal_sheen(display: Node3D, rarity_tier: int, tint: Color, prismatic: bool) -> void:
+	if rarity_tier <= 0:
+		return
+	var mat := Vfez.crystal_glow_material(tint, 0.65 + float(rarity_tier) * 0.42, prismatic)
+	for child in display.find_children("*", "MeshInstance3D", true, false):
+		(child as MeshInstance3D).material_overlay = mat
+
+
+func _take_product(keep := false) -> void:
+	if not revealing or clearing:
+		return
+	%Keep.hide()
+	gem_aura.stop_aura()
 	clearing = true
 	revealing = false
 	var loot: Dictionary = LOOT[loot_index]
+	var is_unique := bool(loot.get("unique", false))
 	var display := %Finds.get_child(loot.find) as Node3D
 	if product_animation:
 		product_animation.kill()
@@ -420,12 +580,89 @@ func _take_product() -> void:
 		if new_sample:
 			sample_collected.emit(loot.find)
 			new_sample = false
-		_change_wallet(payout)
+		if is_unique:
+			crafting.add_material(loot.id, 1)
+			_refresh_craft_ui()
+		if keep and not is_unique:
+			specimen_kept.emit(loot.find, quality)
+			_show_price("已留樣　×%.2f" % quality, GOLD, destination, 60)
+			clearing = false
+			_next_stone(true)
+			return
+		var payment := payout
+		if take_raw_stone.is_valid() and order_delivered < ORDER_SIZE:
+			order_delivered += 1
+			count.text = "試單 %d／%d　賞 %d 幣" % [order_delivered, ORDER_SIZE, ORDER_BONUS]
+			if order_delivered == ORDER_SIZE:
+				payment += ORDER_BONUS
+				_unlock("首批交貨　＋%d 幣" % ORDER_BONUS)
+		_change_wallet(payment)
 		%CashSound.play()
-		_show_price("+%d 幣" % payout, price_color, destination + Vector3.UP * 0.16, 71)
+		var msg := "★ 獲得%s素材　+%d 幣" % [loot.name, payment] if is_unique else "+%d 幣" % payment
+		_show_price(msg, GOLD if is_unique else price_color, destination + Vector3.UP * 0.16, 71)
 		clearing = false
 		_next_stone(true)
 	)
+
+
+func craft_relic(recipe_id: StringName) -> bool:
+	if not crafting.craft(recipe_id):
+		return false
+	var recipe := crafting.get_recipe(recipe_id)
+	match recipe_id:
+		&"prismatic_hammer":
+			perfect_window_bonus = 0.16
+			relic_strike_bonus = 0.12
+			var head := $Hammer/Head as MeshInstance3D
+			head.material_overlay = Vfez.crystal_glow_material(Color.WHITE, 1.6, true)
+		&"prism_charm":
+			lucky_chance = minf(0.95, lucky_chance + 0.25)
+			rare_rate_boost = 2.0
+			price_relic_multiplier = 1.35
+		&"astral_core":
+			durability_reduction = 1
+	craft_sound.play()
+	impact_burst.trigger(stone.global_position, Vector3.UP, Color.WHITE, 1.35, true)
+	sky_beam.fire(Color.WHITE, true, 0.9)
+	_unlock("已合成：%s" % recipe.name)
+	_refresh_craft_ui()
+	relic_crafted.emit(recipe_id)
+	return true
+
+
+func _toggle_craft_panel() -> void:
+	if craft_panel.visible:
+		_close_craft_panel()
+	else:
+		cancel_held_strike()
+		_refresh_craft_ui()
+		craft_panel.show()
+
+
+func _close_craft_panel() -> void:
+	craft_panel.hide()
+
+
+func _refresh_craft_ui() -> void:
+	var core_qty := crafting.material_count(Crafting.CORE_MATERIAL)
+	var crafted_count := crafting.crafted.size()
+	craft_button.visible = core_qty > 0 or crafted_count > 0
+	craft_button.text = "★ 獨特合成 (%d)" % core_qty if core_qty > 0 else "★ 已合成 (%d)" % crafted_count
+	craft_material_count.text = "虹晶石心：%d" % core_qty
+	for recipe in Crafting.RECIPES:
+		var card := craft_list.get_node_or_null(String(recipe.id))
+		if card == null:
+			continue
+		var btn := card.get_node("Row/Action") as Button
+		if crafting.has_crafted(recipe.id):
+			btn.text = "已合成"
+			btn.disabled = true
+		elif crafting.can_craft(recipe.id):
+			btn.text = "合成"
+			btn.disabled = false
+		else:
+			btn.text = "缺素材"
+			btn.disabled = true
 
 
 func _record_discovery(loot: Dictionary) -> bool:
@@ -487,11 +724,13 @@ func _shake(amount: float) -> void:
 	shake.tween_property(camera, "h_offset", 0.0, 0.03)
 	shake.parallel().tween_property(camera, "v_offset", 0.0, 0.03)
 
+
 func _next_stone(animate_entry := false) -> void:
 	if not animate_entry:
 		price.hide()
 	if estimate_animation:
 		estimate_animation.kill()
+	gem_aura.stop_aura()
 	quality = 1.0 + finishing_level * 0.10
 	perfects = 0
 	flawless = false
@@ -511,26 +750,38 @@ func _next_stone(animate_entry := false) -> void:
 	hits = 0
 	revealing = false
 	if take_raw_stone.is_valid():
+		source_encased = false
 		source_id = take_raw_stone.call() if at_station else -1
 		if source_id == -1:
 			stone.hide()
 			estimate_label.hide()
 			hint.text = "料斗剩下硬度 %d 的原石，請到工坊升級槌子" % waiting_hardness if waiting_hardness > 0 else "工作台缺料，先到卸貨箱補貨"
 			return
-	_set_raw_shell()
-	durability = SOFT_DURABILITY + (source_hardness - 1) * 2
-	if source_mineral >= 2:
-		loot_index = source_mineral
-	elif opened == 0:
-		loot_index = 1
 	else:
-		loot_index = roll_mineral(source_hardness, not take_raw_stone.is_valid())
-	var glows := loot_index > 0 or rng.randf() < rubble_glow_chance
-	var seam := stone.get_node("Crack3/Seam") as MeshInstance3D
-	(seam.material_override as StandardMaterial3D).albedo_color = GLOW if glows else DULL
+		source_encased = false
+	_set_raw_shell()
+	durability = maxi(3, SOFT_DURABILITY + (source_hardness - 1) * 2 - durability_reduction)
+	var chosen := 0
+	if source_mineral >= 0:
+		chosen = source_mineral
+	elif opened == 0:
+		chosen = 1
+	else:
+		chosen = roll_mineral(source_hardness, not take_raw_stone.is_valid())
+	if chosen == Minerals.UNIQUE_INDEX:
+		if unique_claimed:
+			chosen = Minerals.STAR_RUBY_INDEX
+		else:
+			unique_claimed = true
+	loot_index = chosen
 	stone.show()
+	_sync_stone_fracture()
 	estimate_label.show()
-	hint.text = "硬度 %d　%d／%d　連點或按住原石" % [source_hardness, hits, durability]
+	hint.text = "硬度 %d" % source_hardness
+	if opened == 0:
+		hint.text += "　金環合攏時敲擊"
+	if finishing_level > 0:
+		hint.text += "　鑑定：" + String(LOOT[loot_index].clue)
 	if animate_entry:
 		loading_stone = true
 		stone.position = %StoneEntry.position
@@ -539,6 +790,31 @@ func _next_stone(animate_entry := false) -> void:
 		entry.tween_property(stone, "position", stone_home.origin, 0.19).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		entry.tween_property(stone, "rotation:z", 0.0, 0.19)
 		entry.chain().tween_callback(func(): loading_stone = false)
+
+
+func _sync_stone_fracture() -> void:
+	var loot: Dictionary = LOOT[loot_index]
+	var rarity_tier := int(loot.get("rarity_tier", 0))
+	var loot_color: Color = loot.get("color", GLOW)
+	var is_unique := bool(loot.get("unique", false))
+	var template := %Finds.get_child(loot.find) as Node3D
+	stone.prepare_stone(
+		shell.mesh,
+		shell.material_override,
+		shell.rotation.y,
+		durability,
+		template,
+		rarity_tier,
+		loot_color,
+		is_unique,
+		shatter_debris,
+		source_encased
+	)
+	var glows := loot_index > 0 or rng.randf() < rubble_glow_chance
+	var seam := stone.get_node("Crack3/Seam") as MeshInstance3D
+	var mat := seam.material_override as StandardMaterial3D
+	if mat:
+		mat.albedo_color = (loot_color if rarity_tier >= 2 else GLOW) if glows else DULL
 
 
 func _set_raw_shell() -> void:
@@ -556,16 +832,7 @@ func _set_raw_shell() -> void:
 
 
 func roll_mineral(hardness: int, demo := false) -> int:
-	if hardness == 3:
-		return 3
-	var weights := PackedFloat32Array()
-	for loot in LOOT:
-		weights.append(loot.weight)
-	if not demo:
-		weights[3] = 0
-		if hardness == 2:
-			weights = PackedFloat32Array([10.0, 25.0, 65.0, 0.0])
-	return rng.rand_weighted(weights)
+	return Minerals.draw_mineral(rng, hardness, demo, unique_claimed, rare_rate_boost)
 
 
 func set_hammer_level(level: int) -> void:

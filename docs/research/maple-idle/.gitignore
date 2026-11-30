@@ -1,0 +1,2 @@
+# HAR 內含登入 cookie／token，repo 是公開的，絕不提交
+*.har

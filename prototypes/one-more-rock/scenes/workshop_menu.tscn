@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/kenney-adventure/button_red_close.png" id="11_m5yxr"]
 [ext_resource type="Texture2D" path="res://assets/ui/kenney-adventure/panel_grid_paper.png" id="12_vualt"]
 [ext_resource type="PackedScene" path="res://scenes/workshop_upgrade_row.tscn" id="13_nuw5b"]
+[ext_resource type="Script" path="res://rock_button.gd" id="juicy_btn"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mbw41"]
 content_margin_left = 12.0
@@ -310,6 +311,7 @@ accessibility_name = "關閉工坊天賦"
 theme_override_styles/normal = SubResource("StyleBoxTexture_5ab0n")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_03556")
 theme_override_styles/hover = SubResource("StyleBoxTexture_yp0qo")
+script = ExtResource("juicy_btn")
 
 [node name="Content" type="HBoxContainer" parent="Frame/Insets/Body" unique_id=1723694785]
 layout_mode = 2
@@ -347,6 +349,7 @@ toggle_mode = true
 button_pressed = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "破石槌"
+script = ExtResource("juicy_btn")
 
 [node name="Finish" type="Button" parent="Frame/Insets/Body/Content/Routes/Insets/Scroll/RouteButtons" unique_id=641585993]
 custom_minimum_size = Vector2(0, 43)
@@ -354,6 +357,7 @@ layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "品相"
+script = ExtResource("juicy_btn")
 
 [node name="Mining" type="Button" parent="Frame/Insets/Body/Content/Routes/Insets/Scroll/RouteButtons" unique_id=595774762]
 custom_minimum_size = Vector2(0, 43)
@@ -361,6 +365,7 @@ layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "採掘工具"
+script = ExtResource("juicy_btn")
 
 [node name="Yield" type="Button" parent="Frame/Insets/Body/Content/Routes/Insets/Scroll/RouteButtons" unique_id=1941696752]
 custom_minimum_size = Vector2(0, 43)
@@ -368,6 +373,7 @@ layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "出礦"
+script = ExtResource("juicy_btn")
 
 [node name="Pickup" type="Button" parent="Frame/Insets/Body/Content/Routes/Insets/Scroll/RouteButtons" unique_id=896710575]
 custom_minimum_size = Vector2(0, 43)
@@ -375,6 +381,7 @@ layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "拾取"
+script = ExtResource("juicy_btn")
 
 [node name="Transport" type="Button" parent="Frame/Insets/Body/Content/Routes/Insets/Scroll/RouteButtons" unique_id=17163580]
 custom_minimum_size = Vector2(0, 43)
@@ -382,6 +389,7 @@ layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "搬運"
+script = ExtResource("juicy_btn")
 
 [node name="Mobility" type="Button" parent="Frame/Insets/Body/Content/Routes/Insets/Scroll/RouteButtons" unique_id=274541393]
 custom_minimum_size = Vector2(0, 43)
@@ -389,6 +397,7 @@ layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "體能"
+script = ExtResource("juicy_btn")
 
 [node name="Automation" type="Button" parent="Frame/Insets/Body/Content/Routes/Insets/Scroll/RouteButtons" unique_id=107184975]
 custom_minimum_size = Vector2(0, 43)
@@ -396,6 +405,7 @@ layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_kuv7i")
 text = "自動化"
+script = ExtResource("juicy_btn")
 
 [node name="Main" type="VBoxContainer" parent="Frame/Insets/Body/Content" unique_id=388189465]
 layout_mode = 2
@@ -809,3 +819,4 @@ custom_minimum_size = Vector2(173, 52)
 layout_mode = 2
 size_flags_vertical = 4
 text = "解鎖　30 幣"
+script = ExtResource("juicy_btn")

@@ -29,7 +29,7 @@ func _init() -> void:
 		pitches[ps] = true
 	if not _ok(pitches.size() > 1, "pitch varies"): return
 	start.mouse_exited.emit()
-	if not _ok(start.last_sfx.stream == start.unhover_sound, "unhover plays its sound"): return
+	if not _ok(start.last_sfx == null, "unhover is silent (unhover_sound = null in scene)"): return
 	await create_timer(0.3).timeout
 	if not _ok(is_zero_approx(start.offset_transform_rotation) and start.offset_transform_scale.is_equal_approx(Vector2.ONE)): return
 	# shadow directions
@@ -45,7 +45,7 @@ func _init() -> void:
 	tap.pressed = true
 	root.push_input(tap, true)
 	await create_timer(0.17).timeout
-	if not _ok(plus.offset_transform_scale.is_equal_approx(Vector2.ONE * plus.press_scale), "button compresses while held"): return
+	if not _ok(plus.offset_transform_scale.is_equal_approx(Vector2(2.0 - plus.press_scale, plus.press_scale)), "button squishes while held"): return
 	if not _ok(plus.get_global_rect() == plus_rect, "press leaves the button layout intact"): return
 	var release := tap.duplicate() as InputEventMouseButton
 	release.pressed = false
@@ -66,7 +66,10 @@ func _init() -> void:
 	if not _ok((demo.get_node("%MenuToggle") as Control).global_position == toggle_pos, "menu overlay must not move layout"): return
 	demo.get_node("%Back").pressed.emit()
 	await process_frame
-	if not _ok(not demo.get_node("%Overlay").visible, "back closes overlay"): return
+	var ov := demo.get_node("%Overlay") as Control
+	if not _ok(ov.visible and ov.mouse_filter == Control.MOUSE_FILTER_IGNORE and ov.get_node("Dim").mouse_filter == Control.MOUSE_FILTER_IGNORE, "closing overlay animates and lets clicks through"): return
+	await create_timer(0.25).timeout
+	if not _ok(not ov.visible, "back closes overlay"): return
 	var head := demo.get_node("%Menu/Items/MenuHead") as Control
 	if not _ok(is_equal_approx(head.modulate.a, 1.0)): return
 	# card hand: dummy slots expand/shrink, fan via offset transform
@@ -97,8 +100,15 @@ func _init() -> void:
 	if not _ok(sl[1].count == 7, "loot stacks onto same item"): return
 	await process_frame
 	if not _ok(sl[1].get_node("%Count").text == "7", "count label"): return
+	inv.get_node("%Loot").pressed.emit()
+	var bursts := 0
+	for s in sl:
+		for c in s.get_children():
+			if c is CPUParticles2D and c.emitting:
+				bursts += 1
+	if not _ok(bursts == 1, "loot bursts on the receiving slot"): return
 	inv.get_node("%Close").pressed.emit()
-	await process_frame
+	await create_timer(0.25).timeout
 	if not _ok(not demo.get_node("%BagOverlay").visible, "close bag"): return
 	print("ALL PASS")
 	quit()

@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://art/final/ground.png" id="1_4gjdw"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f102l"]
+size = Vector2(1600, 115)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_awovq"]
+size = Vector2(300, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p542n"]
+size = Vector2(220, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gi4d8"]
+size = Vector2(300, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3632n"]
+size = Vector2(20, 500)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rdac2"]
+size = Vector2(20, 500)
+
+[node name="Map" type="Node2D" unique_id=1201680141]
+metadata/width = 1600.0
+
+[node name="Ground" type="StaticBody2D" parent="." unique_id=1214744312]
+position = Vector2(0, 214)
+
+[node name="Surface" type="Sprite2D" parent="Ground" unique_id=175313495]
+texture_repeat = 2
+texture = ExtResource("1_4gjdw")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 1600, 120)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=143059523]
+position = Vector2(800, 57.5)
+shape = SubResource("RectangleShape2D_f102l")
+
+[node name="Platforms" type="Node2D" parent="." unique_id=1443717453]
+
+[node name="Platform1" type="StaticBody2D" parent="Platforms" unique_id=1773368663]
+position = Vector2(300, 152)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Platform1" unique_id=1285665685]
+texture_repeat = 2
+texture = ExtResource("1_4gjdw")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 300, 26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform1" unique_id=734980272]
+position = Vector2(150, 4)
+shape = SubResource("RectangleShape2D_awovq")
+one_way_collision = true
+
+[node name="Platform2" type="StaticBody2D" parent="Platforms" unique_id=164763377]
+position = Vector2(760, 152)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Platform2" unique_id=1639951197]
+texture_repeat = 2
+texture = ExtResource("1_4gjdw")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 220, 26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform2" unique_id=538338098]
+position = Vector2(110, 4)
+shape = SubResource("RectangleShape2D_p542n")
+one_way_collision = true
+
+[node name="Platform3" type="StaticBody2D" parent="Platforms" unique_id=442234309]
+position = Vector2(1150, 152)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Platform3" unique_id=1087344563]
+texture_repeat = 2
+texture = ExtResource("1_4gjdw")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 300, 26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform3" unique_id=500781285]
+position = Vector2(150, 4)
+shape = SubResource("RectangleShape2D_gi4d8")
+one_way_collision = true
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1050912294]
+
+[node name="West" type="CollisionShape2D" parent="Walls" unique_id=273421157]
+position = Vector2(-10, 0)
+shape = SubResource("RectangleShape2D_3632n")
+
+[node name="East" type="CollisionShape2D" parent="Walls" unique_id=706925746]
+position = Vector2(1610, 0)
+shape = SubResource("RectangleShape2D_rdac2")
+
+[node name="Start" type="Marker2D" parent="." unique_id=382605984]
+position = Vector2(120, 214)
+
+[node name="Spawns" type="Node2D" parent="." unique_id=420323603]
+
+[node name="Spawn1" type="Marker2D" parent="Spawns" unique_id=2018981310]
+position = Vector2(200, 214)
+
+[node name="Spawn2" type="Marker2D" parent="Spawns" unique_id=204805612]
+position = Vector2(380, 152)
+
+[node name="Spawn3" type="Marker2D" parent="Spawns" unique_id=76039152]
+position = Vector2(650, 214)
+
+[node name="Spawn4" type="Marker2D" parent="Spawns" unique_id=56696334]
+position = Vector2(860, 152)
+
+[node name="Spawn5" type="Marker2D" parent="Spawns" unique_id=2003624482]
+position = Vector2(1050, 214)
+
+[node name="Spawn6" type="Marker2D" parent="Spawns" unique_id=722359828]
+position = Vector2(1300, 152)
+
+[node name="Spawn7" type="Marker2D" parent="Spawns" unique_id=289051286]
+position = Vector2(1500, 214)
+
+[node name="Spawn8" type="Marker2D" parent="Spawns" unique_id=1134251874]
+position = Vector2(520, 152)
+
+[node name="Spawn9" type="Marker2D" parent="Spawns" unique_id=470866044]
+position = Vector2(930, 214)
+
+[node name="Npcs" type="Node2D" parent="." unique_id=783132140]

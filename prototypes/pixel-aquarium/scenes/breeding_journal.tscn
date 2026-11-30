@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/notebook/leaf_panel.png" id="1_6r4lu"]
 [ext_resource type="Script" path="res://scripts/breeding_journal.gd" id="2_i1ib3"]
+[ext_resource type="Script" path="res://scripts/aquarium_button.gd" id="juicy_btn"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_5v2at"]
 content_margin_left = 16.0
@@ -102,6 +103,7 @@ custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
 tooltip_text = "回到魚缸"
 text = "關閉"
+script = ExtResource("juicy_btn")
 
 [node name="JournalTabs" type="TabContainer" parent="Content" unique_id=702257146]
 unique_name_in_owner = true
@@ -361,6 +363,7 @@ text = "穩定月影家系"
 unique_name_in_owner = true
 layout_mode = 2
 text = "在缸中找到這尾魚"
+script = ExtResource("juicy_btn")
 
 [node name="育種" type="VBoxContainer" parent="Content/JournalTabs" unique_id=739050324]
 visible = false

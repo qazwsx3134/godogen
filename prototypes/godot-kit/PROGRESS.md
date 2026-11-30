@@ -3,6 +3,11 @@
 由根目錄 `Progress.md` 拆出（2026-11-02）。新的放最上面；每次 commit、出門／下班／暫停前更新本檔，根目錄只更新一行摘要。共用模組說明見 [README](README.md)。
 
 
+## 2026-12-01｜master｜VFX 區整併至 prototypes/godot-vfx（未提交）
+
+- 依使用者需求將 `addons/proto_kit/vfx/`、`docs/vfx/`、`tools/vfx/`、`showcase/` 與三支 VFX 測試移入獨立專案 [prototypes/godot-vfx](../godot-vfx/README.md)，並與新的 VFEZ／vfx.lab 分層特效模組統一管理。`addons/proto_kit/pixel_vfx*` 維持保留於 kit 以相容既有模組。
+- 驗證由 `prototypes/godot-vfx/` 承接（匯入與 4 支測試共 21,687 checks PASSED，見 [godot-vfx/PROGRESS.md](../godot-vfx/PROGRESS.md)）。未提交、未 push。
+
 ## 2026-11-23｜master｜分類提交
 
 - feat(godot-kit): add shared tools and optional addons

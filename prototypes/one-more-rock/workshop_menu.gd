@@ -134,7 +134,18 @@ func _update_view() -> void:
 			apply_button.text = "暫停接單" if _automation_enabled(selected) else "啟動"
 			apply_button.disabled = false
 	elif apply_button.disabled:
-		apply_button.text = _status_text(selected, chosen)
+		apply_button.text = "還差 %d 幣" % (int(chosen.cost) - coins) if (chosen.needs == &"" or upgrades.owned.has(chosen.needs)) else _status_text(selected, chosen)
+
+
+func confirm_purchase(id: StringName) -> void:
+	var card := cards[id]
+	card.pivot_offset = card.size * 0.5
+	var pulse := create_tween()
+	pulse.tween_property(card, "scale", Vector2.ONE * 1.07, 0.11)
+	pulse.tween_property(card, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	detail_title.text = "✓　%s" % Catalog.ITEMS[id].name
+	wallet.modulate = Color("ffdb7c")
+	create_tween().tween_property(wallet, "modulate", Color.WHITE, 0.55)
 
 
 func _status_text(id: StringName, item: Dictionary) -> String:

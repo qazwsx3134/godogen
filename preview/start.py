@@ -20,8 +20,8 @@ import webbrowser
 PREVIEW = Path(__file__).resolve().parent
 REPO = PREVIEW.parent
 DEBT = REPO / "prototypes/debt-commission"
-VFX = REPO / "prototypes/godot-kit/build/showcase"
-VFX_BUILDER = REPO / "prototypes/godot-kit/tools/vfx/build_showcase.py"
+VFX = REPO / "prototypes/godot-vfx/build/showcase"
+VFX_BUILDER = REPO / "prototypes/godot-vfx/tools/build_showcase.py"
 PROTOTYPES = REPO / "prototypes"
 # Sprite 檢視器只列出與提供這些圖片格式；略過套件、建置產物與 Godot 匯入快取。
 IMAGE_EXT = {".png", ".webp", ".jpg", ".jpeg", ".gif"}

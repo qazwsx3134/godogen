@@ -35,8 +35,9 @@ func strike_wall(z := 3.27) -> void:
 	quarry.player.eyes.look_at(hit.position)
 	await wait_physics()
 	expect(quarry._pickaxe_aim().get("collider") is RockVolume, "從第一人稱準星瞄準岩面")
-	quarry._swing()
-	await quarry.player.swing.finished
+	for blow in 2:
+		quarry._swing()
+		await quarry.player.swing.finished
 
 
 func run() -> void:
@@ -71,8 +72,8 @@ func run() -> void:
 		expect(finds.size() == 1 and finds.front().rare, "只掉一顆可手動拾取的方解石原石")
 		if not finds.is_empty():
 			var piece: Debris = finds.front()
-			expect(piece.has_node("Crystals/Calcite") and not piece.get_node("ShapeMesh").visible,
-				"採下的剛體顯示實際方解石晶簇")
+			expect(piece.has_node("Crystals/Calcite") and piece.get_node("ShapeMesh").visible,
+				"採下的剛體外層保留原石包裹住方解石晶簇")
 			piece.grounded = true
 			piece.age = 0.25
 			piece.linear_velocity = Vector3.ZERO
@@ -81,6 +82,13 @@ func run() -> void:
 			await create_timer(quarry.pickup_flight_time + 0.1).timeout
 			quarry.inventory.pack.clear()
 			expect(quarry._collect_piece(piece, 0), "原石可以經一般拾取路徑收走")
+			var flying: Node3D
+			for child in quarry.get_children():
+				if child.scene_file_path == "res://scenes/pickup_ore.tscn":
+					flying = child
+					break
+			expect(flying != null and flying.get_node("Ore").visible and flying.has_node("Crystals/Calcite"),
+				"飛進背包的過程依然保留石頭包著晶簇的外觀")
 			await create_timer(quarry.pickup_flight_time + 0.1).timeout
 			expect(quarry.inventory.unload(false) == 1, "採出的原石經卸貨進料斗")
 			quarry.bench.hit_power = 1
@@ -88,8 +96,8 @@ func run() -> void:
 			quarry.bench.hit_power = 2
 			quarry.bench.at_station = true
 			quarry.bench._next_stone()
-			expect(quarry.bench.loot_index == 2 and quarry.bench.source_hardness == 2,
-				"工作台首件保留採出的方解石")
+			expect(quarry.bench.loot_index == 2 and quarry.bench.source_hardness == 2 and quarry.bench.source_encased and quarry.bench.stone.encased_tips_visible,
+				"工作台首件保留採出的包石方解石，上台外層仍由石頭包覆可逐次敲開")
 	quarry.cuts_to_mineral = 1
 	await strike_wall(7.20)
 	expect(quarry.exposed_minerals.size() == 1, "下一處開口能露出紫水晶")

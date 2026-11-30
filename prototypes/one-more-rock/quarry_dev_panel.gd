@@ -46,6 +46,13 @@ static func mount(quarry: Node) -> void:
 	panel.bind_number("Rewards", "碎石微光機率", bench, &"rubble_glow_chance", 0, 1, 0.01)
 	panel.bind_number("Rewards", "敲出亮面機率", bench, &"lucky_chance", 0, 1, 0.01)
 	panel.add_action("Rewards", "加 100 測試金幣", Callable(bench, "_change_wallet").bind(100))
+	panel.add_action("Rewards", "設當前原石為紫水晶（稀有）", func(): bench.loot_index = 3)
+	panel.add_action("Rewards", "設當前原石為緋紅星鑽（高稀有）", func(): bench.loot_index = 4)
+	panel.add_action("Rewards", "設當前原石為虹晶石心（獨特）", func(): bench.loot_index = 5)
+	panel.add_action("Rewards", "獲得 1× 虹晶石心（合成用）", func():
+		bench.crafting.add_material(&"prismatic_core", 1)
+		bench._refresh_craft_ui()
+	)
 	for count in [30, 100]:
 		panel.add_action("Stress Tests", "在前方放 %d 顆原石" % count,
 			_spawn_rocks.bind(player, excavation, count))
@@ -59,8 +66,13 @@ static func mount(quarry: Node) -> void:
 	var crystal_sound := quarry.get_node("%CrystalOreSound") as AudioStreamPlayer
 	var mineral_impact := quarry.get_node("%MineralImpactSound") as AudioStreamPlayer
 	var hammer_sound := bench.get_node("%Tap") as AudioStreamPlayer
+	var rare_sound := bench.get_node("%RareSound") as AudioStreamPlayer
+	var first_rare_sound := bench.get_node("%FirstRareSound") as AudioStreamPlayer
+	var unique_sound := bench.get_node("%UniqueSound") as AudioStreamPlayer
+	var craft_sound := bench.get_node("%CraftSound") as AudioStreamPlayer
 	for entry in [["揮鎬", player.swing_sound], ["鎬頭命中", mine_sound], ["岩石碎裂", fracture_sound],
 			["挖出原石", ore_sound], ["露頭礦片命中", mineral_impact], ["水晶共鳴", crystal_sound], ["工坊槌擊", hammer_sound],
+			["稀有慶祝", rare_sound], ["首次稀有發現", first_rare_sound], ["獨特礦石慶祝", unique_sound], ["獨特合成", craft_sound],
 			["砂礫腳步", player.footstep_sound], ["拾取", pickup_sound], ["卸貨", unload_sound], ["入帳", cash_sound]]:
 		var sound: AudioStreamPlayer = entry[1]
 		panel.bind_number("Audio", "%s音量（dB）" % entry[0], sound, &"volume_db", -60, 6, 0.5)

@@ -1,0 +1,365 @@
+extends "res://addons/proto_kit/test_kit.gd"
+## L2: the idle hunting field end to end (spec docs/parallex/spec.md §10).
+## godot --headless --fixed-fps 60 --script res://tests/test_hunt_field.gd
+## xvfb-run -a godot --audio-driver Dummy --fixed-fps 60 --script res://tests/test_hunt_field.gd -- --capture
+
+const FIELD := preload("res://scenes/hunt_field.tscn")
+const Sim = preload("res://scripts/idle_sim.gd")
+const Progression = preload("res://tools/progression.gd")
+const FontCheck = preload("res://addons/proto_kit/font_check.gd")
+const SAVE := "user://test_hunt.json"
+const T0 := 2000000000.0
+const GROUND_Y := 214.0
+const PLATFORM_Y := 152.0
+var capture := "--capture" in OS.get_cmdline_user_args()
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _spawn(now: float, data := {}) -> Node2D:
+	if not data.is_empty():
+		FileAccess.open(SAVE, FileAccess.WRITE).store_string(JSON.stringify(data))
+	var f: Node2D = FIELD.instantiate()
+	f.save_path = SAVE
+	f.fixed_now = now
+	f.get_node("%Sfx").set("voices", 0)
+	root.add_child(f)
+	return f
+
+
+func _physics(seconds: float) -> void:
+	for i in roundi(seconds * Engine.physics_ticks_per_second):
+		await physics_frame
+
+
+func _shot(file: String) -> void:
+	if not capture:
+		return
+	await RenderingServer.frame_post_draw
+	_expect(root.get_texture().get_image().save_png("res://captures/" + file) == OK, "captures " + file)
+
+
+func _shop(key: String) -> int:
+	for i in Sim.SHOP.size():
+		if Sim.SHOP[i][0] == key:
+			return i
+	return -1
+
+
+func _row_action(list_name: String, index: int, f: Node2D, second := false) -> Button:
+	return f.get_node("%" + list_name).get_child(index).get_node("%Action2" if second else "%Action")
+
+
+func _run() -> void:
+	if capture:
+		root.size = Vector2i(1440, 810)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	var missing := FontCheck.missing_characters(load("res://assets/fonts/NotoSansTC.otf"))
+	_expect(missing.is_empty(), "Noto Sans TC has every character the game writes (missing: %s)" % missing)
+	var f := await _test_start_and_trail()
+	await _test_maps(f)
+	await _test_town(f)
+	await _test_manual_and_frames(f)
+	await _test_bag_stats_death(f)
+	await _test_offline(f)
+	await _test_map_pace()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	_finish("HUNT FIELD L2")
+
+
+func _test_start_and_trail() -> Node2D:
+	var f: Node2D = _spawn(T0)
+	var player: CharacterBody2D = f.get_node("%Player")
+	await _frames(3)
+	var guard_label: Label = f.get_node("OrientationGuard/Cover/Message")
+	var guard_font := guard_label.get_theme_font("font")
+	var guard_missing := ""
+	for c in guard_label.text:
+		if c != "\n" and not guard_font.has_char(c.unicode_at(0)):
+			guard_missing += c
+	_expect(guard_missing.is_empty() and guard_font == load("res://assets/fonts/NotoSansTC.otf"), "rotate-phone text renders in the CJK font")
+	_expect(f.save.map == "trail" and f.get_node("%Mobs").get_child_count() == 9, "a new save starts on the trail with its own 9 monsters")
+	_expect(not f.get_node("%ShopButton").visible, "shop button only shows in town")
+	_expect(f.save.hp == Sim.max_hp(f.save) and f.save.mp == Sim.max_mp(f.save), "starts with full HP and MP")
+
+	await _physics(6.0)
+	_expect(f.save.kills >= 1, "auto hunt kills without input (kills %d)" % f.save.kills)
+	await _shot("hunt-field.png")
+	var on_platform := false
+	var back_down := false
+	var lowest_hp := 1.0
+	for i in 120 * 6:
+		await _physics(1.0 / 6.0)
+		if player.is_on_floor() and absf(player.global_position.y - PLATFORM_Y) < 2.0:
+			on_platform = true
+		elif on_platform and player.is_on_floor() and absf(player.global_position.y - GROUND_Y) < 2.0:
+			back_down = true
+		lowest_hp = minf(lowest_hp, f.save.hp / Sim.max_hp(f.save))
+	_expect(on_platform and back_down, "auto hunt double-jumps onto a platform and comes back down")
+	_expect(lowest_hp < 0.999, "monsters hit back")
+
+	var slot: Button = f.get_node("%PotionSlot")
+	f.save.hp = Sim.max_hp(f.save) / 2.0
+	var before_potions: int = f.save.bag.potion
+	await _press(slot)
+	_expect(f.save.bag.potion == before_potions - 1 and f.save.hp > Sim.max_hp(f.save) / 2.0, "potion slot drinks one")
+	return f
+
+
+func _test_maps(f: Node2D) -> void:
+	f.save.lv = 4
+	await _press(f.get_node("%MapButton"))
+	await _physics(0.3)
+	var list: Container = f.get_node("%MapList")
+	_expect(f.get_node("%MapOverlay").visible and list.get_child_count() == Sim.MAPS.size(), "map list shows every map")
+	var ridge_index: int = Sim.MAPS.keys().find("ridge")
+	_expect(_row_action("MapList", ridge_index, f).disabled and "Lv.5" in _row_action("MapList", ridge_index, f).text, "ridge is locked below Lv.5")
+	await _shot("hunt-maps.png")
+	await _press(f.get_node("%MapClose"))
+	await _physics(0.3)
+	f.save.lv = 5
+	f.save.xp = 0
+	await _press(f.get_node("%MapButton"))
+	await _physics(0.3)
+	await _press(_row_action("MapList", ridge_index, f))
+	await _physics(0.4)
+	_expect(f.save.map == "ridge" and f.get_node("%Mobs").get_child_count() == 8 and not f.get_node("%MapOverlay").visible,
+		"picking ridge loads its scene with 8 monsters")
+	_expect(f.get_node("%MapSlot").get_child(0).get_node("Platforms").get_child_count() == 3, "ridge has its own platform layout")
+
+
+func _test_town(f: Node2D) -> void:
+	await _press(f.get_node("%MapButton"))
+	await _physics(0.3)
+	await _press(_row_action("MapList", Sim.MAPS.keys().find("town"), f))
+	await _physics(0.4)
+	_expect(f.in_town() and f.get_node("%Mobs").get_child_count() == 0 and f.get_node("%ShopButton").visible, "town: no monsters, shop and job buttons")
+	_expect(f.get_node("%Tags").get_child_count() == 2, "town NPCs get name tags")
+	await _shot("hunt-town.png")
+
+	f.save.meso = 5000
+	f.save.bag.red_shell = 120
+	await _press(f.get_node("%ShopButton"))
+	await _physics(0.3)
+	# Rows: sell materials, expand bag, then the goods.
+	_expect(f.get_node("%ShopOverlay").visible and f.get_node("%ShopList").get_child_count() == 2 + Sim.SHOP.size(), "shop lists its goods")
+	var worth := 0
+	for key in f.save.bag:
+		if Sim.ITEMS[key].kind == "etc":
+			worth += f.save.bag[key] * Sim.ITEMS[key].sell
+	await _press(_row_action("ShopList", 0, f))
+	_expect(not f.save.bag.has("red_shell") and f.save.meso == 5000 + worth, "sell row sells every material (%d, %d)" % [f.save.meso, worth])
+	f.save.meso = 5000
+	f._fill_shop()
+	await _frames(3)  # lay the new rows out before scrolling to one
+	await _press(_row_action("ShopList", 2 + _shop("iron_sword"), f))
+	_expect(Sim.weapon_id(f.save) == "iron_sword" and f.save.meso == 5000 - Sim.SHOP[_shop("iron_sword")][2],
+		"buying the iron sword equips it (lv %d, meso %d, %s, row %s)" % [f.save.lv, f.save.meso, Sim.weapon_id(f.save),
+		f.get_node("%ShopList").get_child(2 + _shop("iron_sword")).get_node("%Title").text])
+	_expect(f.get_node("%ShopList").get_child(2 + Sim.SHOP.size()).get_node("%Title").text.begins_with("賣出 木劍"), "the old sword can be sold back")
+	_expect(_row_action("ShopList", 2 + _shop("steel_blade"), f).disabled, "the steel blade needs Lv.12")
+	await _press(_row_action("ShopList", 1, f))
+	_expect(f.save.bag_slots == Sim.BAG_START + Sim.BAG_STEP, "the bag row expands the bag")
+	await _shot("hunt-shop.png")
+	await _press(f.get_node("%ShopClose"))
+	await _physics(0.3)
+
+	f.save.merge({"lv": 10, "str": 35, "job": "beginner", "sp": 0, "skills": {}, "main": ""}, true)
+	f._refresh_hud()
+	_expect(f.get_node("%JobButton").text == "轉職！", "job button flags an available advancement")
+	await _press(f.get_node("%JobButton"))
+	await _physics(0.3)
+	_expect(f.get_node("%JobOverlay").visible and not f.get_node("%JobA").disabled and "劍士" in f.get_node("%JobA").text, "instructor offers warrior")
+	await _press(f.get_node("%JobA"))
+	_expect(f.save.job == "warrior" and f.save.skills.get("power_strike") == 3 and "劍士" in f.get_node("%Level").text, "now a warrior with power strike")
+	await _shot("hunt-job.png")
+	await _press(f.get_node("%JobClose"))
+	await _physics(0.3)
+
+	f.save.sp = 2
+	f.save.skill_auto = false
+	await _press(f.get_node("%SkillButton"))
+	await _physics(0.3)
+	var skills := Sim.job_skills(f.save)
+	_expect(f.get_node("%SkillList").get_child_count() == skills.size() and "SP 2" in f.get_node("%SpLabel").text, "skill list shows the warrior's skills and SP")
+	await _press(_row_action("SkillList", skills.find("hp_boost"), f))
+	_expect(f.save.skills.get("hp_boost") == 1 and f.save.sp == 1, "+1 learns a skill level")
+	_expect(_row_action("SkillList", skills.find("power_strike"), f, true).text == "主攻中", "power strike is the main attack")
+	await _shot("hunt-skills.png")
+	await _press(f.get_node("%SkillClose"))
+	await _physics(0.3)
+
+
+func _test_manual_and_frames(f: Node2D) -> void:
+	f.save.merge({"lv": 12, "mp": 60.0}, true)
+	f.save.hp = float(Sim.max_hp(f.save))
+	await _press(f.get_node("%MapButton"))
+	await _physics(0.3)
+	await _press(_row_action("MapList", Sim.MAPS.keys().find("trail"), f))
+	await _physics(0.4)
+	await _press(f.get_node("%AutoButton"))
+	await _physics(0.2)
+	var player: CharacterBody2D = f.get_node("%Player")
+	_expect(not f.auto and f.get_node("%ManualControls").visible, "manual mode shows the stick, jump and attack")
+	var kills: int = f.save.kills
+	await _physics(2.0)
+	_expect(f.save.kills == kills, "manual mode does not hunt by itself")
+
+	# Stand next to a monster on the ground, facing it, and press attack.
+	var mob: Node2D
+	for m in f.get_node("%Mobs").get_children():
+		if m.alive and absf(m.position.y - GROUND_Y) < 2.0:
+			mob = m
+			break
+	player.respawn_at(Vector2(mob.position.x - 18.0, GROUND_Y))
+	player.face(false)
+	await _physics(0.1)
+	var hp_before: int = mob.hp
+	await _press(f.get_node("%AttackButton"))
+	_expect(f._atk_frame >= 0 or f._cooldown > 0.0, "attack starts the swing")
+	var saw_weapon := false
+	var saw_hitstop := false
+	for i in 40:
+		await physics_frame
+		saw_weapon = saw_weapon or f.get_node("%Weapon").visible
+		saw_hitstop = saw_hitstop or f._hitstop > 0
+	_expect(saw_weapon and saw_hitstop and (mob.hp < hp_before or not mob.alive), "the impact frame lands damage with the weapon out and a hitstop")
+	_expect(f._atk_frame == -1 and not f.get_node("%Weapon").visible, "recovery ends the swing")
+	await _shot("hunt-manual.png")
+	await _press(f.get_node("%AutoButton"))
+	await _physics(0.2)
+	_expect(f.auto and not f.get_node("%ManualControls").visible, "auto mode hides the manual controls")
+
+	# Blue potions: out of MP for power strike, one is drunk automatically; the slot drinks one by hand.
+	f.save.bag.blue_potion = 5
+	f.save.mp = 0.0
+	await _physics(0.1)
+	_expect(f.save.bag.blue_potion == 4 and f.save.mp >= Sim.BLUE_HEAL - 1, "auto blue drinks when skills run dry")
+	f.save.mp = 0.0
+	await _press(f.get_node("%BlueSlot"))
+	_expect(f.save.bag.blue_potion <= 3 and f.get_node("%BlueSlot").get_node("%Count").text == str(f.save.bag.blue_potion), "blue slot drinks one and shows the count")
+
+
+func _test_bag_stats_death(f: Node2D) -> void:
+	f.auto = false
+	Sim.sell_materials(f.save)  # room for the potions whatever the hunt dropped
+	f.save.meso = 300
+	await _press(f.get_node("%BagButton"))
+	await _physics(0.3)
+	_expect(f.get_node("%BagOverlay").visible and "武器" in f.get_node("%BagStats").text, "bag shows the weapon")
+	var potions_before: int = f.save.bag.potion
+	await _press(f.get_node("%BuyButton"))
+	_expect(f.save.bag.potion == potions_before + 10 and f.save.meso == 50, "buys 10 potions for 250 meso (%d → %d, meso %d, %d / %d slots)" % [
+		potions_before, f.save.bag.potion, f.save.meso, Sim.slots_used(f.save), f.save.bag_slots])
+	var locked: Button = f.get_node("%BagGrid").get_child(f.save.bag_slots)
+	_expect(locked.modulate.r < 0.5 and "%d / %d" % [Sim.slots_used(f.save), f.save.bag_slots] in f.get_node("%BagCap").text,
+		"bag shows used / total slots and locks the rest")
+	await _press(f.get_node("%AutoBlue"))
+	_expect(not f.save.auto_blue and "關" in f.get_node("%AutoBlue").text, "auto blue toggles off")
+	await _press(f.get_node("%AutoBlue"))
+
+	# Enhance: a 100% scroll on the worn weapon.
+	f.save.bag.wscroll_100 = 1
+	var watk := Sim.watk(f.save)
+	await _press(f.get_node("%EnhanceButton"))
+	await _physics(0.3)
+	_expect(f.get_node("%EnhanceOverlay").visible and f.get_node("%EnhanceList").get_child_count() >= 1, "enhance lists the worn gear")
+	await _shot("hunt-enhance.png")
+	await _press(_row_action("EnhanceList", 0, f))
+	_expect(Sim.watk(f.save) == watk + 1 and f.save.equip.weapon.slots == 6 and not f.save.bag.has("wscroll_100"), "the scroll adds +1 attack and uses a slot")
+	await _press(f.get_node("%EnhanceClose"))
+	await _physics(0.3)
+	await _shot("hunt-bag.png")
+	await _press(f.get_node("%BagClose"))
+	await _physics(0.3)
+
+	f.save.ap = 2
+	f.save.plan = {"auto": false, "dex_to": f.save.dex, "rest": "keep"}
+	f._refresh_hud()
+	await _press(f.get_node("%StatsButton"))
+	await _physics(0.3)
+	var str_before: int = f.save.str
+	await _press(f.get_node("%PlusStr"))
+	_expect(f.save.str == str_before + 1 and f.save.ap == 1, "+STR spends one AP")
+	await _shot("hunt-stats.png")
+	await _press(f.get_node("%StatsClose"))
+	await _physics(0.3)
+	f.auto = true
+
+	# Death: no potions, 1 HP, a monster hits (forced: a Lv.12 warrior one-shots trail monsters before they swing).
+	f.save.bag.potion = 0
+	f.save.hp = 1.0
+	var mob: Node2D
+	for m in f.get_node("%Mobs").get_children():
+		if m.alive:
+			mob = m
+			break
+	f._mob_hits_player(mob)
+	var dead: bool = f.save.dead
+	await _physics(0.3)
+	_expect(dead and f.get_node("%Player").downed and f.get_node("%DeathOverlay").visible, "a hit at 1 HP with no potions kills")
+	await _shot("hunt-death.png")
+	await _press(f.get_node("%ReviveButton"))
+	await _physics(0.4)
+	_expect(not f.save.dead and f.in_town() and f.save.hp == Sim.max_hp(f.save), "revive returns to town with full HP")
+
+
+func _test_offline(f: Node2D) -> void:
+	var data := Progression.build_for("mushwood")
+	data.saved_at = T0
+	f.queue_free()
+	await _frames(2)
+	var g: Node2D = _spawn(T0 + 7200.0, data)
+	await _physics(0.4)
+	_expect(g.get_node("%ReportOverlay").visible and "2 小時" in g.get_node("%ReportText").text, "returning after 2 h shows the offline report")
+	_expect(g.save.kills > data.kills and g.save.map == "mushwood", "offline kills are paid on the saved map")
+	await _shot("hunt-report.png")
+	await _press(g.get_node("%ReportClaim"))
+	await _physics(0.3)
+	_expect(not g.get_node("%ReportOverlay").visible, "claim closes the report")
+	g.queue_free()
+	await _frames(2)
+
+	var weak := Sim.new_save(4, T0)
+	weak.merge({"map": "ridge", "lv": 5, "str": 28, "dex": 9}, true)
+	weak.hp = float(Sim.max_hp(weak))
+	weak.bag = {"potion": 2}
+	var h: Node2D = _spawn(T0 + 3600.0, weak)
+	await _physics(0.4)
+	_expect(h.last_report.died and h.save.dead and "倒下" in h.get_node("%ReportText").text, "offline report says the character fell")
+	await _press(h.get_node("%ReportClaim"))
+	await _physics(0.3)
+	_expect(h.get_node("%DeathOverlay").visible and h.get_node("%Player").downed, "after the report, the death screen waits")
+	h.queue_free()
+	await _frames(2)
+
+	var town := Sim.new_save(5, T0)
+	town.map = "town"
+	town.hp = 1.0
+	var t: Node2D = _spawn(T0 + 3600.0, town)
+	await _physics(0.4)
+	_expect(t.in_town() and t.save.hp == Sim.max_hp(t.save) and "營地休息" in t.get_node("%ReportText").text, "time away in town refills HP")
+	t.queue_free()
+	await _frames(2)
+
+
+## Live pace vs. the closed form on every hunting map, with the build a typical player brings there.
+func _test_map_pace() -> void:
+	for id in Sim.MAPS:
+		if Sim.MAPS[id].mobs.is_empty():
+			continue
+		var build := Progression.build_for(id)
+		build.saved_at = T0
+		var f: Node2D = _spawn(T0 + 1.0, build)
+		await _frames(2)
+		var start: Dictionary = f.save.duplicate(true)
+		await _physics(180.0)
+		var live: int = f.save.kills - start.kills
+		var predicted: float = Sim.settle(start.duplicate(true), 180.0, T0).kills
+		var gap := absf(live - predicted) / predicted
+		print("%s 3 min: live %d kills vs closed-form %.0f (gap %.0f%%), lv %d %s" % [id, live, predicted, gap * 100, start.lv, start.job])
+		_expect(gap < 0.2, "%s: live kill pace within 20%% of the settlement rate" % id)
+		f.queue_free()
+		await _frames(2)

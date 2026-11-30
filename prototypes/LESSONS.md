@@ -65,6 +65,9 @@
 - **加了擊殺 hit stop 後，headless 測試「擊殺後等 N 幀」開始失敗**（2026-11-17，walker-tps）→ hit stop 用牆鐘，headless 一秒跑上千幀，幾百幀都落在 `Engine.time_scale = 0.05` 的停頓裡；擊殺後先 `OS.delay_msec(300)` 再數幀。（[gun-juice](godot-kit/skills/gun-juice/SKILL.md#坑)）
 - **命中擊退讓近戰自動刀片殺不死目標**（2026-11-17，walker-tps）→ 擊退寫在 `apply_damage` 裡，刀片每刀都把目標推出攻擊範圍；擊退做成獨立的 `knockback()`，只讓槍彈呼叫。
 - **headless 測試裡 `assert()` 失敗不結束，卡到 timeout 也沒輸出**（2026-11-22，godot-ui）→ 斷言失敗進 debugger 等 stdin；SceneTree 測試改用 `if not _ok(cond): return`（`push_error`＋`quit(1)`），指令加 `</dev/null` 與 `timeout`。
+- **test_kit 的 `_press()` 之後馬上檢查，按鈕效果都「沒發生」**（2026-11-30，parallax-camp）→ `_press` 會等好幾幀才送出點擊，是協程，呼叫要寫 `await _press(...)`。
+
+- **test_kit `_press` 點到清單裡別的列，或什麼都沒點到**（2026-12-01，parallax-camp）：程式剛重填 ScrollContainer 裡的列表，新列還沒排版就呼叫 `_press`，`ensure_control_visible` 用的是舊的尺寸，捲動位置錯 → 重填清單後先 `await _frames(3)` 再按；要按的列在第一頁以外時特別容易遇到。
 
 ## Scene、UI 與 Godot API
 
@@ -130,6 +133,7 @@
 - **按住連續動作時偶爾少一下、節奏斷掉**：重複計時器到期時動畫還沒收回，呼叫被擋掉卻照樣重設計時器（2026-11-26，one-more-rock）→ 計時器到期且動作已結束才觸發與重設。
 - **godot-kit `camera_shake.gd` 只吃 Camera2D**（2026-11-26，one-more-rock）→ 3D 第一人稱的命中後座用 Camera3D 的 `h_offset`／`v_offset` tween 回 0；只移投影，不影響瞄準與視角。
 - **同一個 ButtonGroup 設在幾個子場景實例上，讀回來卻各自一組、不互斥**：ButtonGroup 預設 `resource_local_to_scene = true`，每個實例各複製一份（2026-11-27，godot-ui）→ 用產生器建時設 `resource_local_to_scene = false`；改實例內子節點屬性前先 `root.set_editable_instance(實例, true)`，否則 `pack()` 不會存。
+- **在 `project.godot` 開 `window/stretch/aspect="expand"` 讓寬手機多看一點，其他場景的鏡頭取景測試全倒**（2026-11-30，parallax-camp）→ headless 視窗比例不同，viewport 不再是 480×270。只有需要的場景在 `_ready` 設 `get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND`。
 
 ## 匯出與網頁版
 
@@ -149,6 +153,8 @@
 - **在 itch 上用網址參數（`?qa=1`）開除錯模式沒反應**（2026-11-03，kagura-dango）→ 遊戲在 iframe 裡，頁面網址的參數傳不進去；手機測試版的開關做成畫面上可點的按鈕或設定項。
 - **網頁版 90 MB、gzip 只省 4%**（2026-11-14，debt-commission）：pck 裡的圖、ogg、壓過的字型本來就是壓縮格式，傳輸壓縮只對 `index.wasm` 有效（38→10 MB）→ 匯出前瘦身內容：kit 的 `tools/web/slim_web.py` 在 `.cache/web-slim` 副本上做字型子集、Lossy WebP、縮開機圖／icon、重壓音樂，原始檔不動；debt-commission 降到 37 MB。（[debt-commission web-slimming](debt-commission/production/release/web-slimming.md)）
 - **用 `soundfile` 一次寫完整首 Vorbis，Python 直接 segfault（exit 139），連前面 print 的輸出都沒了**（2026-11-14，debt-commission）→ 開 `SoundFile(…, "w")` 每次寫 65536 個 frame；除錯時加 `python3 -u`，不然看不到死在哪一步。
+- **從別的原型複製 `NotoSansTC.ttf` 來用，網頁版有些字變方塊**（2026-11-30，parallax-camp）→ 那是對方專案裁過的子集（2 MB 的 TC 字型多半是子集）。原檔放 `art_src/fonts/`（完整 Noto Sans CJK TC），用 `subset_font.py` 依本專案裁，並在測試裡跑 `font_check.gd`。
+- **網頁版直拿時 kit 的「請把手機轉成橫向」是方塊字，在主場景 `_ready` 設 `ThemeDB.fallback_font` 也沒用**（2026-11-30，parallax-camp）→ 子節點比父節點先 ready，標籤已快取預設字型（網頁沒有系統字型）。在 `_enter_tree` 設後備字型，或直接對該標籤 `add_theme_font_override`；文字和 kit 預設相同時不會存進 `.tscn`，字形檢查（跳過 addons/）掃不到，要另外驗。
 
 ## 效能
 
@@ -160,6 +166,7 @@
 - **每座岩體第一次被敲仍卡 24–32ms**：原始外形第一擊才換成格子網格（2026-11-26，one-more-rock）→ 玩家走近時在背景每幀預建幾個隱藏區塊、碰撞先 `disabled`，第一擊只切換顯示。
 - **挖口出現新斷面後，舊外皮仍擋準星或懸在空中**（2026-11-28，one-more-rock）→ 岩材格的中心採樣可能漏掉外殼；依命中區與鄰近失去支撐的外皮裁切，過濾極窄多邊形，讓顯示和碰撞一起更新。最後一格岩材消失時清掉整層外殼。用多條射線比對挖前與挖後的深度，渲染時可把原外殼上色診斷。 [岩體回歸](one-more-rock/tests/excavation_loop.gd)
 - **從岩面法線往內找礦片落點，礦片露出後卻被原站位的岩緣遮住**（2026-11-28，one-more-rock）→ 等新碰撞形狀同步後，從玩家原本的視角往挖口中心與鄰近位置射線，確認命中新的裂面且背後仍有岩材，再放可採物。用實際準星回測。 [礦片回歸](one-more-rock/tests/mineral_loop.gd)
+- **可挖體積與原始表面用兩種邊界時，反覆裁切仍會留下薄片**（2026-12-01，one-more-rock）→ 初始岩面和碰撞從同一組岩格烘焙，首次破岩切換同源分塊網格。連續挖掘用射線逐次比對已移除岩格的原碰撞位置。 [岩體回歸](one-more-rock/tests/excavation_loop.gd)
 
 ## 美術、素材與 AI 生圖
 
@@ -185,6 +192,7 @@
 - **2D 角色走跑時，踩地的鞋底黏著地面往前滑**（2026-11-25，parallax-camp）→ 先比對碰撞後的實際位移與步態的腳底位移，兩者須在接地期互相抵銷。幀動畫可按移動距離取格，並在需要時補償格間餘量。量單次接地期間同一隻腳相對支撐面的位置，驗證各移動方向及加速、煞車、轉向。Ridge Run 左右方向各量 17 個接地樣本，60 與 144 FPS 下最大漂移均為 1 像素。 [旅人跑步驗證](parallax-camp/PROGRESS.md)
 
 - **匯入 Polyfork GLB 後模型只有白色**（2026-11-27，one-more-rock）→ 檢查網格材質是否使用 `COLOR_0`。有頂點色的網格在匯入時啟用 `vertex_color_use_as_albedo`，保留線性色彩，並重新匯出 Web 驗證。（[匯入腳本](one-more-rock/assets/polyfork/vertex_color_import.gd)）
+- **為了讓 UI 用高解析度，把像素世界的 Camera2D 放大 3 倍，結果 `Parallax2D` 各層往上錯位、地面上方露出背景色**（2026-11-30，parallax-camp）→ Parallax2D 用螢幕座標算視差，不跟鏡頭縮放。把世界放進 `SubViewport`（原生 480×270，`SubViewportContainer.stretch_shrink=3`），UI 與傷害數字放在外層高解析度畫布，數字每幀用 `SubViewport.get_canvas_transform()` 換算位置。
 
 ## 音效與手機震動
 
@@ -195,6 +203,8 @@
 
 - **爆炸尾音被短光效壽命或回合結算切掉**（2026-11-11，walker-tps）→ 光效結束後讓音效播完並設最長存活上限；結算只清實彈，不清仍在收尾的命中特效。headless 測試退出前 stop 播放器、釋放場景並等待 audio driver 消化移除，避免把未清理的測試資源當遊戲洩漏。（[音效說明](walker-tps/assets/sound/README.md)）
 - **敲擊樣本的前置空白拖慢回饋，長尾讓連敲互相遮蓋**（2026-11-28，one-more-rock）→ 保留原檔，裁出接觸點起音的短版並淡掉長尾。連續馬達聲擷取穩定段，接點交疊淡化；一般命中和發現礦物各有自己的觸發。headless 可驗事件路由，音量與延遲要在真機試聽。 [採石場音效](one-more-rock/README.md#音效配方)
+- **線性的離線結算（平均傷害 − 平均回血）在「回血剛好抵得過」時算出 0 瓶藥水，實際卻一直在喝**（2026-11-30，parallax-camp）→ HP 是在門檻與滿血之間的反射隨機遊走，變異會讓它跌破門檻。用 μ/(1−e^(−2μD/σ²)) 估每次的有效損耗，並用多個種子的逐刀模擬當參考。（[spec §3](../docs/parallex/spec.md)）
+- **離線結算和逐刀模擬的比對忽大忽小（同設定差 0～17%），平均多個種子也壓不下來**（2026-12-01，parallax-camp）→ 稀有但影響大的掉落（中途撿到 +40% 傷害的武器）決定了結果。比對用的配置先拿該地圖能掉的最好武器，再比；另外即時戰鬥若讓攻擊技能吃光 MP，增益會斷掉，跟「增益優先」的結算假設不一致，要替快到期的增益預留 MP。
 
 ## 存檔與劇本
 

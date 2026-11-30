@@ -48,10 +48,11 @@
 | godot-ui 共用介面 | 奇幻主題、任務、背包、發現橫幅與主選單已接入，待目標遊戲的桌機與手機實看 | [PROGRESS](prototypes/godot-ui/PROGRESS.md) | — |
 | godot-assets 共用素材庫 | 新增四套 Kenney UI、圖樣和開發貼圖，附包內授權與素材索引 | [PROGRESS](prototypes/godot-assets/PROGRESS.md) | — |
 | 《夢靨植人》畫面研究 | 已整理原作畫面與 Godot 做法，下一步是鏡頭、植被遮擋和躲藏的最小試作 | [PROGRESS](docs/mz-dream/PROGRESS.md) | — |
-| One More Rock 石頭裡有什麼？ | V0.2 可採礦、推車卸貨和進屋開石，V0.3 已接入天賦與自動化切片。下一步是真機橫向試玩、經濟及存檔 | [PROGRESS](prototypes/one-more-rock/PROGRESS.md) | [實作與里程碑](docs/incremental/One-more-rock/IMPLEMENTATION.md#六個里程碑與工期) |
+| godot-vfx 統一特效庫 | 已建立獨立專案並整併 godot-kit 原 VFX 區（41 Scenario＋46 00GameDevs＋Pixel），新增 VFEZ 模組著色器與 vfx.lab 分層 3D 光暈／光束；匯入與 4 測試全 PASS，one-more-rock 已採用 `--core` | [PROGRESS](prototypes/godot-vfx/PROGRESS.md) | — |
+| One More Rock 石頭裡有什麼？ | 已優化敲擊原石（分次崩裂＋裂口透視內部礦物、稀有分級光暈、首次發現直衝天際光束與專屬慶祝音、一場一次七彩獨特礦石「虹晶石心」與三件遺物合成），7 項 L2 回歸全 PASS；待實機看視覺與存檔 | [PROGRESS](prototypes/one-more-rock/PROGRESS.md) | [實作與里程碑](docs/incremental/One-more-rock/IMPLEMENTATION.md#六個里程碑與工期) |
 | 本次提交（`git log -1`） | 2026-11-11 | walker-tps：首次收錄完整戰鬥原型、地圖／雙機體素材、14 個處理後音效與署名；補忽略規則，Git 乾淨副本匯入／音效／戰鬥驗證 |
 | debt-commission 萬事屋吐槽 ADV | 故事為功能展示（橫式＋直式）與桂短篇；11-12 直式／橫式可切換與功能展示進階段落（未提交，待作者看畫面）；11-12 程式結構改善 D1–D7 完成（D3 延後），完整測試 56/57（`reading_scenes` 改動前就失敗）；介面圖待作者看畫面及手機；音效與評審 #2 仍在 TODO | [PROGRESS](prototypes/debt-commission/PROGRESS.md) | [MILESTONE](prototypes/debt-commission/MILESTONE.md) |
-| godot-kit 共用模組 | 新增 Phantom Camera，2D 跟隨／分鏡與 3D Host 通過；另可選裝音畫同步、3D 除錯、空間音訊、AmbientCG 與體積雲；SaveSlots 已接入 seal-meadow | [PROGRESS](prototypes/godot-kit/PROGRESS.md) | — |
+| godot-kit 共用模組 | VFX 區已整併至獨立專案 `prototypes/godot-vfx`；其餘維持 Phantom Camera、可選裝 addon 與 SaveSlots | [PROGRESS](prototypes/godot-kit/PROGRESS.md) | — |
 | pixel-aquarium 像素水族箱 | 同種成魚自動配對、離線產卵與孵化；手機背包、道具回售、點按旋轉及拖曳通過 L2，採 B 木紋、葉飾及緊湊 UI，真機待驗 | [PROGRESS](prototypes/pixel-aquarium/PROGRESS.md) | — |
 | walker-tps 四足戰甲 | 11-21 城市場景：廢棄大樓／塔樓（shader 窗格）、程序化柏油與彈坑、T 型路障、高架鐵道、路燈／電線桿／廢車／看板；主砲直擊 55＋濺射 5.5 m、後座力加強；L2 通過（未提交）；手感與手機效能待實玩，大樓可破壞待決定 | [PROGRESS](prototypes/walker-tps/PROGRESS.md) | — |
 | seal-meadow 蓬蓬草原 | 暖陶瓦風格與商店三視圖已定方向；可走商店、入口與路牌樣板已接入，正式 2D 紙娃娃及手機真人驗收待做，多人延後 | [PROGRESS](prototypes/seal-meadow/PROGRESS.md) | [MILESTONE](prototypes/seal-meadow/MILESTONE.md) |

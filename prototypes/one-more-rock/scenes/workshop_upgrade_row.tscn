@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://assets/ui/kenney-adventure/panel_brown.png" id="1_o4pww"]
+[ext_resource type="Script" path="res://rock_button.gd" id="juicy_btn"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_umkv4"]
 content_margin_left = 0.0
@@ -75,6 +76,7 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_eq17p")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_vtily")
 theme_override_styles/hover = SubResource("StyleBoxFlat_lojau")
 theme_override_styles/focus = SubResource("StyleBoxFlat_mwvsd")
+script = ExtResource("juicy_btn")
 
 [node name="Copy" type="VBoxContainer" parent="Select" unique_id=1410791938]
 layout_mode = 0

@@ -19,7 +19,7 @@ python3 preview/start.py
 如果特效展示包尚未建置，啟動時會嘗試用 Godot 4.7 與同版本的 Web 匯出範本建立；建置失敗時故事編輯器仍可使用。特效來源更新後，可手動重建並重新整理頁面：
 
 ```bash
-python3 prototypes/godot-kit/tools/vfx/build_showcase.py
+python3 prototypes/godot-vfx/tools/build_showcase.py
 ```
 
 Godot 不在 PATH 時，在啟動時指定實際執行檔：
@@ -33,8 +33,8 @@ Windows 路徑可加引號，例如 `py -3 preview\start.py --godot "C:\Godot\Go
 ## 詳細操作
 
 - [故事編輯器說明](../prototypes/debt-commission/docs/STORY-EDITOR.md)：新故事、試玩、存檔、編劇參考與素材設定。
-- [特效試映室說明](../prototypes/godot-kit/showcase/README.md)：圖集功能、匯出與測試。
-- [Three.js 特效使用與限制](../prototypes/godot-kit/docs/vfx/THREE-PORTS.md)：原生場景、API 與目前驗證邊界。
+- [特效試映室說明](../prototypes/godot-vfx/showcase/README.md)：圖集功能、匯出與測試。
+- [Three.js 特效使用與限制](../prototypes/godot-vfx/docs/THREE-PORTS.md)：原生場景、API 與目前驗證邊界。
 
 預覽只綁定本機 `127.0.0.1`。故事編輯器延用原本的專案服務、驗證和存檔保護；原本的 `http://127.0.0.1:8000/tools/story_editor/` 入口也可直接使用。
 

@@ -4,6 +4,8 @@ signal sound_requested(sound: StringName)
 signal landed(impact_speed: float)
 
 const RUN_DISTANCE_PER_CEL := 2.0
+## Collision layer of one-way platforms the player can drop through.
+const PLATFORM_LAYER := 2
 
 @export var run_speed := 162.0
 @export var jump_speed := 232.0
@@ -24,6 +26,13 @@ const RUN_DISTANCE_PER_CEL := 2.0
 @onready var _shadow_size := _shadow.scale
 @onready var _shadow_alpha := _shadow.color.a
 
+## When true, `drive` (-1..1) replaces the keyboard axis (idle auto-hunt).
+var auto_drive := false
+var drive := 0.0
+## Knocked out: no movement, lying on the ground.
+var downed := false
+var _jump_requested := false
+var _drop_remaining := 0.0
 var _was_airborne := false
 var _air_jump_available := false
 var _coyote_remaining := 0.0
@@ -39,7 +48,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		_coyote_remaining = maxf(0.0, _coyote_remaining - delta)
 
-	var direction := Input.get_axis(&"walk_left", &"walk_right")
+	if _drop_remaining > 0.0:
+		_drop_remaining -= delta
+		if _drop_remaining <= 0.0:
+			set_collision_mask_value(PLATFORM_LAYER, true)
+	var direction := drive if auto_drive else Input.get_axis(&"walk_left", &"walk_right")
+	if downed:
+		direction = 0.0
+		_jump_requested = false
 	var target_speed := direction * run_speed
 	var acceleration := run_brake if is_zero_approx(direction) else run_acceleration
 	velocity.x = move_toward(velocity.x, target_speed, acceleration * delta) if acceleration > 0.0 else target_speed
@@ -59,8 +75,9 @@ func _physics_process(delta: float) -> void:
 
 func _update_jump(was_grounded: bool, delta: float) -> void:
 	_jump_buffer_remaining = maxf(0.0, _jump_buffer_remaining - delta)
-	if Input.is_action_just_pressed(&"jump"):
+	if Input.is_action_just_pressed(&"jump") or _jump_requested:
 		_jump_buffer_remaining = maxf(jump_buffer_time, delta)
+		_jump_requested = false
 	if Input.is_action_just_released(&"jump") and velocity.y < 0.0:
 		velocity.y *= jump_release_multiplier
 
@@ -76,6 +93,9 @@ func _update_jump(was_grounded: bool, delta: float) -> void:
 
 
 func _update_animation(direction: float) -> void:
+	if downed:
+		_art.play(&"fall")
+		return
 	var motion := get_position_delta().x
 	if not _was_airborne and absf(get_real_velocity().x) >= 8.0:
 		_update_run_cel(motion)
@@ -110,6 +130,36 @@ func _update_run_cel(motion: float) -> void:
 	# Cancel motion between cels on the art only, so the planted foot stays put.
 	var remainder := fmod(_run_distance, RUN_DISTANCE_PER_CEL)
 	_art.position = _art_origin - Vector2(signf(motion) * remainder, 0.0)
+
+
+func face(left: bool) -> void:
+	_art.flip_h = left
+
+
+## Jump from code (auto-hunt): a ground jump, or the air jump when already airborne.
+func request_jump() -> void:
+	_jump_requested = true
+
+
+func can_air_jump() -> bool:
+	return _air_jump_available and not is_on_floor()
+
+
+## Falls through the one-way platform underfoot (Maple's down + jump).
+func drop_down() -> void:
+	if not is_on_floor() or _drop_remaining > 0.0:
+		return
+	set_collision_mask_value(PLATFORM_LAYER, false)
+	_drop_remaining = 0.3
+	position.y += 2.0
+
+
+func set_downed(value: bool) -> void:
+	downed = value
+	velocity.x = 0.0
+	_art.rotation = (PI / 2.0 if _art.flip_h else -PI / 2.0) if value else 0.0
+	_art.position = _art_origin + (Vector2(0, -10) if value else Vector2.ZERO)  # rotation pivots at the feet; lift half the body width
+	_art.modulate = Color(0.55, 0.55, 0.65) if value else Color.WHITE
 
 
 func respawn_at(at: Vector2) -> void:

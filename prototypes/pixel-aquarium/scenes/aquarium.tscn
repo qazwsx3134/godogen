@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/aquarium.gd" id="1_d0q3v"]
 [ext_resource type="PackedScene" path="res://scenes/tank.tscn" id="2_ffceb"]
 [ext_resource type="FontFile" path="res://assets/NotoSansTC.ttf" id="3_pxnnk"]
+[ext_resource type="Script" path="res://scripts/aquarium_button.gd" id="juicy_btn"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_5dg5m"]
 viewport_path = NodePath("TankView")
@@ -171,6 +172,7 @@ custom_minimum_size = Vector2(29, 0)
 layout_mode = 2
 tooltip_text = "縮小魚缸"
 text = "−"
+script = ExtResource("juicy_btn")
 
 [node name="ZoomReset" type="Button" parent="Controls/ZoomControls" unique_id=754375999]
 unique_name_in_owner = true
@@ -178,6 +180,7 @@ custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
 tooltip_text = "回到預設視野"
 text = "100%"
+script = ExtResource("juicy_btn")
 
 [node name="ZoomIn" type="Button" parent="Controls/ZoomControls" unique_id=1779094033]
 unique_name_in_owner = true
@@ -185,6 +188,7 @@ custom_minimum_size = Vector2(29, 0)
 layout_mode = 2
 tooltip_text = "放大魚缸"
 text = "+"
+script = ExtResource("juicy_btn")
 
 [node name="SelectionMarker" type="ColorRect" parent="Controls" unique_id=121170588]
 unique_name_in_owner = true
@@ -243,6 +247,7 @@ custom_minimum_size = Vector2(23, 0)
 layout_mode = 2
 tooltip_text = "關閉魚隻資訊"
 text = "×"
+script = ExtResource("juicy_btn")
 
 [node name="Status" type="Label" parent="Controls/FishPanel/Details" unique_id=614801779]
 unique_name_in_owner = true
@@ -268,6 +273,7 @@ layout_mode = 2
 tooltip_text = "育種系統開放後可選擇另一尾魚"
 disabled = true
 text = "繁殖"
+script = ExtResource("juicy_btn")
 
 [node name="SellFish" type="Button" parent="Controls/FishPanel/Details" unique_id=670916696]
 unique_name_in_owner = true
@@ -276,6 +282,7 @@ layout_mode = 2
 tooltip_text = "交易系統開放後可出售"
 disabled = true
 text = "出售"
+script = ExtResource("juicy_btn")
 
 [node name="StoreFish" type="Button" parent="Controls/FishPanel/Details" unique_id=1080026187]
 unique_name_in_owner = true
@@ -283,3 +290,4 @@ custom_minimum_size = Vector2(0, 23)
 layout_mode = 2
 tooltip_text = "從目前魚缸暫時收起"
 text = "收起"
+script = ExtResource("juicy_btn")

@@ -2,18 +2,22 @@
 
 [目前進度與驗證](PROGRESS.md)
 
-可重複使用、不同風格的 Godot 4.7 UI 元件。原則：
+可重複使用、不同風格的 Godot 4.7 UI 元件。以下規範適用本專案，以及 godogen 所有原型裡的 UI：
 
-1. **用 `offset_transform_*`（visual only）做動畫**：Godot 4.7 的 Control 偏移變換，不改 `position`／`scale`，Container 不會重排、也不會覆蓋動畫；visual only 時點擊範圍維持原樣，不會因縮小而變難點。
-1. **Snappy**：動畫 ≤0.2 秒，任何時候都能點（動畫只改 scale／rotation／modulate，不擋輸入）。
-2. **分層**：子 node 依序出場，不要全部同時動。
-3. **出現、消失、數值改變都要有動畫**；誇張程度依遊戲調參數。
+1. **用 Tween 做動畫，從中心長出**：pivot 在中心（`offset_transform_pivot_ratio = (0.5, 0.5)`），scale 從 0 長到 1，用 `TRANS_BACK`＋`EASE_OUT` 微微 overshoot 再彈回。
+2. **用 `offset_transform_*`（visual only）做動畫**：Godot 4.7 的 Control 偏移變換，不改 `position`／`scale`，Container 不會重排、也不會覆蓋動畫；visual only 時點擊範圍維持原樣，不會因縮小而變難點。
+3. **Snappy**：動畫 ≤0.2 秒，任何時候都能點（動畫只改 scale／rotation／modulate，不擋輸入）。
+4. **分層**：子 node 依序出場，不要全部同時動；按鈕一個一個長出來（`container_tween.gd` 的 `delay_between_element`）。
+5. **出現、消失、數值改變都要有動畫**；誇張程度依遊戲調參數（`@export`，不寫死）。
+6. **依視窗重要程度調暗遊戲背景**：視窗底下放全螢幕 `ColorRect` 遮罩，透明度依重要程度分級（例：提示 0、一般面板約 0.3、暫停／確認／結算約 0.6），淡入淡出也 ≤0.2 秒。
+7. **要有聲音**：出現、消失、按下、數值改變都播音效，一律走 `UiAnim.play_sfx()`。出現（in）的音效比消失（out）的稍慢（較長或音高較低），消失要短促。
+8. **獎勵要有 Burst**：拿到獎勵時放射狀爆開（粒子或星芒）＋數字彈跳；按下時 squish（x 拉寬、y 壓扁，放開後 TRANS_BACK 彈回）。
 
 ## 元件
 
 | 檔案 | 用途 | 可調欄位 |
 |---|---|---|
-| `scenes/juicy_button.tscn`＋`scripts/juicy_button.gd` | 帶陰影的按鈕（文字或 icon）。hover：x／y 分開擠壓拉伸（0.2／0.35）＋隨機方向小旋轉（TRANS_BACK、EASE_OUT）回 0 度、播音效；離開不播。`scale_ratio = clampf(width_full_rot / size.x, 0.5, 1.0)`，越長越收斂 | `shadow_dir`（右下／左下／正下）、`shadow_offset`、`squash`、`rot_degrees`、`width_full_rot`、`hover_sound`、`pitch_jitter`（音高隨機 ±8%）；陰影是子 node `Shadow` |
+| `scenes/juicy_button.tscn`＋`ui_anim/juicy_button.gd`（kit；本專案 `scripts/juicy_button.gd` 只設預設音效） | 帶陰影的按鈕（文字或 icon）。hover：x／y 分開擠壓拉伸（0.2／0.35）＋隨機方向小旋轉（TRANS_BACK、EASE_OUT）回 0 度、播音效；離開不播。`scale_ratio = clampf(width_full_rot / size.x, 0.5, 1.0)`，越長越收斂 | `shadow_dir`（右下／左下／正下）、`shadow_offset`、`squash`、`rot_degrees`、`width_full_rot`、`hover_sound`、`pitch_jitter`（音高隨機 ±8%）；陰影是子 node `Shadow` |
 | `addons/proto_kit/ui_anim/container_tween.gd` | 掛在 Container：Ready 時子 node 只設透明（**不改 visible**），依序 `SCALE`／`SLIDE_IN_LEFT`／`SLIDE_IN_RIGHT` 出場 | `trigger`（READY／VISIBILITY／MANUAL→`play()`）、`anim_type`、`duration`、`delay_between_element` |
 | `addons/proto_kit/ui_anim/auto_tween.gd` | auto_tween：子 node 掛在任一既有 Control 底下，替父 node 加出場動畫；`VISIBILITY` 讓只會切 visible 的選單自動有動畫 | `trigger`、`anim_type`、`duration`、`delay` |
 | `scenes/card.tscn`＋`scripts/card_hand.gd` | Slay the Spire 式手牌：每張卡包在 dummy slot（純 Control）裡，HBox 只排 slot；抽牌時 tween slot 的 `custom_minimum_size.x` 展開，打出時收到 0 再刪；扇形旋轉與弧度放在 slot 的 offset transform，卡自己的 hover 抬起疊在上面 | `slot_width`（小於卡寬即重疊）、`fan_deg`、`arc`、`duration` |
@@ -24,7 +28,9 @@
 
 `ui_anim/` 放在 godot-kit（`godot-kit/addons/proto_kit/ui_anim/`），本專案的是 `sync.sh godot-ui` 的副本，**改 kit 不改副本**。
 
-`JuicyButton` 按下會縮到 88%，放開後彈回。要調整縮小幅度，選按鈕節點，在 Inspector 修改 **Press Scale**。
+`JuicyButton` 按下會 squish（y 壓到 88%、x 撐到 112%），放開後彈回。要調整幅度，選按鈕節點，在 Inspector 修改 **Press Scale**。
+
+設定面板與背包的 overlay 關閉時面板縮回中心、背景淡出（`demo.gd` 的 `close_time`），動畫期間不擋底下的點擊；開啟音效音高較低、關閉較高（`open_pitch`／`close_pitch`）。背景暗度在 scene 裡各 overlay 的 `Dim` 顏色 alpha 調。背包按 `Loot` 時收到道具的格子會 `UiAnim.burst()` 爆開。
 
 ## 展示專案
 

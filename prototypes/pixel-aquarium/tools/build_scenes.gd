@@ -545,6 +545,7 @@ func _panel(background: Color, border: Color) -> StyleBoxFlat:
 
 func _button(parent: Node, node_name: String, title: String, hint: String, width: float) -> Button:
 	var button := Button.new()
+	button.set_script(load("res://scripts/aquarium_button.gd"))
 	button.name = node_name
 	button.text = title
 	button.tooltip_text = hint

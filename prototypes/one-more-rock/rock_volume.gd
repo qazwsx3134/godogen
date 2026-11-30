@@ -6,11 +6,13 @@ signal detached(mesh: ArrayMesh, base: Vector3, count: int, normal: Vector3)
 const NORMALS: Array[Vector3i] = [
 	Vector3i.RIGHT, Vector3i.LEFT, Vector3i.UP, Vector3i.DOWN, Vector3i.BACK, Vector3i.FORWARD,
 ]
-const RockSkin = preload("res://rock_skin.gd")
 const VoronoiCells = preload("res://voronoi_cells.gd")
 const ROCK_COLOR := Color("978770")
 ## Cut rock is meshed in CHUNK³-cell pieces so a hit only rebuilds the pieces it touched.
 const CHUNK := 6
+
+@export_range(0, 2) var district := 0
+
 
 @export var cell_size := 0.68
 @export var cell_origin := Vector3.ZERO
@@ -24,14 +26,11 @@ const CHUNK := 6
 var solid: Dictionary[Vector3i, bool] = {}
 var cut_cells: Dictionary[Vector3i, bool] = {}
 var highest := 0
-var layer_colors := PackedColorArray()
 var chunks: Dictionary[Vector3i, MeshInstance3D] = {}
 var chunk_shapes: Dictionary[Vector3i, CollisionShape3D] = {}
 var exposed_faces: Dictionary[Vector3i, int] = {}
-var fracture_faces: Dictionary[Vector3i, Dictionary] = {}
-var skin: RockSkin
-var prepared := false
-var authored_bounds: AABB
+var cracks: Array[Dictionary] = []
+var chunked := false
 
 
 func _ready() -> void:
@@ -39,67 +38,40 @@ func _ready() -> void:
 		var key := Vector3i(cell)
 		solid[key] = true
 		highest = maxi(highest, key.y)
-	authored_bounds = surface.get_aabb()
-	_sample_original_colors()
 
 
-## Saves the authored triangles when the player approaches. No terrain geometry changes here.
-func prepare() -> void:
-	if prepared:
-		return
-	prepared = true
-	if surface.mesh != null and surface.mesh.get_surface_count() > 0:
-		skin = RockSkin.new(surface)
-
-
-## True when `point` is within `margin` metres of this volume's authored bounds.
-func near(point: Vector3, margin: float) -> bool:
-	return (global_transform * authored_bounds).grow(margin).has_point(point)
-
-
-func _sample_original_colors() -> void:
-	layer_colors.resize(highest + 1)
-	var base := ROCK_COLOR
-	var material := surface.material_override as StandardMaterial3D
-	if material:
-		base = material.albedo_color
-	for height in layer_colors.size():
-		layer_colors[height] = base
-	if surface.mesh == null or surface.mesh.get_surface_count() == 0:
-		return
-	var arrays := surface.mesh.surface_get_arrays(0)
-	var colors = arrays[Mesh.ARRAY_COLOR]
-	if not colors is PackedColorArray or colors.is_empty():
-		return
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var counts := PackedInt32Array()
-	counts.resize(layer_colors.size())
-	var sums := PackedColorArray()
-	sums.resize(layer_colors.size())
-	sums.fill(Color(0, 0, 0, 0))
-	for index in points.size():
-		var point := surface.transform * points[index]
-		var height := clampi(floori((point.y - cell_origin.y) / cell_size), 0, highest)
-		sums[height] += colors[index] * base
-		counts[height] += 1
-	var previous := -1
-	var next := 0
-	for height in layer_colors.size():
-		if counts[height] > 0:
-			layer_colors[height] = sums[height] / float(counts[height])
-			previous = height
-			continue
-		next = maxi(next, height + 1)
-		while next <= highest and counts[next] == 0:
-			next += 1
-		if previous == -1:
-			layer_colors[height] = sums[next] / float(counts[next]) if next <= highest else base
-		elif next > highest:
-			layer_colors[height] = layer_colors[previous]
-		else:
-			layer_colors[height] = layer_colors[previous].lerp(
-				sums[next] / float(counts[next]), float(height - previous) / (next - previous)
-			)
+func strike(world_point: Vector3, normal: Vector3, power: int, instant: bool) -> bool:
+	if not instant:
+		var mark: Dictionary = {}
+		var nearest := cell_size * 0.62
+		for existing in cracks:
+			var distance := world_point.distance_to(existing.point)
+			if distance < nearest and normal.dot(existing.normal) > 0.4:
+				mark = existing
+				nearest = distance
+		if mark.is_empty():
+			var local := to_local(world_point - normal * 0.01)
+			var anchor := _hit_cell(local)
+			if not solid.has(anchor):
+				return false
+			var material := ShaderMaterial.new()
+			material.shader = preload("res://assets/impact_crack.gdshader")
+			var tangent := normal.cross(Vector3.UP if absf(normal.y) < 0.9 else Vector3.RIGHT).normalized()
+			material.set_shader_parameter("contact", world_point)
+			material.set_shader_parameter("tangent", tangent)
+			material.set_shader_parameter("bitangent", normal.cross(tangent))
+			var patch := MeshInstance3D.new()
+			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			patch.material_override = material
+			patch.mesh = _mesh(solid, Vector3.ZERO, false, [anchor])
+			add_child(patch)
+			cracks.append({ "point": world_point, "normal": normal, "anchor": anchor, "hits": 1, "patch": patch })
+			return false
+		mark.hits += power
+		if mark.hits < 2 + district:
+			mark.patch.material_override.set_shader_parameter("spread", 1.0 + mark.hits * 0.22)
+			return false
+	return chip(world_point, normal, power)
 
 
 func chip(world_point: Vector3, normal: Vector3, power: int) -> bool:
@@ -108,12 +80,10 @@ func chip(world_point: Vector3, normal: Vector3, power: int) -> bool:
 	var point := to_local(world_point)
 	var inward := -(global_basis.inverse() * normal).normalized()
 	var removed: Array[Vector3i] = []
-	var shell_only: Dictionary[Vector3i, bool] = {}
 	var center := point + inward * cell_size * 0.53
 	var key := Vector3i(((center - cell_origin) / cell_size).floor())
 	var reach := clampi(power, 1, 3)
 	var radius := [1.27, 1.63, 2.30][reach - 1] as float
-	prepare()
 	for x in range(-reach, reach + 1):
 		for y in range(-reach, reach + 1):
 			for z in range(-reach, reach + 1):
@@ -132,27 +102,11 @@ func chip(world_point: Vector3, normal: Vector3, power: int) -> bool:
 					continue
 				if solid.has(cell):
 					removed.append(cell)
-				elif skin != null:
-					shell_only[cell] = true
-	# A smoothed exterior may extend slightly beyond the first solid cell.
+	var hit_cell := _hit_cell(point + inward * 0.01)
+	if solid.has(hit_cell) and not removed.has(hit_cell):
+		removed.append(hit_cell)
 	if removed.is_empty():
-		var nearest := cell_size * cell_size * 6.25
-		for cell in solid:
-			var distance := _center(cell).distance_squared_to(center)
-			if distance < nearest:
-				nearest = distance
-				key = cell
-		if nearest >= cell_size * cell_size * 6.25:
-			return false
-		removed.append(key)
-	# Sampled air can still contain part of the authored shell. Cut it without treating it as rock mass.
-	if skin != null:
-		var hit_cell: Vector3i = _hit_cell(point + inward * cell_size * 0.045)
-		if not cut_cells.has(hit_cell):
-			if solid.has(hit_cell) and not removed.has(hit_cell):
-				removed.append(hit_cell)
-			elif not solid.has(hit_cell):
-				shell_only[hit_cell] = true
+		return false
 	for cell in removed:
 		solid.erase(cell)
 		cut_cells[cell] = true
@@ -161,13 +115,12 @@ func chip(world_point: Vector3, normal: Vector3, power: int) -> bool:
 		_strip_unrooted(unsupported, removed + unsupported.keys())
 	for cell in unsupported:
 		cut_cells[cell] = true
-	# A detached section can carry exterior polygons in its neighboring air cells.
-	for cell: Vector3i in unsupported:
-		for face: Array in _faces(cell):
-			var neighbor: Vector3i = cell + face[0]
-			if not solid.has(neighbor) and not cut_cells.has(neighbor):
-				shell_only[neighbor] = true
-	_refresh_surface(removed + unsupported.keys(), shell_only)
+	for index in range(cracks.size() - 1, -1, -1):
+		if not solid.has(cracks[index].anchor):
+			cracks[index].patch.hide()
+			cracks[index].patch.queue_free()
+			cracks.remove_at(index)
+	_refresh_surface(removed + unsupported.keys())
 	chipped.emit(world_point, normal, 2 if power >= 3 else 1)
 	if not unsupported.is_empty():
 		_release_sections(unsupported, normal)
@@ -282,22 +235,21 @@ func _center(cell: Vector3i) -> Vector3:
 	return cell_origin + (Vector3(cell) + Vector3.ONE * 0.5) * cell_size
 
 
-## Rebuilds only cut faces near removed cells, preserving the authored surface around each cut.
-func _refresh_surface(changed: Array = [], shell_only: Dictionary[Vector3i, bool] = {}) -> void:
-	prepare()
+## First cut replaces the baked volume with identical chunk geometry.
+func _refresh_surface(changed: Array = []) -> void:
 	var dirty: Dictionary[Vector3i, bool] = {}
-	if changed.is_empty():
+	if not chunked or changed.is_empty():
+		chunked = true
+		surface.hide()
+		collider.set_deferred("shape", null)
 		exposed_faces.clear()
 		for key: Vector3i in chunks.keys():
 			_drop_chunk(key)
 		for cell: Vector3i in solid:
 			dirty[_chunk_of(cell)] = true
 	else:
-		if skin != null:
-			_trim_skin(changed, shell_only)
 		for cell: Vector3i in changed:
 			exposed_faces.erase(cell)
-			fracture_faces.erase(cell)
 			dirty[_chunk_of(cell)] = true
 			for face: Array in _faces(cell):
 				var neighbor: Vector3i = cell + face[0]
@@ -305,40 +257,6 @@ func _refresh_surface(changed: Array = [], shell_only: Dictionary[Vector3i, bool
 				dirty[_chunk_of(neighbor)] = true
 	for key in dirty:
 		_build_chunk(key)
-
-
-func _trim_skin(changed: Array, shell_only: Dictionary[Vector3i, bool]) -> void:
-	var changed_skin := false
-	for cell: Vector3i in changed:
-		changed_skin = _trim_skin_cell(cell) or changed_skin
-	for cell: Vector3i in shell_only:
-		if _trim_skin_cell(cell):
-			cut_cells[cell] = true
-			changed.append(cell)
-			changed_skin = true
-	if not changed_skin and not solid.is_empty():
-		return
-	if solid.is_empty():
-		skin.skin.clear()
-	surface.transform = Transform3D.IDENTITY
-	var geometry := skin.make_mesh()
-	surface.mesh = geometry
-	var shape: ConcavePolygonShape3D
-	if geometry.get_surface_count() > 0:
-		shape = geometry.create_trimesh_shape()
-		shape.backface_collision = true
-	collider.set_deferred("shape", shape)
-
-
-func _trim_skin_cell(cell: Vector3i) -> bool:
-	var offset := cell_origin + Vector3(cell) * cell_size
-	var bounds := AABB(offset - Vector3.ONE * cell_size * 0.45, Vector3.ONE * cell_size * 1.9)
-	var planes: Array[Plane] = []
-	for face: Array in _faces(cell):
-		var axis: Vector3 = face[1]
-		var vertex: Vector3 = offset + face[2][0] * cell_size
-		planes.append(Plane(axis, axis.dot(vertex)))
-	return skin.remove(planes, bounds)
 
 
 func _chunk_of(cell: Vector3i) -> Vector3i:
@@ -384,23 +302,14 @@ func _faces(cell: Vector3i) -> Array:
 	return VoronoiCells.FACES[(cell.x & 1) * 4 + (cell.y & 1) * 2 + (cell.z & 1)]
 
 
-func _exposure(cell: Vector3i, faces: Array, cells: Dictionary, fractured_only: bool) -> int:
+func _exposure(cell: Vector3i, faces: Array, cells: Dictionary) -> int:
 	var mask := 0
 	for index in faces.size():
 		var neighbor: Vector3i = cell + faces[index][0]
-		var open_face := cut_cells.has(neighbor) if fractured_only else not cells.has(neighbor)
+		var open_face := not cells.has(neighbor)
 		if open_face:
 			mask |= 1 << index
 	return mask
-
-
-func _clipped_face(cell: Vector3i, index: int, polygon: PackedVector3Array, normal: Vector3) -> Array[PackedVector3Array]:
-	if not fracture_faces.has(cell):
-		fracture_faces[cell] = {}
-	var cached := fracture_faces[cell]
-	if not cached.has(index):
-		cached[index] = skin.interior(polygon, normal)
-	return cached[index]
 
 
 ## Shared Voronoi faces stay hidden until either neighbor is removed.
@@ -415,39 +324,31 @@ func _mesh(cells: Dictionary, pivot: Vector3, terrain := false, members: Array =
 		if terrain and exposed_faces.has(cell):
 			mask = exposed_faces[cell]
 		else:
-			mask = _exposure(cell, faces, cells, terrain and skin != null)
+			mask = _exposure(cell, faces, cells)
 			if terrain:
 				exposed_faces[cell] = mask
 		if mask == 0:
 			continue
 		var offset := cell_origin + Vector3(cell) * cell_size - pivot
-		var tint := layer_colors[cell.y].darkened(float(hash(cell) & 7) * 0.008)
+		var tint := ROCK_COLOR.darkened(float(hash(cell) & 7) * 0.008)
 		tint.a = 1.0
 		for index in faces.size():
 			if mask & (1 << index) == 0:
 				continue
 			var face: Array = faces[index]
 			var sliced := terrain and cut_cells.has(cell + face[0])
-			if terrain and skin != null and not sliced:
-				continue
 			var shade := tint.darkened(0.16) if sliced else tint
 			var normal: Vector3 = face[1]
-			var polygon := PackedVector3Array()
-			for vertex: Vector3 in face[2]:
-				polygon.append(offset + vertex * cell_size)
-			var parts: Array[PackedVector3Array] = [polygon]
-			if terrain and skin != null:
-				parts = _clipped_face(cell, index, polygon, normal)
-			for part in parts:
-				var first := points.size()
-				for vertex: Vector3 in part:
-					points.append(vertex)
-					normals.append(normal)
-					colors.append(shade)
-				for corner in range(2, part.size()):
-					triangles.append(first)
-					triangles.append(first + corner - 1)
-					triangles.append(first + corner)
+			var polygon: Array = face[2]
+			var first := points.size()
+			for vertex: Vector3 in polygon:
+				points.append(offset + vertex * cell_size)
+				normals.append(normal)
+				colors.append(shade)
+			for corner in range(2, polygon.size()):
+				triangles.append(first)
+				triangles.append(first + corner - 1)
+				triangles.append(first + corner)
 	var mesh := ArrayMesh.new()
 	if points.is_empty():
 		return mesh

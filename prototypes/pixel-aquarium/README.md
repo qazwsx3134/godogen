@@ -47,6 +47,8 @@ M0 的魚模型使用 Godot Mesh 資源。可編輯的魚身截面、鰭輪廓�
 
 原創主曲以 68 BPM 合成為約 3 分 18 秒的和聲與旋律兩層，搭配循環水聲、落水、啄食與孵化短音。音量可分總音量、音樂、水聲與音效調整。原始合成腳本為 `tools/render_aquarium_audio.py`，使用 Python 與 libsndfile 輸出 Ogg/Vorbis。
 
+所有按鈕掛 `scripts/aquarium_button.gd`（繼承 godot-kit 的 `JuicyButton`）：輕擠壓、不旋轉（像素木框轉動會鋸齒），按下 squish。hover 用 Kenney Interface Sounds 的 `pluck_001`（`assets/audio/ui_hover.ogg`），按下用 `drop_003`（`ui_press.ogg`），走 `Effects` bus，跟著音效音量。CC0，授權在 `assets/audio/LICENSE-kenney-interface-sounds.txt`。`tools/build_scenes.gd` 的 `_button()` 建按鈕時就掛上這個腳本。
+
 養成存檔是 `user://aquarium_care.dat`，聲音設定是 `user://audio_settings.dat`。存檔使用 Godot Variant 和 godot-kit 的 `atomic_file.gd`，從共用 kit 同步。v4 存檔可讀入 v1 至 v3 的養成進度，並將早期固定裝飾位置轉換為缸底座標。養成規則在 `scripts/care_state.gd`，魚缸和 UI 操作在 `scripts/care.gd`。
 
 ## 驗證

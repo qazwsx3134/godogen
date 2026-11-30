@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fantasy_button.tscn" id="1_a7d3r"]
+[ext_resource type="AudioStream" path="res://assets/sfx/hover.ogg" id="2_hfxxt"]
+[ext_resource type="AudioStream" path="res://assets/sfx/unhover.ogg" id="3_86emb"]
+[ext_resource type="AudioStream" path="res://assets/sfx/press.ogg" id="4_r3cqq"]
+
+[node name="ListRow" type="HBoxContainer" unique_id=464533974]
+custom_minimum_size = Vector2(780, 76)
+theme_override_constants/separation = 14
+
+[node name="Info" type="VBoxContainer" parent="." unique_id=1850144198]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="Title" type="Label" parent="Info" unique_id=50926591]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+theme_override_font_sizes/font_size = 22
+text = "標題"
+
+[node name="Detail" type="Label" parent="Info" unique_id=312268032]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "說明"
+autowrap_mode = 3
+
+[node name="Action2" parent="." unique_id=1455128973 instance=ExtResource("1_a7d3r")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130, 60)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "動作"
+hover_sound = ExtResource("2_hfxxt")
+unhover_sound = ExtResource("3_86emb")
+press_sound = ExtResource("4_r3cqq")
+
+[node name="Action" parent="." unique_id=124632567 instance=ExtResource("1_a7d3r")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 60)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "動作"
+hover_sound = ExtResource("2_hfxxt")
+unhover_sound = ExtResource("3_86emb")
+press_sound = ExtResource("4_r3cqq")

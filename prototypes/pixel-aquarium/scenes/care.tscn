@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://scenes/breeding_journal.tscn" id="16_oddku"]
 [ext_resource type="Script" path="res://scripts/breeding_journal.gd" id="17_ohfyf"]
 [ext_resource type="Script" path="res://scripts/tank_audio.gd" id="18_cvac4"]
+[ext_resource type="Script" path="res://scripts/aquarium_button.gd" id="juicy_btn"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q1mdl"]
 albedo_color = Color(0.2509804, 0.29411766, 0.44313726, 1)
@@ -202,6 +203,7 @@ layout_mode = 2
 tooltip_text = "縮小魚缸"
 theme_override_font_sizes/font_size = 16
 text = "−"
+script = ExtResource("juicy_btn")
 
 [node name="ZoomReset" type="Button" parent="Controls/ZoomControls" unique_id=754375999]
 unique_name_in_owner = true
@@ -210,6 +212,7 @@ layout_mode = 2
 tooltip_text = "回到預設視野"
 theme_override_font_sizes/font_size = 16
 text = "100%"
+script = ExtResource("juicy_btn")
 
 [node name="ZoomIn" type="Button" parent="Controls/ZoomControls" unique_id=1779094033]
 unique_name_in_owner = true
@@ -218,6 +221,7 @@ layout_mode = 2
 tooltip_text = "放大魚缸"
 theme_override_font_sizes/font_size = 16
 text = "+"
+script = ExtResource("juicy_btn")
 
 [node name="SelectionMarker" type="ColorRect" parent="Controls" unique_id=121170588]
 unique_name_in_owner = true
@@ -279,6 +283,7 @@ custom_minimum_size = Vector2(23, 0)
 layout_mode = 2
 tooltip_text = "關閉魚隻資訊"
 text = "×"
+script = ExtResource("juicy_btn")
 
 [node name="Status" type="Label" parent="Controls/FishPanel/Details" unique_id=614801779]
 unique_name_in_owner = true
@@ -322,6 +327,7 @@ theme_override_font_sizes/font_size = 14
 text = "投餌"
 icon = ExtResource("6_nsupo")
 icon_alignment = 1
+script = ExtResource("juicy_btn")
 
 [node name="StoreFish" type="Button" parent="Controls/FishPanel/Details/FishActions" unique_id=1080026187]
 unique_name_in_owner = true
@@ -331,6 +337,7 @@ size_flags_horizontal = 3
 tooltip_text = "從目前魚缸暫時收起"
 theme_override_font_sizes/font_size = 14
 text = "收起"
+script = ExtResource("juicy_btn")
 
 [node name="RenameFish" type="LineEdit" parent="Controls/FishPanel/Details" unique_id=1949130466]
 unique_name_in_owner = true
@@ -352,6 +359,7 @@ size_flags_horizontal = 3
 tooltip_text = "查看父母與胎次"
 theme_override_font_sizes/font_size = 14
 text = "家系"
+script = ExtResource("juicy_btn")
 
 [node name="RehomeFish" type="Button" parent="Controls/FishPanel/Details/FishRecords" unique_id=2060644867]
 unique_name_in_owner = true
@@ -361,6 +369,7 @@ size_flags_horizontal = 3
 tooltip_text = "確認後騰出魚位"
 theme_override_font_sizes/font_size = 14
 text = "送養…"
+script = ExtResource("juicy_btn")
 
 [node name="CareBar" type="HBoxContainer" parent="Controls" unique_id=2044208581]
 layout_mode = 0
@@ -394,6 +403,7 @@ theme_override_constants/icon_max_width = 26
 theme_override_font_sizes/font_size = 16
 icon = ExtResource("8_ll615")
 icon_alignment = 1
+script = ExtResource("juicy_btn")
 
 [node name="AudioSettings" type="Button" parent="Controls/CareBar" unique_id=562443504]
 unique_name_in_owner = true
@@ -410,6 +420,7 @@ theme_override_constants/icon_max_width = 26
 theme_override_font_sizes/font_size = 16
 icon = ExtResource("9_crvlo")
 icon_alignment = 1
+script = ExtResource("juicy_btn")
 
 [node name="Returns" type="MenuButton" parent="Controls/CareBar" unique_id=200488196]
 unique_name_in_owner = true
@@ -494,6 +505,7 @@ theme_override_font_sizes/font_size = 16
 toggle_mode = true
 icon = ExtResource("11_sukb3")
 icon_alignment = 1
+script = ExtResource("juicy_btn")
 
 [node name="ToolButtons" type="HBoxContainer" parent="Controls" unique_id=60233257]
 unique_name_in_owner = true
@@ -527,6 +539,7 @@ theme_override_constants/icon_max_width = 26
 theme_override_font_sizes/font_size = 16
 icon = ExtResource("12_3pklk")
 icon_alignment = 1
+script = ExtResource("juicy_btn")
 
 [node name="ApplyDecor" type="Button" parent="Controls/ToolButtons" unique_id=348748074]
 unique_name_in_owner = true
@@ -544,6 +557,7 @@ theme_override_constants/icon_max_width = 26
 theme_override_font_sizes/font_size = 16
 icon = ExtResource("13_53cj0")
 icon_alignment = 1
+script = ExtResource("juicy_btn")
 
 [node name="CancelTool" type="Button" parent="Controls/ToolButtons" unique_id=559787329]
 unique_name_in_owner = true
@@ -560,6 +574,7 @@ theme_override_constants/icon_max_width = 26
 theme_override_font_sizes/font_size = 16
 icon = ExtResource("14_ua0lo")
 icon_alignment = 1
+script = ExtResource("juicy_btn")
 
 [node name="Inventory" type="PanelContainer" parent="Controls" unique_id=1749656654]
 visible = false
@@ -631,12 +646,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "確認送養"
+script = ExtResource("juicy_btn")
 
 [node name="CloseDialog" type="Button" parent="Controls/CareDialog/Content" unique_id=340084744]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "取消"
+script = ExtResource("juicy_btn")
 
 [node name="AudioPanel" type="PanelContainer" parent="Controls" unique_id=686902107]
 unique_name_in_owner = true
@@ -729,6 +746,7 @@ step = 0.01
 unique_name_in_owner = true
 layout_mode = 2
 text = "完成"
+script = ExtResource("juicy_btn")
 
 [node name="BreedingJournal" type="PanelContainer" parent="Controls" unique_id=342474070 instance=ExtResource("16_oddku")]
 visible = false

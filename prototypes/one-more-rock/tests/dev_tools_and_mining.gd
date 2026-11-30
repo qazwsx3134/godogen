@@ -87,9 +87,14 @@ func run() -> void:
 	await create_timer(0.11).timeout
 	player.eyes.look_at(target)
 	await create_timer(0.175).timeout
-	expect(impact_count == 1, "揮擊途中掃進可挖岩石，會在落鎬時命中")
-	expect(contact_error < 0.015, "發生切削當下鎬尖與碰撞點吻合")
+	expect(impact_count == 0 and rock.cracks.size() == 1, "揮擊途中掃進岩壁留下裂痕")
 	expect(player.swing_side == -swing_side, "兩次揮鎬交替換邊")
+	await quarry.player.swing.finished
+	quarry.excavation.ore_chance = 1.0
+	quarry._swing()
+	await create_timer(0.28).timeout
+	expect(impact_count == 1, "第二鎬才切削")
+	expect(contact_error < 0.015, "發生切削當下鎬尖與碰撞點吻合")
 	var mine_sound: AudioStreamPlayer = quarry.get_node("%MineSound")
 	expect(mine_sound.playing and quarry.get_node("%RockBreakSound").playing, "實際挖岩播放命中與碎裂聲")
 	expect(quarry.get_node("%MiningSparks").emitting and quarry.get_node("%MiningChips").emitting,

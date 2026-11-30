@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/ui/pickaxe_01.png" id="pick_icon"]
 [ext_resource type="ArrayMesh" path="res://assets/minerals/raw_ore.res" id="ore_chip_mesh"]
 [ext_resource type="Script" path="res://quarry.gd" id="1_quarry"]
 [ext_resource type="PackedScene" path="res://scenes/workbench.tscn" id="2_yinqf"]
@@ -16,8 +17,7 @@
 [ext_resource type="Script" path="res://player.gd" id="9_upr1s"]
 [ext_resource type="PackedScene" path="res://scenes/quarry_landscape.tscn" id="9_yinqf"]
 [ext_resource type="PackedScene" path="res://scenes/specimen_shelf.tscn" id="10_2cp0t"]
-[ext_resource type="AudioStream" path="res://assets/sfx/mine_hit.wav" id="10_i5su0"]
-[ext_resource type="AudioStream" path="res://assets/sfx/impactMining_001.ogg" id="10_mineral"]
+[ext_resource type="AudioStream" path="res://assets/sfx/axe-hit.ogg" id="10_i5su0"]
 [ext_resource type="AudioStream" path="res://assets/sfx/ore_pickup.wav" id="11_dnabq"]
 [ext_resource type="PackedScene" path="res://scenes/workshop_menu.tscn" id="11_workshop_menu"]
 [ext_resource type="PackedScene" path="res://scenes/upgrade_station.tscn" id="12_ordj8"]
@@ -40,6 +40,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ore_crusher.tscn" id="26_ore_crusher"]
 
 [ext_resource type="AudioStream" path="res://assets/sfx/crystal_hit_cue.wav" id="27_crystal"]
+[ext_resource type="Script" path="res://rock_button.gd" id="juicy_btn"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_neh2j"]
 size = Vector3(101, 0.4, 90)
@@ -567,7 +568,7 @@ volume_db = -9.5
 
 [node name="MineralImpactSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
-stream = ExtResource("10_mineral")
+stream = ExtResource("10_i5su0")
 volume_db = -9.0
 max_polyphony = 2
 
@@ -631,7 +632,7 @@ offset_bottom = -18.0
 theme_override_styles/normal = SubResource("StyleBoxFlat_4roms")
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 0.9529412, 0.8509804, 1)
-text = "WASD 移動　左鍵鎖定視角　E 互動"
+text = "WASD 移動　左鍵揮鎬"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -653,6 +654,18 @@ text = "·"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="MineIcon" type="TextureRect" parent="HUD/Layout/Controls/Crosshair"]
+unique_name_in_owner = true
+visible = false
+offset_left = 33.0
+offset_top = 20.0
+offset_right = 57.0
+offset_bottom = 44.0
+mouse_filter = 2
+texture = ExtResource("pick_icon")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Action" type="Button" parent="HUD/Layout/Controls" unique_id=527533072]
 unique_name_in_owner = true
 visible = false
@@ -672,6 +685,9 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_qkd0b")
 theme_override_colors/font_color = Color(1, 0.9529412, 0.8509804, 1)
 theme_override_font_sizes/font_size = 24
 text = "互動"
+script = ExtResource("juicy_btn")
+hover_sound = null
+press_sound = null
 
 [node name="Stick" type="Panel" parent="HUD/Layout/Controls" unique_id=921070029]
 unique_name_in_owner = true
@@ -709,6 +725,9 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_qkd0b")
 theme_override_colors/font_color = Color(1, 0.9529412, 0.8509804, 1)
 theme_override_font_sizes/font_size = 24
 text = "跳躍"
+script = ExtResource("juicy_btn")
+hover_sound = null
+press_sound = null
 
 [node name="PowerMine" type="Button" parent="HUD/Layout/Controls"]
 unique_name_in_owner = true
@@ -731,6 +750,9 @@ theme_override_colors/font_color = Color(1, 0.91, 0.68, 1)
 theme_override_colors/font_disabled_color = Color(0.84, 0.87, 0.76, 1)
 theme_override_font_sizes/font_size = 21
 text = "礦震"
+script = ExtResource("juicy_btn")
+hover_sound = null
+press_sound = null
 
 [node name="Run" type="Button" parent="HUD/Layout/Controls" unique_id=1312862087]
 unique_name_in_owner = true
@@ -749,6 +771,9 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_qkd0b")
 theme_override_colors/font_color = Color(1, 0.9529412, 0.8509804, 1)
 theme_override_font_sizes/font_size = 24
 text = "跑步"
+script = ExtResource("juicy_btn")
+hover_sound = null
+press_sound = null
 
 [node name="Route" type="Label" parent="HUD/Layout/Controls" unique_id=211593411]
 unique_name_in_owner = true
@@ -764,19 +789,27 @@ text = "↑　岩山礦脈  42 m"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="ZoneGoal" type="Label" parent="HUD/Layout/Controls"]
+unique_name_in_owner = true
+offset_left = 22.0
+offset_top = 58.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+theme_override_constants/outline_size = 5
+text = "碎石平原　交貨 0／3"
+
 [node name="Stock" type="Label" parent="HUD/Layout" unique_id=1138527830]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -255.0
+grow_horizontal = 2
 offset_top = 13.0
-offset_right = 255.0
 offset_bottom = 49.0
 theme_override_styles/normal = SubResource("StyleBoxFlat_0o2x2")
 theme_override_font_sizes/font_size = 23
 theme_override_colors/font_color = Color(1, 0.9529412, 0.8509804, 1)
-text = "背包 0／5    推車 0／20    倉庫 0／30"
+text = "背包 0／5"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -799,6 +832,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_dj1gx")
 theme_override_colors/font_color = Color(1, 0.9529412, 0.8509804, 1)
 theme_override_font_sizes/font_size = 24
 text = "離開工作台"
+script = ExtResource("juicy_btn")
 
 [node name="RotateHint" type="ColorRect" parent="HUD/Layout" unique_id=775493577]
 unique_name_in_owner = true
@@ -931,6 +965,20 @@ transform = Transform3D(0.93232733, 0, 0.36161545, 0, 1, 0, -0.36161545, 0, 0.93
 collision_layer = 6
 collision_mask = 0
 script = ExtResource("26_vulhs")
+
+[node name="NorthSeam" type="Label3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(6, 2.2, -14)
+billboard = 1
+font_size = 34
+text = "◆　鐵紋岩廊"
+
+[node name="SouthSeam" type="Label3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(7, 2.2, 18)
+billboard = 1
+font_size = 34
+text = "◆　紫晶斷層"
 
 [node name="MiningWaypoint" type="Marker3D" parent="." unique_id=913206481]
 unique_name_in_owner = true

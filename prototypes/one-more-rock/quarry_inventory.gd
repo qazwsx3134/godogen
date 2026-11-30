@@ -4,6 +4,18 @@ const PACK_CAPACITY := 5
 const CART_CAPACITY := 20
 const STORAGE_CAPACITY := 30
 
+const PITY_LIMIT := 80
+const Minerals = preload("res://mineral_catalog.gd")
+const RARE_CHANCE := 0.01
+const STAR_RUBY_CHANCE := 0.005
+const UNIQUE_CHANCE := 0.004
+
+var misses := 0
+var first_plain := true
+var unique_spawned := false
+var rare_boost := 1.0
+var rng := RandomNumberGenerator.new()
+var contents: Dictionary[int, int] = {}
 var pack: Array[int] = []
 var cart: Array[int] = []
 var storage: Array[int] = []
@@ -44,7 +56,30 @@ func finish_collection(using_cart: bool, rare: bool, mineral := -1) -> void:
 	var id := _new_ore(rare and mineral != 2)
 	if mineral >= 2:
 		known_minerals[id] = mineral
+	_select_contents(id, true)
 	destination.append(id)
+
+
+func _select_contents(id: int, manual: bool) -> void:
+	var hardness := stone_hardness(id)
+	var result: int
+	if known_minerals.has(id) or rare_ids.has(id):
+		result = known_minerals.get(id, 3)
+	elif manual and first_plain:
+		first_plain = false
+		result = 1
+	elif manual and (misses >= PITY_LIMIT - 1 or rng.randf() < RARE_CHANCE * rare_boost):
+		result = 3
+	elif manual and not unique_spawned and rng.randf() < UNIQUE_CHANCE * rare_boost:
+		unique_spawned = true
+		result = Minerals.UNIQUE_INDEX
+	elif manual and rng.randf() < STAR_RUBY_CHANCE * rare_boost:
+		result = Minerals.STAR_RUBY_INDEX
+	else:
+		result = Minerals.draw_mineral(rng, hardness, false, unique_spawned, rare_boost)
+	contents[id] = result
+	if manual:
+		misses = 0 if result >= 3 else misses + 1
 
 
 func _new_ore(rare: bool) -> int:
@@ -85,7 +120,9 @@ func reserve_storage_slot() -> bool:
 
 func deliver_reserved_ore() -> void:
 	reserved_storage -= 1
-	storage.append(_new_ore(false))
+	var id := _new_ore(false)
+	_select_contents(id, false)
+	storage.append(id)
 
 
 func stone_hardness(id: int) -> int:
@@ -97,7 +134,8 @@ func stone_hardness(id: int) -> int:
 
 
 func take_known_mineral(id: int) -> int:
-	var mineral: int = known_minerals.get(id, 3 if rare_ids.has(id) else -1)
+	var mineral: int = contents.get(id, known_minerals.get(id, 3 if rare_ids.has(id) else -1))
+	contents.erase(id)
 	known_minerals.erase(id)
 	rare_ids.erase(id)
 	return mineral

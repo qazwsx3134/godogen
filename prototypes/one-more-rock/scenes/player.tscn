@@ -6,7 +6,7 @@
 
 [ext_resource type="AudioStream" path="res://assets/sfx/drill_whizz_loop.wav" id="4_drill_motor"]
 
-[ext_resource type="AudioStream" path="res://assets/sfx/foley_footstep_gravel_2.wav" id="5_gravel"]
+[ext_resource type="AudioStream" path="res://assets/sfx/walking_sound.ogg" id="5_gravel"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_g2els"]
 radius = 0.3

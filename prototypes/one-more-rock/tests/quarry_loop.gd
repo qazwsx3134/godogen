@@ -104,9 +104,21 @@ func collect_product() -> void:
 
 
 func run() -> void:
+	var stock := preload("res://quarry_inventory.gd").new()
+	stock.collect(false)
+	expect(stock.contents[0] == 1, "第一顆普通原石在入袋時預選石英")
+	stock.misses = stock.PITY_LIMIT - 1
+	stock.reserve_storage_slot()
+	stock.deliver_reserved_ore()
+	expect(stock.misses == stock.PITY_LIMIT - 1, "設備取得不消耗玩家保底")
+	stock.collect(false)
+	expect(stock.misses == 0 and stock.contents[2] == 3, "玩家第八十顆保底紫水晶")
+	stock.unload(false)
+	expect(stock.take_known_mineral(2) == 3 and not stock.contents.has(2), "搬運後沿用原石結果，加工只領取一次")
 	quarry = load("res://scenes/quarry.tscn").instantiate()
 	root.add_child(quarry)
 	quarry.excavation.rng.seed = 717
+	quarry.excavation.ore_chance = 1.0
 	quarry.bench.lucky_chance = 0.0
 	await frames()
 	expect(quarry.player.eyes.current and quarry.bench.source_id == -1, "從第一人稱野外開始，工作台沒有樣品")
@@ -118,13 +130,14 @@ func run() -> void:
 		expect(material.vertex_color_use_as_albedo, "%s 匯入後會顯示模型的頂點色" % asset)
 	expect(quarry.cart.get_node("CartBody/OreBarrow").scene_file_path.ends_with("ore_barrow.glb")
 		and quarry.cart_socket.get_parent() == quarry.cart_body, "GLB 推車與石頭落點隨車斗旋轉")
-	expect(quarry.route.text.begins_with("↑　岩山採石場"), "出門指引朝向岩山並標示距離")
+	expect(quarry.route.text.begins_with("↑　試採 0／3"), "出門指引朝向岩山並標示距離")
 	var start := quarry.player.position
 	Input.action_press("move_forward")
 	await create_timer(0.42).timeout
 	Input.action_release("move_forward")
 	expect(quarry.player.position.distance_to(start) > 0.85, "WASD 移動")
-	expect(quarry.player.footstep_sound.playing, "實際走過砂礫時會播放腳步")
+	expect(quarry.player.footstep_sound.stream.resource_path.ends_with("walking_sound.ogg")
+		and quarry.player.step_distance < quarry.player.position.distance_to(start), "實際走過砂礫時跨過步距並觸發腳步")
 
 	expect(quarry.get_node_or_null("WallVeins") == null and get_nodes_in_group("quarry_rock").size() == 36 and quarry.get_node_or_null("TrailStone") == null, "岩山本體可採，入口步道沒有預置岩石")
 	var walking_pace: float = quarry.player.velocity.length()
@@ -162,6 +175,9 @@ func run() -> void:
 	var count_before := path_rock.solid.size()
 	expect(quarry._aimed_target() == path_rock, "入口岩壁會被採掘射線命中")
 	left_click()
+	await create_timer(0.59).timeout
+	expect(path_rock.cracks.size() == 1 and path_rock.solid.size() == count_before and quarry.excavation.loose.is_empty(), "首鎬只留下岩面裂紋")
+	left_click()
 	await create_timer(0.27).timeout
 	expect(path_rock.solid.size() < count_before and not quarry.excavation.loose.is_empty(), "左鍵挖岩壁，岩體實際減少且飛出碎岩")
 	var ore_mesh := (quarry.excavation.loose[0].get_node("ShapeMesh") as MeshInstance3D).mesh
@@ -182,7 +198,7 @@ func run() -> void:
 		expect(flying_ore.global_position.y > start_height + 0.5 and quarry.inventory.pack.is_empty(), "先向上飄，落下前還沒計入背包")
 	await create_timer(0.84).timeout
 	expect(not quarry.inventory.pack.is_empty(), "碎岩落地，經拾取弧線裝入背包")
-	expect(quarry.route.text.contains("工坊卸貨"), "有原石時箭頭引導回工坊")
+	expect(quarry.route.text.contains("試採 1／3"), "首顆入袋後仍引導採足三顆")
 
 	var fixture := Vector3(13, 0.32, 3.5)
 	await aim(fixture + Vector3(-2.6, -0.32, 0), fixture)
@@ -331,6 +347,8 @@ func run() -> void:
 	expect(quarry.workshop.selected == &"bag" and quarry.bench.coins == 192, "點選天賦時只切換查閱內容")
 	click_at(quarry.workshop.apply_button.get_global_rect().get_center())
 	expect(quarry.inventory.pack_capacity == 10 and quarry.bench.coins == 167, "選擇搬運天賦並確認解鎖")
+	expect(quarry.workshop.detail_title.text.begins_with("✓") and quarry.workshop.wallet.modulate != Color.WHITE,
+		"購買時顯示勾號和錢包高亮")
 	quarry.workshop.purchase_requested.emit(&"bag")
 	expect(quarry.bench.coins == 167, "同一升級只扣款一次")
 	quarry.workshop.purchase_requested.emit(&"steel_hammer")
@@ -353,7 +371,9 @@ func run() -> void:
 	quarry.bench.loot_index = 2
 	await open_bench_stone()
 	expect(quarry.bench.revealing and quarry.inventory.storage.size() == 1, "後續普通石也等待確認")
+	var trial_balance := quarry.bench.coins + quarry.bench.payout
 	await collect_product()
+	expect(quarry.bench.coins == trial_balance + 20, "第三份手採加工品交貨另付試單獎金")
 	expect(quarry.bench.source_id == 901, "收走一般礦物後補下一顆")
 	quarry.bench.loot_index = 0
 	await open_bench_stone()
@@ -393,7 +413,14 @@ func run() -> void:
 	expect(quarry.bench.coins > balance_before and quarry.inventory.storage.is_empty(), "長按收料只入帳一次")
 	await create_timer(0.29).timeout
 	await open_bench_stone()
-	await collect_product()
+	var keep_button: Button = quarry.bench.get_node("%Keep")
+	var before_keep := quarry.bench.coins
+	var kept_index := int(quarry.bench.LOOT[quarry.bench.loot_index].find)
+	var keep_point := keep_button.get_global_rect().get_center()
+	touch(1, keep_point, true)
+	touch(1, keep_point, false)
+	await create_timer(0.55).timeout
+	expect(quarry.shelf.kept.get(kept_index) == 1 and quarry.bench.coins == before_keep, "留樣按鈕增加一件標本且不入帳")
 	expect(quarry.shelf.collected == 4, "再次發現不增加擺位或收藏數")
 	var pile := quarry.stock_pile
 	pile.set_count(300)
@@ -485,6 +512,10 @@ func run() -> void:
 	expect(quarry.player.run_speed == 8.6 and quarry.player.jump_speed == 6.45 and quarry.inventory.cart_capacity == 30,
 		"體能及車斗升級會影響角色和實際容量")
 	var loose_before := quarry.excavation.loose.size()
+	quarry.excavation.ore_chance = 0.0
+	quarry._rock_chipped(Vector3.ZERO, Vector3.UP, 1)
+	expect(quarry.excavation.loose.size() == loose_before, "空岩即使升級出礦也不掉落原石")
+	quarry.excavation.ore_chance = 1.0
 	quarry._rock_chipped(Vector3(11.0, 0.52, 5.2), Vector3.UP, 1)
 	expect(quarry.excavation.loose.size() == loose_before + 3, "出礦升級增加實際掉落的原石")
 

@@ -85,8 +85,12 @@ var proximity_delay := 0.0
 var in_unload_zone := false
 var near_dropped_ore := false
 var view_clearance := 2.5
+var iron_cuts := 0
+var amethyst_recovered := false
+
 var bonus_ore := 0
 var pickup_flight_time := 0.62
+var power_cooldown_scale := 1.0
 
 
 func _enter_tree() -> void:
@@ -109,6 +113,8 @@ func _ready() -> void:
 	bench.wallet_displayed_changed.connect(func(_total: int): _update_stock_label())
 	bench.specimen_opened.connect(_on_specimen_opened)
 	bench.sample_collected.connect(shelf.register_sample)
+	bench.specimen_kept.connect(shelf.keep_sample)
+	bench.relic_crafted.connect(_on_relic_crafted)
 	bench.coins_changed.connect(func(_total: int): _refresh_workshop())
 	workshop.close_requested.connect(_close_workshop)
 	workshop.purchase_requested.connect(_purchase_upgrade)
@@ -324,6 +330,7 @@ func _begin_action(allow_swing := true) -> void:
 				_feedback("推車已滿" if pushing else "背包已滿")
 		Action.HITCH:
 			pushing = true
+			_update_stock_label()
 			cart.collision_layer = 0
 			_feedback("已接上推車")
 		Action.PARK:
@@ -331,7 +338,8 @@ func _begin_action(allow_swing := true) -> void:
 		Action.UPGRADE:
 			_open_workshop()
 		Action.COLLECTION:
-			_feedback("已收錄 %d／%d 種礦物" % [shelf.collected, shelf.displays.get_child_count()])
+			_feedback(shelf.field_note())
+			status_time = 3.5
 	if not at_bench:
 		_show_context(_aimed_target())
 
@@ -375,7 +383,7 @@ func _use_power_mine() -> void:
 		_feedback("瞄準岩面使用礦震")
 		return
 	if player.using_drill:
-		power_remaining = POWER_COOLDOWN
+		power_remaining = POWER_COOLDOWN * power_cooldown_scale
 		drill_boost = 0.38
 		mine_delay = DRILL_INTERVAL
 		_mine_impact(hit, true)
@@ -384,7 +392,7 @@ func _use_power_mine() -> void:
 
 
 func _power_impact(hit: Dictionary) -> void:
-	power_remaining = POWER_COOLDOWN
+	power_remaining = POWER_COOLDOWN * power_cooldown_scale
 	_mine_impact(hit, true)
 
 
@@ -400,6 +408,10 @@ func _mine_impact(hit: Dictionary, heavy := false) -> void:
 		return
 	var contact: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
+	var wall := target as RockVolume
+	if wall and wall.district > _open_district():
+		_feedback("◆　先完成目前礦區")
+		return
 	var power := 3 if heavy else player.mining_power
 	if mining_particles:
 		var sparks := %MiningSparks as CPUParticles3D
@@ -411,14 +423,17 @@ func _mine_impact(hit: Dictionary, heavy := false) -> void:
 		if heavy or not player.using_drill:
 			%MineSound.pitch_scale = (0.72 if heavy else 1.0) * randf_range(0.93, 1.07)
 			%MineSound.play()
+		%Help.hide()
 		var rock := target as RockVolume
-		if rock.chip(contact, normal, power):
+		if rock.strike(contact, normal, power, heavy or player.using_drill):
+			if rock.district == 1:
+				iron_cuts = mini(5, iron_cuts + 1)
 			var exposed: EmbeddedMineral = exposed_minerals.get(rock)
 			if is_instance_valid(exposed) and not rock.solid.has(exposed.anchor_cell):
 				_release_mineral(exposed, exposed.global_position)
 			if not exposed_minerals.has(rock):
 				cuts_to_mineral = maxi(0, cuts_to_mineral - 1)
-				if cuts_to_mineral == 0:
+				if cuts_to_mineral == 0 or (rock.district == 2 and not amethyst_recovered):
 					_expose_mineral(rock, contact, player.eyes.global_position)
 	player.kick(2.4 if heavy else (0.36 if player.using_drill else float(player.mining_power)))
 	var pulse := crosshair.create_tween()
@@ -434,7 +449,9 @@ func _mining_burst(burst: CPUParticles3D, point: Vector3, normal: Vector3) -> vo
 
 
 func _rock_chipped(point: Vector3, normal: Vector3, amount: int) -> void:
-	excavation.spawn_ore(point, normal, amount + bonus_ore)
+	var drops := excavation.rng.randf() < excavation.ore_chance
+	if drops:
+		excavation.spawn_ore(point, normal, amount + bonus_ore)
 	var cues := create_tween()
 	cues.tween_interval(0.045)
 	cues.tween_callback(func():
@@ -445,6 +462,8 @@ func _rock_chipped(point: Vector3, normal: Vector3, amount: int) -> void:
 			_mining_burst(%MiningChips, point, normal)
 			_mining_burst(%MiningDust, point, normal)
 	)
+	if not drops:
+		return
 	cues.tween_interval(0.085)
 	cues.tween_callback(func():
 		%OreFoundSound.pitch_scale = randf_range(0.95, 1.05)
@@ -456,7 +475,9 @@ func _expose_mineral(rock: RockVolume, contact: Vector3, view_origin: Vector3) -
 	# The original and fractured collision shapes swap after the current physics step.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	if cuts_to_mineral != 0 or not is_instance_valid(rock) or exposed_minerals.has(rock):
+	if not is_instance_valid(rock) or exposed_minerals.has(rock):
+		return
+	if cuts_to_mineral != 0 and (rock.district != 2 or amethyst_recovered):
 		return
 	var approach := view_origin.direction_to(contact)
 	var tangent := approach.cross(Vector3.UP if absf(approach.y) < 0.9 else Vector3.RIGHT).normalized()
@@ -489,7 +510,7 @@ func _expose_mineral(rock: RockVolume, contact: Vector3, view_origin: Vector3) -
 		if not rock.solid.has(anchor):
 			continue
 		var mineral := MineralScene.instantiate() as EmbeddedMineral
-		mineral.mineral = next_mineral
+		mineral.mineral = 3 if rock.district == 2 else next_mineral
 		mineral.anchor_cell = anchor
 		rock.add_child(mineral)
 		var up := Vector3.UP if absf(face_normal.y) < 0.9 else Vector3.RIGHT
@@ -497,6 +518,7 @@ func _expose_mineral(rock: RockVolume, contact: Vector3, view_origin: Vector3) -
 		exposed_minerals[rock] = mineral
 		cuts_to_mineral = 8
 		next_mineral = 5 - mineral.mineral
+		%CrystalOreSound.play()
 		return
 
 
@@ -510,7 +532,11 @@ func _strike_mineral(mineral: EmbeddedMineral, contact: Vector3, power: int) -> 
 
 
 func _release_mineral(mineral: EmbeddedMineral, point: Vector3) -> void:
-	exposed_minerals.erase(mineral.get_parent())
+	var rock := mineral.get_parent() as RockVolume
+	if rock.district == 2 and mineral.mineral == 3 and not amethyst_recovered:
+		amethyst_recovered = true
+		_feedback("◆　紫晶斷層完成")
+	exposed_minerals.erase(rock)
 	excavation.spawn_ore(point, mineral.global_basis.z, 1, mineral.mineral, mineral.crystals)
 	mineral.retire()
 
@@ -518,7 +544,6 @@ func _release_mineral(mineral: EmbeddedMineral, point: Vector3) -> void:
 func _warn_collapse(point: Vector3, normal: Vector3) -> void:
 	if not _within(point, 12.0):
 		return
-	_feedback("岩層鬆動！")
 	if mining_particles:
 		%CollapseDust.global_position = point
 		%CollapseDust.direction = (normal * 0.7 + Vector3.DOWN).normalized()
@@ -526,8 +551,6 @@ func _warn_collapse(point: Vector3, normal: Vector3) -> void:
 
 
 func _landslide(point: Vector3, _amount: int) -> void:
-	if _within(point, 12.0):
-		_feedback("岩塊落地碎裂")
 	var sound := %CollapseSound as AudioStreamPlayer3D
 	if not sound.playing:
 		sound.global_position = point
@@ -554,7 +577,10 @@ func _float_ore(pose: Transform3D, using_cart: bool, rare: bool, index: int, min
 	var piece := PickupOre.instantiate() as Node3D
 	var mesh := piece.get_node("Ore") as MeshInstance3D
 	if crystals:
-		mesh.hide()
+		# Keep the encasing raw rock shell visible around the mined crystal cluster all the way to the pack/cart.
+		mesh.show()
+		mesh.scale = Vector3.ONE * 1.18
+		mesh.material_overlay = MinedGlint
 		piece.add_child(crystals)
 	elif rare:
 		mesh.material_overlay = MinedGlint
@@ -576,18 +602,12 @@ func _float_ore(pose: Transform3D, using_cart: bool, rare: bool, index: int, min
 		inventory.finish_collection(using_cart, rare, mineral)
 		if not %PickupSound.playing:
 			%PickupSound.play()
-		if index == 0:
-			_feedback("已收取含礦原石" if mineral >= 2 else ("已收取稀有原石" if rare
-				else ("原石已裝入推車" if using_cart else "原石已收入背包")))
 		_update_inventory()
 		piece.queue_free()
 	)
 
 
 func _check_proximity() -> void:
-	for rock: RockVolume in get_tree().get_nodes_in_group("quarry_rock"):
-		if rock.near(player.global_position, 6.0):
-			rock.prepare()
 	near_dropped_ore = false
 	var batch := 0
 	for piece in excavation.loose.duplicate():
@@ -605,8 +625,6 @@ func _check_proximity() -> void:
 		if _unload() == 0 and not in_unload_zone:
 			if not inventory.has_storage_room():
 				_feedback("倉庫已滿，原石留在身上")
-			else:
-				_feedback("已到卸貨點")
 	in_unload_zone = at_box
 
 
@@ -615,15 +633,55 @@ func _ore_reachable(ore_position: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+func _open_district() -> int:
+	if bench.order_delivered < bench.ORDER_SIZE:
+		return 0
+	return 2 if iron_cuts >= 5 else 1
+
+
 func _update_route() -> void:
+	var district := _open_district()
+	%NorthSeam.visible = district >= 1
+	%SouthSeam.visible = district >= 2
+	match district:
+		0: %ZoneGoal.text = "碎石平原　交貨 %d／3" % bench.order_delivered
+		1: %ZoneGoal.text = "鐵紋岩廊　鑿開 %d／5" % iron_cuts
+		2: %ZoneGoal.text = "◆　三區完成" if amethyst_recovered else "紫晶斷層　採下紫晶 0／1"
 	var title := "岩山採石場"
 	var destination := mining_waypoint.global_position
-	if not inventory.pack.is_empty() or inventory.reserved_pack > 0 or (pushing and (not inventory.cart.is_empty() or inventory.reserved_cart > 0)):
+	var cargo := inventory.pack.size() + inventory.reserved_pack
+	if pushing:
+		cargo += inventory.cart.size() + inventory.reserved_cart
+	var trial := bench.order_delivered < bench.ORDER_SIZE
+	var stocked := inventory.storage.size()
+	var gathered := mini(bench.ORDER_SIZE, bench.order_delivered + cargo)
+	var workable := false
+	for id in inventory.storage:
+		if inventory.stone_hardness(id) <= bench.hit_power:
+			workable = true
+			if not trial:
+				break
+			gathered = mini(bench.ORDER_SIZE, gathered + 1)
+			if gathered == bench.ORDER_SIZE:
+				break
+	if cargo > 0 and (not trial or gathered == bench.ORDER_SIZE or in_unload_zone):
 		title = "工坊卸貨"
 		destination = unload_box.global_position
-	elif not inventory.storage.is_empty() and _within(workshop_entry.global_position, 16.0):
+	elif workable and _within(workshop_entry.global_position, 16.0):
 		title = "小屋破石台"
 		destination = workshop_entry.global_position
+	elif stocked > 0 and not workable and bench.hit_power == 1 and bench.coins >= Upgrades.ITEMS[&"steel_hammer"].cost:
+		title = "升級破石槌"
+		destination = upgrade.global_position
+	elif trial:
+		title = "試採 %d／%d" % [gathered, bench.ORDER_SIZE]
+	elif upgrades.owned.is_empty() and bench.coins >= Upgrades.ITEMS[&"finishing"].cost:
+		title = "挑選首件升級"
+		destination = upgrade.global_position
+	if district > 0 and not amethyst_recovered and title == "岩山採石場":
+		var marker: Label3D = %NorthSeam if district == 1 else %SouthSeam
+		destination = marker.global_position
+		title = "鐵紋岩廊" if district == 1 else "紫晶斷層"
 	var offset := destination - player.global_position
 	offset.y = 0
 	var distance := offset.length()
@@ -732,6 +790,7 @@ func _purchase_upgrade(id: StringName) -> void:
 		&"crusher_diamond": automation.unlock_crusher(3)
 	_update_inventory()
 	_refresh_workshop()
+	workshop.confirm_purchase(id)
 	%PickupSound.play()
 
 
@@ -751,7 +810,7 @@ func _toggle_automation(id: StringName) -> void:
 
 
 func _pay_automatic_ore(hardness: int, mineral: int) -> void:
-	var result := mineral if mineral >= 2 else bench.roll_mineral(hardness)
+	var result := mineral if mineral >= 0 else bench.roll_mineral(hardness)
 	bench.credit_coins(int(Workbench.LOOT[result].price))
 
 
@@ -776,6 +835,7 @@ func _park_cart() -> void:
 	if not pushing or unloading:
 		return
 	pushing = false
+	_update_stock_label()
 	cart.collision_layer = 2
 	_feedback("已停放推車")
 	_update_inventory()
@@ -804,6 +864,7 @@ func _enter_bench() -> void:
 
 func _leave_bench() -> void:
 	at_bench = false
+	_update_stock_label()
 	bench.set_station_active(false)
 	player.global_position = workshop_exit.global_position
 	player.velocity = Vector3.ZERO
@@ -835,15 +896,21 @@ func _take_stored() -> int:
 				bench.waiting_hardness = hardness if bench.waiting_hardness == 0 else mini(hardness, bench.waiting_hardness)
 		else:
 			bench.source_hardness = inventory.stone_hardness(id)
+			bench.source_encased = inventory.known_minerals.has(id) or inventory.rare_ids.has(id)
 			bench.source_mineral = inventory.take_known_mineral(id)
 		_update_inventory()
 	return id
 
 
 func _update_stock_label() -> void:
-	%Stock.text = "背包 %d／%d    推車 %d／%d    倉庫 %d／%d    %d 幣" % [
-		inventory.pack.size(), inventory.pack_capacity, inventory.cart.size(),
-		inventory.cart_capacity, inventory.storage.size(), inventory.storage_capacity, bench.displayed_coins]
+	var parts := PackedStringArray(["背包 %d／%d" % [inventory.pack.size(), inventory.pack_capacity]])
+	if pushing or not inventory.cart.is_empty():
+		parts.append("推車 %d／%d" % [inventory.cart.size(), inventory.cart_capacity])
+	if at_bench or not inventory.storage.is_empty():
+		parts.append("倉庫 %d／%d" % [inventory.storage.size(), inventory.storage_capacity])
+	if bench.displayed_coins > 0:
+		parts.append("%d 幣" % bench.displayed_coins)
+	%Stock.text = "　".join(parts)
 
 
 func _update_inventory() -> void:
@@ -860,18 +927,27 @@ func _on_specimen_opened(_item: String) -> void:
 		bench.play_stock_clear()
 
 
+func _on_relic_crafted(recipe_id: StringName) -> void:
+	match recipe_id:
+		&"prism_charm":
+			inventory.rare_boost = 2.0
+		&"astral_core":
+			bonus_ore += 1
+			power_cooldown_scale = 0.5
+
+
 func _show_context(target: PhysicsBody3D) -> void:
 	var verb := ""
 	var action := _action_for(target)
 	var aiming_at_ore := action == Action.MINE or action == Action.PICK_RARE
-	var reticle := "○" if aiming_at_ore else "·"
+	var reticle := "◇" if target is EmbeddedMineral else ("○" if aiming_at_ore else "·")
 	if crosshair.text != reticle:
 		crosshair.text = reticle
 		crosshair.add_theme_color_override("font_color", Color("ffdf9e") if aiming_at_ore else crosshair_color)
 	match action:
 		Action.MINE:
 			if target is EmbeddedMineral:
-				verb = "採挖露出的礦片" if mobile else "左鍵　採挖露出的礦片"
+				verb = "%s　%s（硬度 %d）" % ["採挖" if mobile else "左鍵採挖", Workbench.LOOT[target.mineral].name, target.mineral]
 			else:
 				verb = ("按住鑽掘" if mobile else "按住左鍵　鑽掘") if player.using_drill else ("揮鎬" if mobile else "左鍵　敲擊岩石")
 		Action.PICK_RARE: verb = "拾取原石"
@@ -881,17 +957,21 @@ func _show_context(target: PhysicsBody3D) -> void:
 		Action.COLLECTION: verb = "查看圖鑑架"
 	# Keep the current press labeled until release, even if that hit exhausts the rock.
 	if action_finger == -1:
+		action_button.icon = %MineIcon.texture if action == Action.MINE else null
 		var tool_action := "按住鑽掘" if player.using_drill else "揮鎬"
-		action_button.text = tool_action if verb.is_empty() else verb
+		action_button.text = "" if action == Action.MINE else (tool_action if verb.is_empty() else verb)
+	%MineIcon.visible = action == Action.MINE and not mobile
 	%Prompt.visible = status_time > 0.0 or not mobile or verb.is_empty()
 	if status_time > 0.0:
 		return
-	if not verb.is_empty():
+	if action == Action.MINE:
+		%Prompt.hide()
+	elif not verb.is_empty():
 		%Prompt.text = verb if action == Action.MINE else "E  %s" % verb
 	elif target == unload_box:
 		%Prompt.text = "走入卸貨區自動入庫"
-	elif near_dropped_ore:
-		%Prompt.text = "靠近挖下來的礦塊" if inventory.has_room(pushing) else ("推車已滿" if pushing else "背包已滿")
+	elif near_dropped_ore and not inventory.has_room(pushing):
+		%Prompt.text = "推車已滿" if pushing else "背包已滿"
 	else:
 		%Prompt.hide()
 
@@ -928,8 +1008,7 @@ func _layout_changed() -> void:
 	power_button.show()
 	run_button.visible = mobile
 	jump_button.visible = mobile
-	%Help.text = "左下移動　右側轉向　點擊或按住採礦" if mobile else "WASD 移動　左鍵採礦　右鍵礦震　E 互動　Shift 跑步"
-	%Help.visible = true
+	%Help.visible = not mobile and inventory.next_id == 0
 
 
 func _toggle_run() -> void:

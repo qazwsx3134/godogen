@@ -1,0 +1,337 @@
+extends "res://addons/proto_kit/test_kit.gd"
+## L1: idle rules and closed-form settlement (spec docs/parallex/spec.md §3–4).
+## godot --headless --script res://tests/test_idle_sim.gd
+
+const Sim = preload("res://scripts/idle_sim.gd")
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_test_formulas_and_growth()
+	_test_jobs_and_skills()
+	_test_shop_and_town()
+	_test_bag_gear_and_scrolls()
+	_test_settlement_basics()
+	_test_closed_form_matches_per_kill()
+	_test_death_and_potions()
+	var started := Time.get_ticks_usec()
+	var day := Sim.settle(Sim.new_save(5, 0.0), 86400.0, 86400.0)
+	var ms := (Time.get_ticks_usec() - started) / 1000.0
+	print("24 h settle: %.2f ms, %d kills, lv %d" % [ms, day.kills, 1 + day.levels])
+	_expect(ms < 50.0, "24 h settles in under 50 ms (cost follows levels, not hits)")
+	_finish("IDLE SIM L1")
+
+
+func _test_formulas_and_growth() -> void:
+	var s := Sim.new_save(7, 1000.0)
+	_expect(Sim.damage_range(s) == Vector2i(1, 9), "starting damage 1~9 (STR 12, DEX 5, 木劍 17)")
+	var classic := s.duplicate(true)
+	classic.str = 23
+	classic.dex = 4
+	_expect(Sim.damage_range(classic) == Vector2i(2, 16), "classic sword formula matches the researched game (2~16)")
+	_expect(Sim.xp_to_next(1) == 15, "level 1 needs 15 xp")
+	_expect(s.hp == 50.0 and s.mp == float(Sim.max_mp(s)), "new character starts with full HP and MP")
+
+	var g := Sim.gain(s, {"kills": 1, "xp": 20, "meso": 4, "items": {"green_shell": 2}})
+	_expect(g.levels == 1 and s.lv == 2 and s.xp == 5 and s.ap == 0 and s.sp == 0, "level-up carries xp, spends AP, beginners get no SP")
+	_expect(s.dex == 10 and s.str == 12, "default plan raises DEX toward 15 first")
+	_expect(s.bag.green_shell == 2 and s.meso == 4, "items and meso land in the save")
+	g = Sim.gain(s, {"xp": 0, "meso": 0, "items": {"iron_sword": 1}})
+	_expect(Sim.weapon_id(s) == "wood_sword" and s.gear.size() == 1 and g.equipped == "", "gear above the character's level waits in the bag")
+	s.lv = 4
+	g = Sim.gain(s, {"xp": Sim.xp_to_next(4), "meso": 0, "items": {}})
+	_expect(Sim.weapon_id(s) == "iron_sword" and s.gear[0].id == "wood_sword" and g.equipped == "iron_sword", "reaching Lv.5 puts on the iron sword, the old one goes to the bag")
+
+	var planned := Sim.new_save(1, 0.0)
+	planned.plan = {"auto": true, "dex_to": 7, "rest": "str"}
+	Sim.gain(planned, {"xp": 15, "meso": 0, "items": {}})
+	_expect(planned.dex == 7 and planned.str == 15 and planned.ap == 0, "plan fills DEX to the target, rest to STR")
+	planned.plan = {"auto": true, "dex_to": 7, "rest": "keep"}
+	planned.xp = 0
+	Sim.gain(planned, {"xp": Sim.xp_to_next(2), "meso": 0, "items": {}})
+	_expect(planned.ap == 5 and planned.str == 15, "rest = keep saves AP for manual use")
+	_expect(Sim.allocate(planned, "str") and planned.str == 16 and planned.ap == 4, "manual +STR spends one AP")
+
+	var old := {"v": 2, "lv": 3, "xp": 0, "str": 20, "dex": 7, "meso": 0, "weapon": "wood_sword", "bag": {},
+		"map": "trail", "kills": 0, "hp": 80.0, "dead": false, "seed": 1, "saved_at": 0.0}
+	old.bag = {"iron_sword": 1, "gel": 3}
+	_expect(Sim.migrate(old) and old.v == Sim.SAVE_VERSION and old.plan.auto and old.job == "beginner" and old.mp > 0.0,
+		"v2 saves migrate through the stat plan and jobs to gear")
+	_expect(Sim.weapon_id(old) == "wood_sword" and old.gear[0].id == "iron_sword" and old.bag.gel == 3 and old.bag_slots == Sim.BAG_START,
+		"v4 → v5: worn weapon becomes gear, bag weapons become pieces")
+
+
+func _test_jobs_and_skills() -> void:
+	var s := Sim.new_save(2, 0.0)
+	s.lv = 10
+	s.str = 30
+	var opts := Sim.job_options(s)
+	_expect(opts.size() == 1 and opts[0].job == "warrior" and not opts[0].ok and "力量 35" in opts[0].why, "warrior needs STR 35")
+	_expect(not Sim.advance(s, "warrior") and s.job == "beginner", "cannot advance without the requirement")
+	s.str = 35
+	_expect(Sim.advance(s, "warrior") and s.job == "warrior", "Lv.10 STR 35 becomes a warrior")
+	_expect(s.skills.get("power_strike") == 3 and s.main == "power_strike" and s.sp == 0, "advancing grants 3 SP, auto-learned into the first attack skill")
+	Sim.gain(s, {"xp": Sim.xp_to_next(10), "meso": 0, "items": {}})
+	_expect(s.lv == 11 and s.skills.power_strike == 6, "each level adds 3 SP")
+	s.skill_auto = false
+	s.sp = 1
+	_expect(Sim.learn(s, "hp_boost") and Sim.max_hp(s) == roundi(Sim.base_hp(11) * 1.03), "hp boost raises max HP 3% per level")
+	_expect(not Sim.learn(s, "rage"), "second-job skills are locked to warriors")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	s.mp = 100.0
+	var hit := Sim.attack(s, "piglet", rng)
+	_expect(hit.skill == "power_strike" and s.mp < 100.0, "the main skill fires and costs MP")
+	s.mp = 0.0
+	_expect(Sim.attack(s, "piglet", rng).skill == "", "without MP the basic swing is used")
+
+	s.sp = 5
+	for i in 5:
+		Sim.learn(s, "iron_body")
+	s.mp = 50.0
+	var cast := Sim.tick(s, 0.1)
+	_expect(cast == ["iron_body"] and s.buffs.iron_body > 100.0, "a learned buff casts itself")
+	var hurt := 0
+	for i in 200:
+		hurt += Sim.mob_damage(s, "piglet", rng)
+	var bare_mean: float = (Sim.MOBS.piglet.dmg[0] + Sim.MOBS.piglet.dmg[1]) / 2.0
+	_expect(hurt / 200.0 < bare_mean * 0.95, "iron body Lv.5 reduces damage taken (%.2f of %.1f)" % [hurt / 200.0, bare_mean])
+	Sim.tick(s, 200.0)
+	_expect(s.buffs.iron_body > 0.0, "an expired buff recasts while MP lasts")
+
+	s.lv = 30
+	var two := Sim.job_options(s)
+	_expect(two.size() == 2 and two.all(func(o): return o.ok), "Lv.30 warrior chooses fighter or page")
+	_expect(Sim.advance(s, "fighter") and "rage" in Sim.job_skills(s) and "power_guard" not in Sim.job_skills(s), "fighter line opens fighter skills only")
+
+
+func _test_shop_and_town() -> void:
+	var s := Sim.new_save(3, 0.0)
+	s.meso = 3100
+	_expect("Lv.5" in Sim.buy(s, _shop("iron_sword")), "the iron sword needs Lv.5")
+	s.lv = 5
+	_expect(Sim.buy(s, _shop("iron_sword")) == "" and Sim.weapon_id(s) == "iron_sword" and s.meso == 3100 - Sim.SHOP[_shop("iron_sword")][2],
+		"shop sells and equips the iron sword")
+	s.meso = 0
+	_expect("不足" in Sim.buy(s, _shop("cloth_shirt")), "not enough meso for the cloth shirt")
+	s.meso = 250
+	_expect(Sim.buy(s, _shop("potion")) == "" and s.bag.potion == Sim.START_POTIONS + 10, "potions are on sale")
+	s.map = "town"
+	s.hp = 1.0
+	s.mp = 0.0
+	var r := Sim.settle(s, 3600.0, 3600.0)
+	_expect(r.kills == 0 and s.hp == Sim.max_hp(s) and s.mp == Sim.max_mp(s), "time in town earns nothing and refills HP/MP")
+	_expect(Sim.kill_rate(s, "town").rate == 0.0, "town has no monsters")
+	for id in Sim.MAPS:
+		for mob in Sim.MAPS[id].mobs:
+			_expect(Sim.MOBS.has(mob), "%s spawns a known monster %s" % [id, mob])
+
+
+func _test_settlement_basics() -> void:
+	var a := Sim.new_save(42, 5000.0)
+	var b := Sim.new_save(42, 5000.0)
+	var ra := Sim.settle(a, 7200.0, 12200.0)
+	var rb := Sim.settle(b, 7200.0, 12200.0)
+	_expect(ra == rb and a == b, "settlement is deterministic for the same save")
+	_expect(a.saved_at == 12200.0 and a.seed != 42, "settlement stamps the save and advances the seed")
+	_expect(Sim.settle(Sim.new_save(1, 0.0), 3 * 86400.0, 1.0).seconds == Sim.OFFLINE_CAP, "away time is capped at 24 h")
+	_expect(Sim.settle(Sim.new_save(1, 0.0), 0.0, 1.0).kills == 0, "no time, no kills")
+
+
+func _shop(key: String) -> int:
+	for i in Sim.SHOP.size():
+		if Sim.SHOP[i][0] == key:
+			return i
+	return -1
+
+
+func _test_bag_gear_and_scrolls() -> void:
+	var s := Sim.new_save(4, 0.0)
+	s.lv = 5
+	_expect(Sim.slots_used(s) == 1 and Sim.room_for(s, "potion") == 70 + 15 * Sim.STACK, "30 potions use one slot of 16")
+	var g := Sim.gain(s, {"xp": 0, "meso": 0, "items": {"red_shell": 15 * Sim.STACK + 30}})
+	_expect(s.bag.red_shell == 15 * Sim.STACK and g.lost.red_shell == 30 and Sim.room_for(s, "potion") == 70,
+		"a full bag drops what doesn't fit")
+	g = Sim.gain(s, {"xp": 0, "meso": 0, "items": {"cloth_cap": 1}})
+	_expect(s.equip.hat.id == "cloth_cap" and Sim.armor(s) == Sim.ITEMS.cloth_cap.def and g.lost.is_empty(), "better gear is worn even with a full bag")
+	_expect(Sim.sell_materials(s) == 15 * Sim.STACK * Sim.ITEMS.red_shell.sell and not s.bag.has("red_shell"), "materials sell to the shop")
+	s.meso = 0
+	_expect("不足" in Sim.expand_bag(s), "expanding the bag costs meso")
+	s.meso = Sim.BAG_PRICE * 4
+	_expect(Sim.expand_bag(s) == "" and s.bag_slots == Sim.BAG_START + Sim.BAG_STEP and Sim.bag_price(s) == Sim.BAG_PRICE * 3,
+		"each expansion adds slots and the next costs 3×")
+	s.bag_slots = Sim.BAG_MAX
+	_expect(Sim.bag_price(s) == 0 and Sim.expand_bag(s) != "", "the bag stops at its cap")
+
+	var hurt_bare := 0
+	var hurt_armored := 0
+	var rng := RandomNumberGenerator.new()
+	var bare := Sim.new_save(4, 0.0)
+	for i in 400:
+		hurt_bare += Sim.mob_damage(bare, "dark_boar", rng)
+		hurt_armored += Sim.mob_damage(s, "dark_boar", rng)
+	_expect(hurt_bare - hurt_armored > 400 * Sim.ARMOR_FACTOR * Sim.armor(s) * 0.6, "armor takes ARMOR_FACTOR per point off each hit (%d vs %d)" % [hurt_bare, hurt_armored])
+
+	rng.seed = 8
+	s.bag.wscroll_60 = 30
+	s.bag.ascroll_100 = 1
+	_expect(Sim.scroll(s, "weapon", "ascroll_100", rng) != "success" and s.bag.ascroll_100 == 1, "armor scrolls don't fit weapons")
+	_expect(Sim.scroll(s, "hat", "ascroll_100", rng) == "success" and Sim.armor(s) == Sim.ITEMS.cloth_cap.def + 1 and s.equip.hat.slots == 4, "a 100% scroll always lands")
+	var wins := 0
+	for i in 7:
+		wins += 1 if Sim.scroll(s, "weapon", "wscroll_60", rng) == "success" else 0
+	_expect(s.equip.weapon.slots == 0 and s.equip.weapon.plus == wins * 2 and s.bag.wscroll_60 == 23, "seven slots, +2 per success (%d)" % wins)
+	_expect(Sim.watk(s) == 17 + wins * 2, "scrolled attack counts in damage")
+	_expect(Sim.scroll(s, "weapon", "wscroll_60", rng) != "success" and s.bag.wscroll_60 == 23, "no slots left: the scroll is kept")
+
+
+## Builds checked against the live rules, including a skilled warrior and a fighter with buffs. Each holds the best
+## weapon its map drops: a lucky early drop (+40% damage) would swamp the comparison with noise.
+func _builds() -> Array:
+	var out := []
+	out.append(["trail", Sim.new_save(9, 0.0)])
+	var ridge := Sim.new_save(9, 0.0)
+	ridge.merge({"map": "ridge", "lv": 5, "str": 28, "dex": 9}, true)
+	_wear(ridge, ["iron_sword", "cloth_shirt"])
+	out.append(["ridge", ridge])
+	var warrior := Sim.new_save(9, 0.0)
+	warrior.merge({"map": "ruins", "lv": 16, "str": 66, "dex": 15, "job": "warrior", "main": "power_strike",
+		"skills": {"power_strike": 10, "iron_body": 5, "hp_boost": 5, "hp_recovery": 3}, "skill_auto": false}, true)
+	_wear(warrior, ["broad_sword", "leather_cap", "leather_armor"])
+	out.append(["ruins warrior", warrior])
+	var blue := warrior.duplicate(true)
+	blue.bag.blue_potion = 100000
+	out.append(["ruins warrior + blue", blue])
+	var fighter := Sim.new_save(9, 0.0)
+	fighter.merge({"map": "starfall", "lv": 30, "str": 136, "dex": 20, "job": "fighter", "main": "power_strike",
+		"skills": {"power_strike": 20, "iron_body": 10, "hp_boost": 10, "hp_recovery": 10, "rage": 10, "blade_mastery": 10, "final_attack": 10},
+		"skill_auto": false}, true)
+	_wear(fighter, ["star_sword", "iron_helm", "iron_mail", "iron_boots"])
+	out.append(["starfall fighter", fighter])
+	for b in out:
+		var s: Dictionary = b[1]
+		s.bag.potion = 100000
+		s.hp = float(Sim.max_hp(s))
+		s.mp = float(Sim.max_mp(s))
+	return out
+
+
+func _wear(s: Dictionary, keys: Array) -> void:
+	for key in keys:
+		s.equip[Sim.ITEMS[key].kind] = Sim.new_gear(key)
+
+
+## Closed form vs. a monster-by-monster simulation with the live rules (damage rolls, skills and MP, buffs,
+## monster hits, regen, auto potions): the server shortcut must not drift. Several seeds: potions are noisy.
+func _test_closed_form_matches_per_kill() -> void:
+	for build in _builds():
+		var label: String = build[0]
+		var base: Dictionary = build[1]
+		var closed := base.duplicate(true)
+		var k := Sim.kill_rate(closed, closed.map)
+		var rep := Sim.settle(closed, 3600.0, 3600.0)
+		var sum := {"kills": 0.0, "xp": 0.0, "potions": 0.0, "blues": 0.0, "lv": 0.0, "skill": 0.0}
+		var seeds := [3, 11, 29, 41, 53, 67]
+		var anyone_died := false
+		for seed in seeds:
+			var one := _per_kill_hour(base, seed)
+			anyone_died = anyone_died or one.dead
+			for key in sum:
+				sum[key] += one[key] / float(seeds.size())
+		var kill_gap: float = absf(rep.kills - sum.kills) / sum.kills
+		var xp_gap: float = absf(rep.xp - sum.xp) / sum.xp
+		print("%s 1h: closed %d kills / %d xp / %d potions / %d blue / skill %.0f%%, per-kill mean %.0f / %.0f / %.1f / %.1f / %.0f%% (gap %.1f%% / %.1f%%), lv %d vs %.1f" % [
+			label, rep.kills, rep.xp, rep.potions, rep.blues, k.skill_share * 100, sum.kills, sum.xp, sum.potions, sum.blues, sum.skill * 100,
+			kill_gap * 100, xp_gap * 100, closed.lv, sum.lv])
+		_expect(kill_gap < 0.06 and xp_gap < 0.06, "%s: closed-form 1 h within 6%% of kill-by-kill" % label)
+		_expect(absf(closed.lv - sum.lv) <= 1.0, "%s: same level after 1 h (±1)" % label)
+		_expect(not anyone_died and not rep.died, "%s: nobody dies with plenty of potions" % label)
+		# ponytail: when regen nearly cancels the damage (low levels) the reflected-walk model runs ~20% high; the
+		# absolute error stays under 8 potions an hour (spec §3).
+		_expect(absf(rep.potions - sum.potions) <= maxf(8.0, sum.potions * 0.15), "%s: potion use within 8 or 15%%" % label)
+		_expect(absf(k.skill_share - sum.skill) < 0.1, "%s: skill share matches (MP-limited)" % label)
+		_expect(absf(rep.blues - sum.blues) <= maxf(4.0, sum.blues * 0.15), "%s: blue potion use within 15%%" % label)
+
+
+func _test_death_and_potions() -> void:
+	# Running dry on a hard map kills the character partway; a dead character earns nothing until revived.
+	var dry := Sim.new_save(3, 0.0)
+	dry.merge({"map": "ridge", "lv": 5, "str": 28, "dex": 9}, true)
+	dry.hp = float(Sim.max_hp(dry))
+	dry.bag.potion = 2
+	var dry_rep := Sim.settle(dry, 3600.0, 3600.0)
+	print("dry ridge: died %s after %.0f s, %d kills" % [dry_rep.died, dry_rep.died_after, dry_rep.kills])
+	_expect(dry_rep.died and dry.dead and dry.hp == 0.0 and dry_rep.potions == 2, "out of potions on a hard map: drinks both, then dies offline")
+	_expect(dry_rep.died_after > 0.0 and dry_rep.died_after < 3600.0, "death time lands inside the away window")
+	_expect(Sim.settle(dry, 3600.0, 7200.0).kills == 0, "a dead character earns nothing offline")
+	Sim.revive(dry)
+	_expect(not dry.dead and dry.hp == Sim.max_hp(dry), "revive restores full HP")
+
+	# Blue potions run out partway: skills drop back to MP regen, the rest of the time still pays.
+	var thin: Dictionary = _builds()[3][1].duplicate(true)
+	thin.bag.blue_potion = 50
+	var thin_rep := Sim.settle(thin, 3600.0, 3600.0)
+	_expect(thin_rep.blues == 50 and thin.bag.blue_potion == 0 and thin_rep.kills > 0, "50 blue potions run out inside the hour (%d kills)" % thin_rep.kills)
+
+	var hurt := Sim.new_save(1, 0.0)
+	hurt.hp = 15.0
+	_expect(Sim.auto_potion(hurt) == 35 and hurt.bag.potion == Sim.START_POTIONS - 1, "auto potion below 40%% heals up to max")
+	_expect(Sim.auto_potion(hurt) == 0, "no potion above the threshold")
+	hurt.xp = 10
+	_expect(Sim.take_damage(hurt, 999) and hurt.dead and hurt.xp == 10 - roundi(Sim.xp_to_next(1) * Sim.DEATH_XP_LOSS), "death costs 10%% of the level's xp")
+	hurt.meso = 60
+	_expect(Sim.buy_potions(hurt, 2) and hurt.meso == 10 and not Sim.buy_potions(hurt, 1), "potions cost 25 meso")
+
+
+## One hour, monster by monster, with the live rules: walk (regen ticks), then attack every interval (skill when
+## MP allows, final attack, buffs recasting through tick()), monster hits at a random phase, auto potions.
+func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
+	var s := base.duplicate(true)
+	var map_id: String = s.map
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var t := 0.0
+	var kills := 0
+	var xp := 0
+	var potions := 0
+	var blues := 0
+	var swings := 0
+	var skilled := 0
+	var bag := []
+	var spawns: Dictionary = Sim.MAPS[map_id].mobs
+	for id in spawns:
+		for i in spawns[id]:
+			bag.append(id)
+	while true:
+		var id: String = bag[rng.randi() % bag.size()]
+		var ratio: float = Sim.ATTACK_INTERVAL / Sim.MOBS[id].atk
+		Sim.tick(s, Sim.MAPS[map_id].walk)
+		blues += 1 if Sim.auto_mana(s) > 0 else 0
+		t += Sim.MAPS[map_id].walk
+		var hp: int = Sim.MOBS[id].hp
+		var phase := rng.randf()
+		while hp > 0:
+			var a := Sim.attack(s, id, rng)
+			swings += 1
+			skilled += 1 if a.skill != "" else 0
+			for h in a.hits:
+				hp -= h.dmg
+			phase += ratio
+			while phase >= 1.0:
+				phase -= 1.0
+				Sim.take_damage(s, Sim.mob_damage(s, id, rng))
+				potions += 1 if Sim.auto_potion(s) > 0 else 0
+			Sim.tick(s, Sim.ATTACK_INTERVAL)
+			blues += 1 if Sim.auto_mana(s) > 0 else 0
+			t += Sim.ATTACK_INTERVAL
+		if t > 3600.0:
+			break
+		var r := Sim.kill_rewards(id, rng)
+		Sim.gain(s, r)
+		kills += 1
+		xp += r.xp
+	return {"kills": kills, "xp": xp, "potions": potions, "blues": blues, "lv": s.lv, "dead": s.dead, "skill": float(skilled) / swings}

@@ -13,6 +13,9 @@ const HULL_DIRECTIONS: Array[Vector3] = [
 	Vector3(1, -1, -1), Vector3(1, -1, 1), Vector3(1, 1, -1), Vector3(1, 1, 1),
 ]
 
+@export_range(0.0, 1.0) var ore_chance := 0.40
+@export_range(0.0, 1.0) var collapse_ore_chance := 0.25
+
 var rng := RandomNumberGenerator.new()
 var loose: Array[Debris] = []
 var falling: Array[Debris] = []
@@ -44,8 +47,12 @@ func spawn_ore(point: Vector3, normal: Vector3, amount: int, mineral := -1, crys
 			piece.collision_layer |= 2
 		if crystals:
 			var cluster := crystals.duplicate(0) as Node3D
-			cluster.position = Vector3(0.0, 0.0, -0.08)
-			piece.get_node("ShapeMesh").hide()
+			cluster.position = Vector3(0.0, 0.03, 0.02)
+			cluster.scale = Vector3.ONE * 0.88
+			var rock_shell := piece.get_node("ShapeMesh") as MeshInstance3D
+			rock_shell.show()
+			rock_shell.scale = Vector3.ONE * 1.18
+			rock_shell.material_overlay = preload("res://assets/mined_glint.tres")
 			piece.add_child(cluster)
 		elif piece.rare:
 			piece.get_node("ShapeMesh").material_overlay = preload("res://assets/mined_glint.tres")
@@ -113,8 +120,9 @@ func _crumble(point: Vector3, count: int, section: Debris) -> void:
 	falling.erase(section)
 	var dropped := 0
 	if clock >= collapse_ore_ready:
-		spawn_ore(point, Vector3.UP, count)
-		dropped = count
+		if rng.randf() < collapse_ore_chance:
+			spawn_ore(point, Vector3.UP, count)
+			dropped = count
 		collapse_ore_ready = clock + 0.25
 	ore_landed.emit(point, dropped)
 

@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/vfx_lab_demo.gd" id="1_xnixo"]
+[ext_resource type="PackedScene" path="res://addons/godot_vfx/layers/gem_aura_3d.tscn" id="2_qv11d"]
+[ext_resource type="PackedScene" path="res://addons/godot_vfx/layers/sky_beam_3d.tscn" id="3_evind"]
+[ext_resource type="PackedScene" path="res://addons/godot_vfx/layers/impact_burst_3d.tscn" id="4_iju52"]
+
+[sub_resource type="Environment" id="Environment_38gvn"]
+background_mode = 1
+background_color = Color(0.08, 0.09, 0.13, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.58, 0.68, 1)
+ambient_light_energy = 0.65
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7lhy1"]
+albedo_color = Color(0.14, 0.15, 0.19, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_kcsj4"]
+size = Vector2(14, 14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rhcpc"]
+albedo_color = Color(0.63529414, 0.38431373, 0.9607843, 1)
+metallic = 0.15
+roughness = 0.22
+
+[sub_resource type="PrismMesh" id="PrismMesh_ffdgq"]
+size = Vector3(0.75, 1.15, 0.75)
+
+[node name="VfxLabDemo" type="Node3D" unique_id=1413645270]
+script = ExtResource("1_xnixo")
+
+[node name="Environment" type="WorldEnvironment" parent="." unique_id=517039071]
+environment = SubResource("Environment_38gvn")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2012834302]
+transform = Transform3D(0.8480481, -0.3545852, 0.39380676, 0, 0.7431448, 0.6691306, -0.52991927, -0.56745493, 0.63022256, 0, 0, 0)
+light_energy = 1.1
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1769136188]
+transform = Transform3D(1, 0, 0, 0, 0.9612617, 0.27563736, 0, -0.27563736, 0.9612617, 0, 2.5, 5.2)
+current = true
+
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=391379154]
+material_override = SubResource("StandardMaterial3D_7lhy1")
+mesh = SubResource("PlaneMesh_kcsj4")
+
+[node name="DemoCrystal" type="MeshInstance3D" parent="." unique_id=1221847546]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+material_override = SubResource("StandardMaterial3D_rhcpc")
+mesh = SubResource("PrismMesh_ffdgq")
+
+[node name="GemAura3D" parent="." unique_id=1976104439 instance=ExtResource("2_qv11d")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+
+[node name="SkyBeam3D" parent="." unique_id=272944348 instance=ExtResource("3_evind")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+
+[node name="ImpactBurst3D" parent="." unique_id=506158134 instance=ExtResource("4_iju52")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1182764811]
+
+[node name="TopBar" type="VBoxContainer" parent="HUD" unique_id=1975235474]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+
+[node name="StatusLabel" type="Label" parent="HUD/TopBar" unique_id=717495773]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Godot VFX Lab · 四射雷射光束 ＋ 直衝天際粗光柱"
+
+[node name="Buttons" type="HBoxContainer" parent="HUD/TopBar" unique_id=2074603418]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Tier1Btn" type="Button" parent="HUD/TopBar/Buttons" unique_id=1619230127]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Tier 1 微光"
+
+[node name="Tier2Btn" type="Button" parent="HUD/TopBar/Buttons" unique_id=1707547049]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Tier 2 紫晶四射光束"
+
+[node name="Tier3Btn" type="Button" parent="HUD/TopBar/Buttons" unique_id=872585506]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Tier 3 星鑽強雷射"
+
+[node name="UniqueBtn" type="Button" parent="HUD/TopBar/Buttons" unique_id=99911854]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Tier 4 七彩雷射＋粗光柱"
+
+[node name="BeamBtn" type="Button" parent="HUD/TopBar/Buttons" unique_id=1891484538]
+unique_name_in_owner = true
+layout_mode = 2
+text = "發射直衝天際粗光束"
+
+[node name="BurstBtn" type="Button" parent="HUD/TopBar/Buttons" unique_id=379179989]
+unique_name_in_owner = true
+layout_mode = 2
+text = "觸發撞擊爆閃"
