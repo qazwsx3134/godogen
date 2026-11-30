@@ -159,4 +159,21 @@ func _show(tex: Texture2D, frames := 1) -> void:
 	var h := tex.get_height()
 	_art.offset = Vector2(0, -h / 2.0)
 	_hp_bar.position.y = -h - 7
-	_shadow.scale.x = clampf(tex.get_width() / float
+	_shadow.scale.x = clampf(tex.get_width() / float(frames) / 36.0, 0.6, 2.0)
+
+
+func _texture(file: String, required := true) -> Texture2D:
+	var path := ART_DIR + file
+	if ResourceLoader.exists(path):
+		return load(path)
+	if not required:
+		return null
+	# HAR placeholders are local only (gitignored). A clean checkout gets a plain blob.
+	var img := Image.create(28, 20, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.45, 0.75, 0.4))
+	return ImageTexture.create_from_image(img)
+
+
+func _kill_tween() -> void:
+	if _tween and _tween.is_valid():
+		_tween.kill()

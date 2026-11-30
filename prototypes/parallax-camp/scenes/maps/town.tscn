@@ -14,64 +14,64 @@ size = Vector2(20, 500)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cgcdf"]
 size = Vector2(20, 500)
 
-[node name="Map" type="Node2D" unique_id=442115634]
+[node name="Map" type="Node2D" unique_id=1404103755]
 metadata/width = 720.0
 
-[node name="Ground" type="StaticBody2D" parent="." unique_id=48317999]
+[node name="Ground" type="StaticBody2D" parent="." unique_id=974894665]
 position = Vector2(0, 214)
 
-[node name="Surface" type="Sprite2D" parent="Ground" unique_id=258016418]
+[node name="Surface" type="Sprite2D" parent="Ground" unique_id=1059921947]
 texture_repeat = 2
 texture = ExtResource("1_ojcgv")
 centered = false
 region_enabled = true
 region_rect = Rect2(0, 0, 720, 120)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=581377285]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=198661380]
 position = Vector2(360, 57.5)
 shape = SubResource("RectangleShape2D_6xgci")
 
-[node name="Platforms" type="Node2D" parent="." unique_id=265100236]
+[node name="Platforms" type="Node2D" parent="." unique_id=274491808]
 
-[node name="Walls" type="StaticBody2D" parent="." unique_id=778570951]
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1280970163]
 
-[node name="West" type="CollisionShape2D" parent="Walls" unique_id=598061033]
+[node name="West" type="CollisionShape2D" parent="Walls" unique_id=70483571]
 position = Vector2(-10, 0)
 shape = SubResource("RectangleShape2D_r73tn")
 
-[node name="East" type="CollisionShape2D" parent="Walls" unique_id=349292948]
+[node name="East" type="CollisionShape2D" parent="Walls" unique_id=333726022]
 position = Vector2(730, 0)
 shape = SubResource("RectangleShape2D_cgcdf")
 
-[node name="Start" type="Marker2D" parent="." unique_id=1530555049]
+[node name="Start" type="Marker2D" parent="." unique_id=1606994955]
 position = Vector2(110, 214)
 
-[node name="Spawns" type="Node2D" parent="." unique_id=703925455]
+[node name="Spawns" type="Node2D" parent="." unique_id=1645722517]
 
-[node name="Npcs" type="Node2D" parent="." unique_id=856595163]
+[node name="Npcs" type="Node2D" parent="." unique_id=1099735118]
 
-[node name="Shop" type="Node2D" parent="Npcs" unique_id=513993043]
+[node name="Shop" type="Node2D" parent="Npcs" unique_id=1415718478]
 position = Vector2(240, 214)
 metadata/tag = "道具商"
 
-[node name="Art" type="Sprite2D" parent="Npcs/Shop" unique_id=1649342346]
+[node name="Art" type="Sprite2D" parent="Npcs/Shop" unique_id=1242894349]
 position = Vector2(0, -53.6)
 scale = Vector2(0.9, 0.9)
 texture = ExtResource("2_qveo5")
 
-[node name="Instructor" type="Node2D" parent="Npcs" unique_id=546814922]
+[node name="Instructor" type="Node2D" parent="Npcs" unique_id=1909123040]
 position = Vector2(400, 214)
 metadata/tag = "轉職教官"
 
-[node name="Art" type="Sprite2D" parent="Npcs/Instructor" unique_id=1401800350]
+[node name="Art" type="Sprite2D" parent="Npcs/Instructor" unique_id=1385142165]
 position = Vector2(0, -60)
 texture = ExtResource("3_oxh25")
 
-[node name="Cook" type="Node2D" parent="Npcs" unique_id=1793597776]
+[node name="Cook" type="Node2D" parent="Npcs" unique_id=1969365954]
 position = Vector2(560, 214)
 metadata/tag = ""
 
-[node name="Art" type="Sprite2D" parent="Npcs/Cook" unique_id=573152940]
+[node name="Art" type="Sprite2D" parent="Npcs/Cook" unique_id=625581178]
 position = Vector2(0, -35.68)
 scale = Vector2(0.62, 0.62)
 texture = ExtResource("4_j5q7k")

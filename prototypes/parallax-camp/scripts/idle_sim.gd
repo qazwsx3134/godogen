@@ -616,7 +616,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 				dmg_sq += h[1] * x * x
 		dmg_mean /= d[1] - d[0] + 1
 		var dmg_var: float = dmg_sq / (d[1] - d[0] + 1) - dmg_mean * dmg_mean
-		var mob_attacks := hits * ratio + lead_time(id) / MOBS[id].atk
+		var mob_attacks: float = hits * ratio + lead_time(id) / MOBS[id].atk
 		var mob_attacks_var := hits_var * ratio * ratio + 1.0 / 6.0  # + the fractional attack at the end
 		var loss_var: float = mob_attacks * dmg_var + mob_attacks_var * dmg_mean * dmg_mean
 		var regen_var := pow(hp_regen * ATTACK_INTERVAL, 2.0) * hits_var

@@ -188,6 +188,51 @@ func _test_bag_gear_and_scrolls() -> void:
 	_expect(Sim.watk(s) == 17 + wins * 2, "scrolled attack counts in damage")
 	_expect(Sim.scroll(s, "weapon", "wscroll_60", rng) != "success" and s.bag.wscroll_60 == 23, "no slots left: the scroll is kept")
 
+	# Shop gear is fixed; dropped gear rolls within ±12% (triangular), the rules use the rolled value.
+	_expect(Sim.new_gear("broad_sword").stat == 42, "shop gear has the listed value")
+	var rolls := {}
+	for i in 2000:
+		var piece: Dictionary = Sim.new_gear("broad_sword", rng)
+		rolls[piece.stat] = rolls.get(piece.stat, 0) + 1
+	var spread := roundi(42 * Sim.DROP_SPREAD)
+	_expect(rolls.keys().min() == 42 - spread and rolls.keys().max() == 42 + spread, "drops roll 42 ± %d (%s)" % [spread, rolls])
+	_expect(rolls[42] > rolls[42 + spread] * 3, "middle rolls are common, perfect rolls rare")
+	var r := Sim.kill_rewards("dark_boar", rng)
+	while not r.items.has("broad_sword"):
+		r = Sim.kill_rewards("dark_boar", rng)
+	_expect(r.gear.size() == 1 and r.gear[0].id == "broad_sword", "a gear drop comes as a rolled piece")
+
+	# Equip from the bag (manual), restock in the shop.
+	var hand := Sim.new_save(4, 0.0)
+	hand.lv = 5
+	hand.gear.append(Sim.new_gear("iron_sword"))
+	_expect(Sim.equip_from_bag(hand, 0) == "" and Sim.weapon_id(hand) == "iron_sword" and hand.gear[0].id == "wood_sword",
+		"tapping a bag piece wears it, the old one goes to the bag")
+	hand.gear.append(Sim.new_gear("steel_blade"))
+	_expect("Lv.12" in Sim.equip_from_bag(hand, 1), "can't wear gear above the level")
+	hand.meso = 2000
+	hand.restock = {"potion": 100, "blue_potion": 50}
+	_expect(Sim.restock(hand, "potion") == 70 and hand.bag.potion == 100 and hand.meso == 2000 - 70 * Sim.POTION_PRICE, "restock fills red potions to the target")
+	hand.meso = 1500
+	_expect(Sim.restock(hand, "blue_potion") == 50 and hand.bag.blue_potion == 50 and hand.meso == 0, "and blue potions")
+	hand.meso = 60
+	hand.restock.potion = 200
+	_expect(Sim.restock(hand, "potion") == 2 and hand.meso == 10, "restock stops when meso runs out")
+
+	# Attack patterns.
+	var heavies := 0
+	for i in 2000:
+		heavies += 1 if Sim.roll_heavy("axe_stump", rng) else 0
+	_expect(absf(heavies / 2000.0 - Sim.HEAVY_CHANCE) < 0.04 and not Sim.roll_heavy("rot_shroom", rng), "heavy monsters wind up 30%% of attacks (%d)" % heavies)
+	var sick := Sim.new_save(4, 0.0)
+	sick.hp = 50.0
+	Sim.add_poison(sick, "rot_shroom", 20)
+	Sim.add_poison(sick, "dark_boar", 20)
+	_expect(sick.poison.size() == 1, "only poisonous monsters poison")
+	var lost := Sim.poison_tick(sick, 1.0) + Sim.poison_tick(sick, 5.0)
+	_expect(is_equal_approx(lost, 10.0) and sick.poison.is_empty() and is_equal_approx(sick.hp, 40.0), "poison deals half the hit over 3 s")
+	_expect(Sim.lead_time("water_spirit") > 0.3 and Sim.lead_time("spike_shroom") == 0.0, "ranged monsters shoot before the player arrives")
+
 
 ## Builds checked against the live rules, including a skilled warrior and a fighter with buffs. Each holds the best
 ## weapon its map drops: a lucky early drop (+40% damage) would swamp the comparison with noise.
@@ -203,6 +248,11 @@ func _builds() -> Array:
 		"skills": {"power_strike": 10, "iron_body": 5, "hp_boost": 5, "hp_recovery": 3}, "skill_auto": false}, true)
 	_wear(warrior, ["broad_sword", "leather_cap", "leather_armor"])
 	out.append(["ruins warrior", warrior])
+	var mush := Sim.new_save(9, 0.0)
+	mush.merge({"map": "mushwood", "lv": 12, "str": 45, "dex": 15, "job": "warrior", "main": "power_strike",
+		"skills": {"power_strike": 6}, "skill_auto": false}, true)
+	_wear(mush, ["steel_blade", "cloth_cap", "cloth_shirt"])
+	out.insert(2, ["mushwood warrior", mush])
 	var blue := warrior.duplicate(true)
 	blue.bag.blue_potion = 100000
 	out.append(["ruins warrior + blue", blue])
@@ -272,7 +322,7 @@ func _test_death_and_potions() -> void:
 	_expect(not dry.dead and dry.hp == Sim.max_hp(dry), "revive restores full HP")
 
 	# Blue potions run out partway: skills drop back to MP regen, the rest of the time still pays.
-	var thin: Dictionary = _builds()[3][1].duplicate(true)
+	var thin: Dictionary = _builds()[4][1].duplicate(true)
 	thin.bag.blue_potion = 50
 	var thin_rep := Sim.settle(thin, 3600.0, 3600.0)
 	_expect(thin_rep.blues == 50 and thin.bag.blue_potion == 0 and thin_rep.kills > 0, "50 blue potions run out inside the hour (%d kills)" % thin_rep.kills)
@@ -310,10 +360,15 @@ func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
 		var id: String = bag[rng.randi() % bag.size()]
 		var ratio: float = Sim.ATTACK_INTERVAL / Sim.MOBS[id].atk
 		Sim.tick(s, Sim.MAPS[map_id].walk)
+		potions += 1 if Sim.poison_tick(s, Sim.MAPS[map_id].walk) > 0.0 and Sim.auto_potion(s) > 0 else 0
 		blues += 1 if Sim.auto_mana(s) > 0 else 0
 		t += Sim.MAPS[map_id].walk
 		var hp: int = Sim.MOBS[id].hp
-		var phase := rng.randf()
+		# A ranged monster gets its lead time of shots in while the player walks the last stretch.
+		var phase: float = rng.randf() + Sim.lead_time(id) / Sim.MOBS[id].atk
+		while phase >= 1.0:
+			phase -= 1.0
+			potions += _mob_swing(s, id, rng)
 		while hp > 0:
 			var a := Sim.attack(s, id, rng)
 			swings += 1
@@ -323,9 +378,9 @@ func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
 			phase += ratio
 			while phase >= 1.0:
 				phase -= 1.0
-				Sim.take_damage(s, Sim.mob_damage(s, id, rng))
-				potions += 1 if Sim.auto_potion(s) > 0 else 0
+				potions += _mob_swing(s, id, rng)
 			Sim.tick(s, Sim.ATTACK_INTERVAL)
+			potions += 1 if Sim.poison_tick(s, Sim.ATTACK_INTERVAL) > 0.0 and Sim.auto_potion(s) > 0 else 0
 			blues += 1 if Sim.auto_mana(s) > 0 else 0
 			t += Sim.ATTACK_INTERVAL
 		if t > 3600.0:
@@ -335,3 +390,11 @@ func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
 		kills += 1
 		xp += r.xp
 	return {"kills": kills, "xp": xp, "potions": potions, "blues": blues, "lv": s.lv, "dead": s.dead, "skill": float(skilled) / swings}
+
+
+## One monster attack with its pattern (heavy roll, poison stack). Returns 1 when an auto potion was drunk.
+func _mob_swing(s: Dictionary, id: String, rng: RandomNumberGenerator) -> int:
+	var dmg := Sim.mob_damage(s, id, rng, Sim.roll_heavy(id, rng))
+	Sim.take_damage(s, dmg)
+	Sim.add_poison(s, id, dmg)
+	return 1 if Sim.auto_potion(s) > 0 else 0

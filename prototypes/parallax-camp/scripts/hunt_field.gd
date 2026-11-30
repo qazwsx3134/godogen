@@ -27,6 +27,11 @@ const STACK_SECONDS := 0.5
 const STACK_STEP := 14.0
 const LAYERS := ["Sky", "Far", "Mid", "Near", "Closest"]
 const REST_NAMES := {"str": "力量", "dex": "敏捷", "keep": "保留（手動分配）"}
+const WINDUP := 0.45  # seconds a heavy attack is telegraphed (spec §4.4)
+const SHOT_SECONDS := 0.18
+## Shop rows before the goods: one-tap prep, sell materials, red / blue restock, bag expansion.
+const SHOP_HEAD := 5
+const SLOT_NAMES := {"weapon": "武器", "hat": "帽子", "top": "衣服", "shoes": "鞋子"}
 
 # Attack frame data at 60 physics fps (spec §8.2). Startup: wind-up, weapon raised behind. Impact: damage,
 # numbers, sparks, flash, knockback, then a hitstop that freezes the attacker and the target (visual only, the
@@ -58,6 +63,7 @@ const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1,
 @onready var _slash: Polygon2D = %Slash
 @onready var _weapon: Sprite2D = %Weapon
 @onready var _spark: CPUParticles2D = %Spark
+@onready var _shot: Polygon2D = %Shot
 @onready var _level: Label = %Level
 @onready var _hp_bar: ProgressBar = %HpBar
 @onready var _hp_text: Label = %HpText
@@ -140,6 +146,11 @@ var _atk_frame := -1  # -1: not attacking; else frames since the swing started
 var _atk_target: Node2D
 var _atk_left := false
 var _hitstop := 0
+var _next_heavy := false
+var _winding := false
+var _poison_shown := 0.0
+var _poison_clock := 0.0
+var _bag_cells := []  # per bag grid cell: ["stack", key] or ["gear", index into save.gear]
 
 
 ## Nodes outside the fantasy theme (the kit OrientationGuard) would use Godot's default font, which has no CJK
@@ -185,6 +196,10 @@ func _ready() -> void:
 	_auto_blue.toggled.connect(_on_auto_blue)
 	_potion_slot.pressed.connect(_drink)
 	_blue_slot.pressed.connect(_drink_blue)
+	for i in _bag_grid.get_child_count():
+		_bag_grid.get_child(i).pressed.connect(_on_bag_cell.bind(i))
+	for slot in Sim.EQUIP_SLOTS:
+		_worn_slot(slot).pressed.connect(_on_worn.bind(slot))
 	_attack_button.button_down.connect(_manual_attack)
 	_jump_button.button_down.connect(_manual_jump)
 	_report_claim.pressed.connect(_claim_report)
@@ -330,6 +345,8 @@ func _physics_process(delta: float) -> void:
 		return
 	for id in Sim.tick(save, delta):
 		_on_buff_cast(id)
+	if _poison_ticks(delta):
+		return
 	var mana := Sim.auto_mana(save)
 	if mana > 0:
 		_after_mana(mana)
@@ -361,7 +378,10 @@ func _auto_hunt(delta: float) -> void:
 		if _cooldown <= 0.0:
 			_start_attack(_target)
 	else:
-		_engaged = null
+		if _in_reach(_target):
+			_engage(_target, delta)  # a ranged monster shoots while the player walks in
+		else:
+			_engaged = null
 		_steer(_target)
 
 
@@ -374,6 +394,11 @@ func _manual_play(delta: float) -> void:
 	if Input.is_action_just_pressed(&"drop"):
 		_player.drop_down()
 	var near := _nearest_in_range()
+	if near == null:
+		for mob in _mobs.get_children():
+			if _in_reach(mob):
+				near = mob
+				break
 	if near:
 		_engage(near, delta)
 	else:
@@ -401,16 +426,66 @@ func _manual_jump() -> void:
 		_player.request_jump()
 
 
-## Monster hits back while the player stands in its range (every MOBS[id].atk seconds, first hit half a beat in).
+## Monster hits back while the player stands in its reach (every MOBS[id].atk seconds, first hit half a beat
+## in). A heavy attack is decided one attack ahead so the monster can wind up WINDUP seconds before it lands.
 func _engage(mob: Node2D, delta: float) -> void:
 	var interval: float = Sim.MOBS[mob.mob_id].atk
 	if _engaged != mob:
 		_engaged = mob
 		_mob_cooldown = interval * 0.5
+		_next_heavy = Sim.roll_heavy(mob.mob_id, _rng)
+		_winding = false
 	_mob_cooldown -= delta
+	if _next_heavy and not _winding and _mob_cooldown <= WINDUP and mob.alive:
+		_winding = true
+		mob.windup(WINDUP)
 	if _mob_cooldown <= 0.0 and mob.alive:
 		_mob_cooldown += interval
-		_mob_hits_player(mob)
+		_mob_attack(mob, _next_heavy)
+		_next_heavy = Sim.roll_heavy(mob.mob_id, _rng)
+		_winding = false
+
+
+## Melee lunges; a ranged monster out of melee reach fires a shot and the hit lands when it arrives.
+func _mob_attack(mob: Node2D, heavy: bool) -> void:
+	var dx: float = absf(mob.position.x - _player.global_position.x)
+	if Sim.MOBS[mob.mob_id].pattern != "ranged" or dx <= ATTACK_RANGE + 6.0:
+		_mob_hits_player(mob, heavy)
+		return
+	_shot.global_position = mob.position + Vector2(0, -14)
+	_shot.visible = true
+	var t := create_tween()
+	t.tween_property(_shot, "global_position", _player.global_position + Vector2(0, -16), SHOT_SECONDS)
+	t.tween_callback(func():
+		_shot.visible = false
+		if is_instance_valid(mob) and not save.dead:
+			_mob_hits_player(mob, heavy, false))
+
+
+## A ranged monster in shooting reach on the player's level.
+func _in_reach(mob: Node2D) -> bool:
+	var p := _player.global_position
+	return mob.alive and Sim.MOBS[mob.mob_id].pattern == "ranged" and absf(mob.position.x - p.x) <= Sim.RANGED_REACH \
+		and absf(mob.position.y - p.y) < SAME_LEVEL
+
+
+## Poison damage over time; a number every second. Returns true when it killed the player.
+func _poison_ticks(delta: float) -> bool:
+	var lost := Sim.poison_tick(save, delta)
+	if save.dead:
+		_on_death()
+		return true
+	_poison_shown += lost
+	_poison_clock -= delta
+	if _poison_clock <= 0.0 and _poison_shown >= 1.0:
+		_pop("-%d" % floori(_poison_shown), _player.global_position + Vector2(8, -52), "poison")
+		_poison_shown -= floorf(_poison_shown)
+		_poison_clock = 1.0
+	if lost > 0.0:
+		var healed := Sim.auto_potion(save)
+		if healed > 0:
+			_after_drink(healed)
+	return false
 
 
 func _in_range(mob: Node2D) -> bool:
@@ -593,16 +668,25 @@ func _on_buff_cast(id: String) -> void:
 	_flash_player(Color(0.7, 0.9, 1.4))
 
 
-func _mob_hits_player(mob: Node2D) -> void:
-	var dmg := Sim.mob_damage(save, mob.mob_id, _rng)
-	mob.lunge(_player.global_position.x)
+func _mob_hits_player(mob: Node2D, heavy := false, lunge := true) -> void:
+	var dmg := Sim.mob_damage(save, mob.mob_id, _rng, heavy)
+	if lunge:
+		mob.lunge(_player.global_position.x)
 	_sfx.play(&"hurt")
-	_pop(str(dmg), _player.global_position + Vector2(-6, -60), "hurt")
+	_pop(str(dmg), _player.global_position + Vector2(-6, -60), "heavy" if heavy else "hurt")
 	_flash_player(Color(1.0, 0.45, 0.45))
-	_rig.shake(Vector2.RIGHT, 2.0, 0.12, 28.0)
+	if heavy:
+		_rig.shake(Vector2.RIGHT, 4.0, 0.2, 24.0)
+		_haptics.buzz(1)
+	else:
+		_rig.shake(Vector2.RIGHT, 2.0, 0.12, 28.0)
 	if Sim.take_damage(save, dmg):
 		_on_death()
 		return
+	var stacks: int = save.poison.size()
+	Sim.add_poison(save, mob.mob_id, dmg)
+	if save.poison.size() > stacks and stacks == 0:
+		_pop("中毒", _player.global_position + Vector2(14, -70), "poison", 0.1)
 	var healed := Sim.auto_potion(save)
 	if healed > 0:
 		_after_drink(healed)
@@ -619,8 +703,11 @@ func _on_kill(mob: Node2D) -> void:
 	for key in r.items:
 		if g.lost.has(key):
 			_show_toast("背包滿了：%s 沒撿到" % Sim.ITEMS[key].name)
-		elif Sim.ITEMS[key].kind != "etc":
+		elif not Sim.is_gear(key) and Sim.ITEMS[key].kind != "etc":
 			_show_toast("撿到 %s ×%d" % [Sim.ITEMS[key].name, r.items[key]])
+	for piece in r.gear:
+		if not g.lost.has(piece.id):
+			_show_toast("撿到 %s（%s）" % [Sim.ITEMS[piece.id].name, _roll_text(piece)])
 	if g.equipped:
 		_show_toast("裝備了 %s！" % Sim.ITEMS[g.equipped].name)
 		UiAnim.burst(_toast)
@@ -886,7 +973,18 @@ func _fill_shop() -> void:
 	for key in save.bag:
 		if Sim.ITEMS[key].kind == "etc":
 			materials += save.bag[key] * Sim.ITEMS[key].sell
+	# Rows before the goods (SHOP_HEAD): restocking and selling happen here only, never while hunting.
+	_row(_shop_list, "一鍵整備", "賣掉全部素材，再把紅水、藍水補到設定的數量", "整備", true, _prep)
 	_row(_shop_list, "賣出全部素材", "素材只能賣錢；背包滿了就撿不到東西", "+%d" % materials, materials > 0, _sell_materials)
+	for key in ["potion", "blue_potion"]:
+		var need: int = maxi(0, save.restock[key] - save.bag.get(key, 0))
+		var unit: float = float(Sim.SHOP[_shop_index(key)][2]) / Sim.SHOP[_shop_index(key)][1]
+		var row := _row(_shop_list, "%s補到 %d 瓶" % [Sim.ITEMS[key].name, save.restock[key]],
+			"現有 %d 瓶，差 %d 瓶（約 %d 楓幣）" % [save.bag.get(key, 0), need, ceili(need * unit)], "補貨", need > 0, _restock.bind(key))
+		var target: Button = row.get_node("%Action2")
+		target.visible = true
+		target.text = "改目標"
+		target.pressed.connect(_cycle_restock.bind(key))
 	var price := Sim.bag_price(save)
 	_row(_shop_list, "背包擴充 +%d 格" % Sim.BAG_STEP, "目前 %d 格，最多 %d 格；離線越久越需要空間放藥水和戰利品" % [save.bag_slots, Sim.BAG_MAX],
 		"%d 楓幣" % price if price > 0 else "已最大", price > 0 and save.meso >= price, _expand_bag)
@@ -895,11 +993,11 @@ func _fill_shop() -> void:
 		var item: Dictionary = Sim.ITEMS[key]
 		var title: String = item.name + (" ×%d" % Sim.SHOP[i][1] if Sim.SHOP[i][1] > 1 else "")
 		var locked: bool = item.get("req", 1) > save.lv
-		_row(_shop_list, title, ("需要 Lv.%d・" % item.req if locked else "") + _item_text(key), "%d 楓幣" % Sim.SHOP[i][2],
+		_row(_shop_list, title, ("需要 Lv.%d・" % item.req if locked else "") + _item_text(key) + ("・商店貨固定數值" if Sim.is_gear(key) else ""), "%d 楓幣" % Sim.SHOP[i][2],
 			not locked and save.meso >= Sim.SHOP[i][2], _buy.bind(i))
 	for i in save.gear.size():
 		var g: Dictionary = save.gear[i]
-		_row(_shop_list, "賣出 %s" % _gear_name(g), _item_text(g.id), "+%d" % Sim.ITEMS[g.id].sell, true, _sell_gear.bind(i))
+		_row(_shop_list, "賣出 %s" % _gear_name(g), _roll_text(g), "+%d" % Sim.ITEMS[g.id].sell, true, _sell_gear.bind(i))
 
 
 ## One line about an item: what it does, and what is worn in its slot for gear.
@@ -914,12 +1012,49 @@ func _item_text(key: String) -> String:
 			return "素材・賣 %d 楓幣" % item.sell
 	var stat := "攻擊" if item.kind == "weapon" else "防禦"
 	var worn: Dictionary = save.equip.get(item.kind, {})
-	var now := "（目前 %s %d）" % [_gear_name(worn), Sim.gear_power(worn)] if not worn.is_empty() else "（目前沒有）"
+	var now := "（身上 %s %d）" % [_gear_name(worn), Sim.gear_power(worn)] if not worn.is_empty() else "（身上沒有）"
 	return "%s %d・可強化 %d 次%s" % [stat, item.get("watk", item.get("def", 0)), item.slots, now]
 
 
 func _gear_name(g: Dictionary) -> String:
 	return Sim.ITEMS[g.id].name + (" +%d" % g.ups if g.ups > 0 else "")
+
+
+func _shop_index(key: String) -> int:
+	for i in Sim.SHOP.size():
+		if Sim.SHOP[i][0] == key:
+			return i
+	return -1
+
+
+## Sell every material, then restock both potions (spec §4.8).
+func _prep() -> void:
+	var earned := Sim.sell_materials(save)
+	var red := Sim.restock(save, "potion")
+	var blue := Sim.restock(save, "blue_potion")
+	_sfx.play(&"coin")
+	_show_toast("賣得 %d 楓幣，補了紅水 %d、藍水 %d 瓶" % [earned, red, blue])
+	UiAnim.burst(_shop_meso)
+	_fill_shop()
+	_refresh_hud()
+
+
+func _restock(key: String) -> void:
+	var n := Sim.restock(save, key)
+	if n <= 0:
+		_show_toast("楓幣不足或背包滿了")
+		return
+	_sfx.play(&"coin")
+	_show_toast("補了 %s %d 瓶" % [Sim.ITEMS[key].name, n])
+	UiAnim.burst(_shop_meso)
+	_fill_shop()
+	_refresh_hud()
+
+
+func _cycle_restock(key: String) -> void:
+	var steps := Sim.RESTOCK_STEPS
+	save.restock[key] = steps[(steps.find(save.restock[key]) + 1) % steps.size()]
+	_fill_shop()
 
 
 func _sell_materials() -> void:
@@ -1061,33 +1196,45 @@ func _open_bag() -> void:
 
 func _fill_bag() -> void:
 	var r := Sim.damage_range(save)
-	var worn := []
-	for slot in ["hat", "top", "shoes"]:
+	_bag_stats.text = "力量 %d　敏捷 %d　傷害 %d～%d　防禦 %d（每次受擊 -%.1f）　擊殺 %d" % [
+		save.str, save.dex, r.x, r.y, Sim.armor(save), Sim.ARMOR_FACTOR * Sim.armor(save), save.kills]
+	for slot in Sim.EQUIP_SLOTS:
+		var button := _worn_slot(slot)
+		var text: Label = get_node("%%Worn%sText" % slot.capitalize())
 		if save.equip.has(slot):
-			worn.append(_gear_name(save.equip[slot]))
-	_bag_stats.text = "武器：%s（攻擊 %d）　防具：%s（防禦 %d）\n力量 %d　敏捷 %d　傷害 %d～%d　擊殺 %d" % [
-		_gear_name(save.equip.weapon), Sim.gear_power(save.equip.weapon), "、".join(worn) if worn else "無", Sim.armor(save),
-		save.str, save.dex, r.x, r.y, save.kills]
-	_bag_cap.text = "背包 %d / %d 格（每格最多 %d 個）" % [Sim.slots_used(save), save.bag_slots, Sim.STACK]
+			var g: Dictionary = save.equip[slot]
+			button.icon = _icon(g.id)
+			button.modulate = Color(Sim.ITEMS[g.id].tint)
+			text.text = "%s\n%s" % [_gear_name(g), _roll_text(g)]
+		else:
+			button.icon = null
+			button.modulate = Color.WHITE
+			text.text = "%s：無" % SLOT_NAMES[slot]
+		button.get_node("%Count").hide()
+	_bag_cap.text = "背包 %d / %d 格（每格最多 %d 個；點裝備直接穿上）" % [Sim.slots_used(save), save.bag_slots, Sim.STACK]
 	# One cell per stack (STACK each), then one per gear piece; cells past the bag's size show locked.
-	var cells := []
+	_bag_cells.clear()
+	var counts := []
 	for key in save.bag:
 		var left: int = save.bag[key]
 		while left > 0:
-			cells.append([key, mini(left, Sim.STACK)])
+			_bag_cells.append(["stack", key])
+			counts.append(mini(left, Sim.STACK))
 			left -= Sim.STACK
-	for g in save.gear:
-		cells.append([g.id, 1])
+	for i in save.gear.size():
+		_bag_cells.append(["gear", i])
+		counts.append(1)
 	var slots := _bag_grid.get_children()
 	for i in slots.size():
 		var slot: Button = slots[i]
 		var count: Label = slot.get_node("%Count")
-		if i < cells.size():
-			slot.icon = _icon(cells[i][0])
-			slot.modulate = Color(Sim.ITEMS[cells[i][0]].tint)
-			slot.tooltip_text = Sim.ITEMS[cells[i][0]].name
-			count.text = str(cells[i][1])
-			count.visible = not Sim.is_gear(cells[i][0])
+		if i < _bag_cells.size():
+			var key := _cell_key(i)
+			slot.icon = _icon(key)
+			slot.modulate = Color(Sim.ITEMS[key].tint)
+			slot.tooltip_text = Sim.ITEMS[key].name
+			count.text = str(counts[i])
+			count.visible = not Sim.is_gear(key)
 		else:
 			slot.icon = null
 			slot.modulate = Color.WHITE if i < save.bag_slots else Color(0.35, 0.35, 0.4, 0.6)
@@ -1096,6 +1243,56 @@ func _fill_bag() -> void:
 	_buy_button.text = "買 10 瓶紅藥水（%d 楓幣）" % (10 * Sim.POTION_PRICE)
 	_auto_blue.set_pressed_no_signal(save.auto_blue)
 	_auto_blue.text = "自動藍水：%s" % ("開" if save.auto_blue else "關")
+
+
+func _worn_slot(slot: String) -> Button:
+	return get_node("%%Worn%s" % slot.capitalize())
+
+
+func _cell_key(i: int) -> String:
+	var cell: Array = _bag_cells[i]
+	return cell[1] if cell[0] == "stack" else save.gear[cell[1]].id
+
+
+## Tap a bag cell: gear is worn (the worn piece comes back to the bag); anything else shows what it is.
+func _on_bag_cell(i: int) -> void:
+	if i >= _bag_cells.size():
+		if i >= save.bag_slots:
+			_show_toast("未開放的格子：到營地道具商擴充背包")
+		return
+	var cell: Array = _bag_cells[i]
+	if cell[0] == "stack":
+		_show_toast("%s ×%d：%s" % [Sim.ITEMS[cell[1]].name, save.bag[cell[1]], _item_text(cell[1])])
+		return
+	var g: Dictionary = save.gear[cell[1]]
+	var why := Sim.equip_from_bag(save, cell[1])
+	if why != "":
+		_show_toast("%s：%s" % [_gear_name(g), why])
+		return
+	_sfx.play(&"buff")
+	_show_toast("穿上 %s（%s）" % [_gear_name(g), _roll_text(g)])
+	UiAnim.burst(_worn_slot(Sim.ITEMS[g.id].kind))
+	_fill_bag()
+	_refresh_hud()
+	write_save()
+
+
+func _on_worn(slot: String) -> void:
+	if not save.equip.has(slot):
+		_show_toast("%s：沒有裝備" % SLOT_NAMES[slot])
+		return
+	var g: Dictionary = save.equip[slot]
+	_show_toast("%s：%s・剩 %d 次強化" % [_gear_name(g), _roll_text(g), g.slots])
+
+
+## "攻擊 26（商店 24，+2）": the piece's value against the shop's; drops roll around it.
+func _roll_text(g: Dictionary) -> String:
+	var stat := "攻擊" if Sim.ITEMS[g.id].kind == "weapon" else "防禦"
+	var base := Sim.gear_base(g.id)
+	var diff: int = g.stat - base
+	var roll := "" if diff == 0 else "，%s%d" % ["+" if diff > 0 else "", diff]
+	var scrolled := "" if g.plus == 0 else "＋強化 %d" % g.plus
+	return "%s %d%s（商店 %d%s）" % [stat, Sim.gear_power(g), scrolled, base, roll]
 
 
 func _on_auto_blue(on: bool) -> void:
@@ -1271,7 +1468,7 @@ func _show_toast(text: String) -> void:
 ## timers stay floats. Gear lists hold dictionaries too.
 static func _ints(d: Dictionary) -> Dictionary:
 	for key in d:
-		if key in ["saved_at", "hp", "mp", "buffs"]:
+		if key in ["saved_at", "hp", "mp", "buffs", "poison"]:
 			continue
 		if d[key] is float:
 			d[key] = int(d[key])

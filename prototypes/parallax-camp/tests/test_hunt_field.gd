@@ -62,6 +62,7 @@ func _run() -> void:
 	await _test_maps(f)
 	await _test_town(f)
 	await _test_manual_and_frames(f)
+	await _test_attack_patterns(f)
 	await _test_bag_stats_death(f)
 	await _test_offline(f)
 	await _test_map_pace()
@@ -143,25 +144,36 @@ func _test_town(f: Node2D) -> void:
 	f.save.bag.red_shell = 120
 	await _press(f.get_node("%ShopButton"))
 	await _physics(0.3)
-	# Rows: sell materials, expand bag, then the goods.
-	_expect(f.get_node("%ShopOverlay").visible and f.get_node("%ShopList").get_child_count() == 2 + Sim.SHOP.size(), "shop lists its goods")
+	# Rows: one-tap prep, sell materials, red / blue restock, expand bag (SHOP_HEAD), then the goods.
+	var head: int = f.SHOP_HEAD
+	_expect(f.get_node("%ShopOverlay").visible and f.get_node("%ShopList").get_child_count() == head + Sim.SHOP.size(), "shop lists its goods")
 	var worth := 0
 	for key in f.save.bag:
 		if Sim.ITEMS[key].kind == "etc":
 			worth += f.save.bag[key] * Sim.ITEMS[key].sell
-	await _press(_row_action("ShopList", 0, f))
+	await _press(_row_action("ShopList", 1, f))
 	_expect(not f.save.bag.has("red_shell") and f.save.meso == 5000 + worth, "sell row sells every material (%d, %d)" % [f.save.meso, worth])
 	f.save.meso = 5000
 	f._fill_shop()
 	await _frames(3)  # lay the new rows out before scrolling to one
-	await _press(_row_action("ShopList", 2 + _shop("iron_sword"), f))
+	await _press(_row_action("ShopList", head + _shop("iron_sword"), f))
 	_expect(Sim.weapon_id(f.save) == "iron_sword" and f.save.meso == 5000 - Sim.SHOP[_shop("iron_sword")][2],
 		"buying the iron sword equips it (lv %d, meso %d, %s, row %s)" % [f.save.lv, f.save.meso, Sim.weapon_id(f.save),
-		f.get_node("%ShopList").get_child(2 + _shop("iron_sword")).get_node("%Title").text])
-	_expect(f.get_node("%ShopList").get_child(2 + Sim.SHOP.size()).get_node("%Title").text.begins_with("賣出 木劍"), "the old sword can be sold back")
-	_expect(_row_action("ShopList", 2 + _shop("steel_blade"), f).disabled, "the steel blade needs Lv.12")
-	await _press(_row_action("ShopList", 1, f))
+		f.get_node("%ShopList").get_child(head + _shop("iron_sword")).get_node("%Title").text])
+	_expect(f.get_node("%ShopList").get_child(head + Sim.SHOP.size()).get_node("%Title").text.begins_with("賣出 木劍"), "the old sword can be sold back")
+	_expect(_row_action("ShopList", head + _shop("steel_blade"), f).disabled, "the steel blade needs Lv.12")
+	await _press(_row_action("ShopList", 4, f))
 	_expect(f.save.bag_slots == Sim.BAG_START + Sim.BAG_STEP, "the bag row expands the bag")
+	# Restock: change the red target, then one-tap prep sells materials and fills both potions.
+	f.save.meso = 20000
+	f.save.bag.blue_shell = 50
+	f.save.restock = {"potion": 200, "blue_potion": 100}
+	f._fill_shop()
+	await _frames(3)
+	await _press(_row_action("ShopList", 2, f, true))
+	_expect(f.save.restock.potion == 300 and "300" in f.get_node("%ShopList").get_child(2).get_node("%Title").text, "the target button steps the red target")
+	await _press(_row_action("ShopList", 0, f))
+	_expect(f.save.bag.potion == 300 and f.save.bag.blue_potion == 100 and not f.save.bag.has("blue_shell"), "one-tap prep sells materials and restocks")
 	await _shot("hunt-shop.png")
 	await _press(f.get_node("%ShopClose"))
 	await _physics(0.3)
@@ -242,13 +254,76 @@ func _test_manual_and_frames(f: Node2D) -> void:
 	_expect(f.save.bag.blue_potion <= 3 and f.get_node("%BlueSlot").get_node("%Count").text == str(f.save.bag.blue_potion), "blue slot drinks one and shows the count")
 
 
+func _mob_with(f: Node2D, pattern: String) -> Node2D:
+	for m in f.get_node("%Mobs").get_children():
+		if m.alive and Sim.MOBS[m.mob_id].pattern == pattern:
+			return m
+	return null
+
+
+## Ranged shot, poison and the heavy wind-up in the live field (spec §4.4). Driven directly: waiting for the
+## auto hunt to line these up would be slow and random.
+func _test_attack_patterns(f: Node2D) -> void:
+	f._go("mushwood")
+	f.auto = false
+	await _physics(0.3)
+	var player: CharacterBody2D = f.get_node("%Player")
+	f.save.bag.potion = 0
+	f.save.hp = float(Sim.max_hp(f.save))
+	var spirit := _mob_with(f, "ranged")
+	player.respawn_at(Vector2(spirit.position.x - 70.0, spirit.position.y - 4.0))
+	await _physics(0.1)
+	_expect(f._in_reach(spirit) and not f._in_range(spirit), "a water spirit 70 px away is in shooting reach, not melee")
+	var hp: float = f.save.hp
+	f._mob_attack(spirit, false)
+	_expect(f.get_node("%Shot").visible and f.save.hp == hp, "a ranged attack fires a shot first")
+	await _physics(0.3)
+	_expect(not f.get_node("%Shot").visible and f.save.hp < hp, "the hit lands when the shot arrives")
+	await _shot("hunt-ranged.png")
+
+	var spike := _mob_with(f, "poison")
+	f.save.hp = float(Sim.max_hp(f.save))
+	f._mob_hits_player(spike)
+	_expect(f.save.poison.size() == 1, "a spike mushroom hit poisons")
+	hp = f.save.hp
+	await _physics(3.3)
+	_expect(f.save.poison.is_empty() and f.save.hp < hp - 1.0, "poison ticks for 3 s (%.1f → %.1f)" % [hp, f.save.hp])
+
+	f._go("ridge")
+	await _physics(0.3)
+	var piglet := _mob_with(f, "heavy")
+	f.save.hp = float(Sim.max_hp(f.save))
+	f.set_physics_process(false)  # the test drives the engagement; manual play would drop it every frame
+	f._engage(piglet, 0.0)
+	f._next_heavy = true
+	f._mob_cooldown = Sim.MOBS.piglet.atk  # a full beat before the heavy blow
+	var wound := false
+	var landed := false
+	hp = f.save.hp
+	for i in 150:
+		f._engage(piglet, 1.0 / 60.0)
+		await physics_frame
+		wound = wound or piglet.scale.x > 1.05
+		if f.save.hp < hp:
+			landed = true
+			break
+	f.set_physics_process(true)
+	_expect(wound and landed, "a heavy attack winds up (the piglet swells) before it lands")
+	f.save.hp = float(Sim.max_hp(f.save))
+	f.save.bag.potion = 50
+	f.auto = true
+	f._go("trail")
+	await _physics(0.3)
+
+
 func _test_bag_stats_death(f: Node2D) -> void:
 	f.auto = false
 	Sim.sell_materials(f.save)  # room for the potions whatever the hunt dropped
 	f.save.meso = 300
 	await _press(f.get_node("%BagButton"))
 	await _physics(0.3)
-	_expect(f.get_node("%BagOverlay").visible and "武器" in f.get_node("%BagStats").text, "bag shows the weapon")
+	_expect(f.get_node("%BagOverlay").visible and "鐵劍" in f.get_node("%WornWeaponText").text and "商店 24" in f.get_node("%WornWeaponText").text,
+		"the bag shows the worn weapon beside the bag")
 	var potions_before: int = f.save.bag.potion
 	await _press(f.get_node("%BuyButton"))
 	_expect(f.save.bag.potion == potions_before + 10 and f.save.meso == 50, "buys 10 potions for 250 meso (%d → %d, meso %d, %d / %d slots)" % [
@@ -271,6 +346,15 @@ func _test_bag_stats_death(f: Node2D) -> void:
 	_expect(Sim.watk(f.save) == watk + 1 and f.save.equip.weapon.slots == 6 and not f.save.bag.has("wscroll_100"), "the scroll adds +1 attack and uses a slot")
 	await _press(f.get_node("%EnhanceClose"))
 	await _physics(0.3)
+	# Tap gear in the bag to wear it: a dropped sword with a +2 roll.
+	var dropped: Dictionary = Sim.new_gear("iron_sword")
+	dropped.stat = 26
+	f.save.gear.append(dropped)
+	f._fill_bag()
+	await _frames(3)
+	var cell: int = f._bag_cells.find(["gear", f.save.gear.size() - 1])
+	await _press(f.get_node("%BagGrid").get_child(cell))
+	_expect(f.save.equip.weapon.stat == 26 and "+2" in f.get_node("%WornWeaponText").text, "tapping a dropped sword wears it and shows its roll")
 	await _shot("hunt-bag.png")
 	await _press(f.get_node("%BagClose"))
 	await _physics(0.3)

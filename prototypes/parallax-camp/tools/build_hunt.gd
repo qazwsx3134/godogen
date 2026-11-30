@@ -2,7 +2,7 @@ extends SceneTree
 ## Generator for the idle hunting scenes: map scenes (scenes/maps/), mob, damage number, list row, name tag,
 ## hunt field, and the theme font.
 ## godot --headless --path . --script res://tools/build_hunt.gd [-- --overwrite]
-## Applied 2026-12-01 (fourth pass: blue potion slot, bag capacity grid, gear enhance list). Existing files are
+## Applied 2026-12-01 (fifth pass: bag with the equipment column, ranged monster shot). Existing files are
 ## skipped; the scenes are the source now. Pass --overwrite only when nobody has edited them by hand.
 
 const SceneBuilder = preload("res://addons/proto_kit/scene_builder.gd")
@@ -267,6 +267,16 @@ func _field() -> bool:
 	spark.color = Color(1, 0.9, 0.6)
 	spark.z_index = 6
 	SceneBuilder.add(root, SceneBuilder.unique(spark), "Spark")
+	# A ranged monster's shot (spec §4.4): flies from the monster to the player, then the hit lands.
+	var shot := Polygon2D.new()
+	var shot_pts := PackedVector2Array()
+	for i in 8:
+		var a := TAU * i / 8.0
+		shot_pts.append(Vector2(cos(a), sin(a)) * 3.5)
+	shot.polygon = shot_pts
+	shot.color = Color(0.6, 0.85, 1.0)
+	shot.visible = false
+	SceneBuilder.add(root, SceneBuilder.unique(shot), "Shot")
 
 	var rig := SceneBuilder.instance("res://scenes/camera_rig.tscn")
 	rig.process_priority = 20
@@ -506,12 +516,33 @@ func _hud(ui: Control) -> void:
 	SceneBuilder.add(death, SceneBuilder.unique(_button("回營地復活")), "ReviveButton")
 
 	var bag := _overlay(ui, "BagOverlay", "背包")
-	SceneBuilder.add(bag, SceneBuilder.unique(_label("武器：木劍", "", 18)), "BagStats")
-	SceneBuilder.add(bag, SceneBuilder.unique(_label("背包 1 / 16 格", "PanelHeader", 20)), "BagCap")
+	SceneBuilder.add(bag, SceneBuilder.unique(_label("力量 12　敏捷 5", "", 18)), "BagStats")
+	# Worn gear on the left (tap: details), the bag on the right (tap gear: wear it).
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 22)
+	SceneBuilder.add(bag, body, "Body")
+	var worn := VBoxContainer.new()
+	worn.add_theme_constant_override("separation", 8)
+	SceneBuilder.add(body, SceneBuilder.unique(worn), "Worn")
+	SceneBuilder.add(worn, _label("裝備中", "PanelHeader", 20), "Caption")
+	for e in [["WornWeapon", "武器"], ["WornHat", "帽子"], ["WornTop", "衣服"], ["WornShoes", "鞋子"]]:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		SceneBuilder.add(worn, line, e[0] + "Line")
+		SceneBuilder.add(line, SceneBuilder.unique(_slot()), e[0])
+		var info := _label(e[1], "", 16)
+		info.custom_minimum_size = Vector2(150, 0)
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		SceneBuilder.add(line, SceneBuilder.unique(info), e[0] + "Text")
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 8)
+	SceneBuilder.add(body, side, "Side")
+	SceneBuilder.add(side, SceneBuilder.unique(_label("背包 1 / 16 格", "PanelHeader", 20)), "BagCap")
 	var bag_scroll := ScrollContainer.new()
-	bag_scroll.custom_minimum_size = Vector2(700, 270)
+	bag_scroll.custom_minimum_size = Vector2(700, 350)
 	bag_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	SceneBuilder.add(bag, bag_scroll, "Scroll")
+	SceneBuilder.add(side, bag_scroll, "Scroll")
 	var grid := GridContainer.new()
 	grid.columns = 8
 	grid.add_theme_constant_override("h_separation", 10)

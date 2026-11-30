@@ -14,6 +14,8 @@ const STYLES := {
 	"skill": {"color": Color(1.0, 0.6, 0.85), "outline": Color(0.3, 0.02, 0.18), "size": 1.2},
 	"skillname": {"color": Color(1.0, 0.95, 0.8), "outline": Color(0.3, 0.15, 0.05), "size": 0.6},
 	"buff": {"color": Color(0.6, 0.95, 1.0), "outline": Color(0.02, 0.15, 0.3), "size": 0.7},
+	"heavy": {"color": Color(1.0, 0.35, 0.35), "outline": Color(0.3, 0.0, 0.05), "size": 1.4},
+	"poison": {"color": Color(0.6, 0.95, 0.35), "outline": Color(0.08, 0.2, 0.02), "size": 0.85},
 	"mana": {"color": Color(0.5, 0.7, 1.0), "outline": Color(0.02, 0.06, 0.25), "size": 0.9},
 }
 

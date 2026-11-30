@@ -68,6 +68,7 @@
 - **test_kit 的 `_press()` 之後馬上檢查，按鈕效果都「沒發生」**（2026-11-30，parallax-camp）→ `_press` 會等好幾幀才送出點擊，是協程，呼叫要寫 `await _press(...)`。
 
 - **test_kit `_press` 點到清單裡別的列，或什麼都沒點到**（2026-12-01，parallax-camp）：程式剛重填 ScrollContainer 裡的列表，新列還沒排版就呼叫 `_press`，`ensure_control_visible` 用的是舊的尺寸，捲動位置錯 → 重填清單後先 `await _frames(3)` 再按；要按的列在第一頁以外時特別容易遇到。
+- **測試直接呼叫場景的方法推進狀態，結果每幀被重設**（2026-12-01，parallax-camp）：場景自己的 `_physics_process` 也在跑同一段邏輯（例如手動模式每幀把 `_engaged` 清空），兩邊互相覆蓋 → 由測試驅動的那幾幀先 `set_physics_process(false)`，測完再打開。
 
 ## Scene、UI 與 Godot API
 

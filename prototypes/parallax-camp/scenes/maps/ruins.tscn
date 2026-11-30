@@ -20,116 +20,116 @@ size = Vector2(20, 500)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_28x8u"]
 size = Vector2(20, 500)
 
-[node name="Map" type="Node2D" unique_id=650248171]
+[node name="Map" type="Node2D" unique_id=67684634]
 metadata/width = 1600.0
 
-[node name="Ground" type="StaticBody2D" parent="." unique_id=2005056775]
+[node name="Ground" type="StaticBody2D" parent="." unique_id=1255499634]
 position = Vector2(0, 214)
 
-[node name="Surface" type="Sprite2D" parent="Ground" unique_id=1591300828]
+[node name="Surface" type="Sprite2D" parent="Ground" unique_id=543644396]
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
 region_rect = Rect2(0, 0, 1600, 120)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=98473969]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=1328726052]
 position = Vector2(800, 57.5)
 shape = SubResource("RectangleShape2D_5qy28")
 
-[node name="Platforms" type="Node2D" parent="." unique_id=190149955]
+[node name="Platforms" type="Node2D" parent="." unique_id=1305149770]
 
-[node name="Platform1" type="StaticBody2D" parent="Platforms" unique_id=1255716945]
+[node name="Platform1" type="StaticBody2D" parent="Platforms" unique_id=830755186]
 position = Vector2(200, 152)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Surface" type="Sprite2D" parent="Platforms/Platform1" unique_id=1460899363]
+[node name="Surface" type="Sprite2D" parent="Platforms/Platform1" unique_id=1454256185]
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
 region_rect = Rect2(0, 0, 260, 26)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform1" unique_id=818251259]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform1" unique_id=2077652942]
 position = Vector2(130, 4)
 shape = SubResource("RectangleShape2D_bw05g")
 one_way_collision = true
 
-[node name="Platform2" type="StaticBody2D" parent="Platforms" unique_id=1220993412]
+[node name="Platform2" type="StaticBody2D" parent="Platforms" unique_id=653207329]
 position = Vector2(620, 152)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Surface" type="Sprite2D" parent="Platforms/Platform2" unique_id=1242683593]
+[node name="Surface" type="Sprite2D" parent="Platforms/Platform2" unique_id=947763797]
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
 region_rect = Rect2(0, 0, 360, 26)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform2" unique_id=2088434614]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform2" unique_id=358109855]
 position = Vector2(180, 4)
 shape = SubResource("RectangleShape2D_6pvmj")
 one_way_collision = true
 
-[node name="Platform3" type="StaticBody2D" parent="Platforms" unique_id=618166511]
+[node name="Platform3" type="StaticBody2D" parent="Platforms" unique_id=384063328]
 position = Vector2(1180, 152)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Surface" type="Sprite2D" parent="Platforms/Platform3" unique_id=2056940799]
+[node name="Surface" type="Sprite2D" parent="Platforms/Platform3" unique_id=301000691]
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
 region_rect = Rect2(0, 0, 260, 26)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform3" unique_id=1157043690]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform3" unique_id=1406480338]
 position = Vector2(130, 4)
 shape = SubResource("RectangleShape2D_0b02x")
 one_way_collision = true
 
-[node name="Walls" type="StaticBody2D" parent="." unique_id=201461073]
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1936128650]
 
-[node name="West" type="CollisionShape2D" parent="Walls" unique_id=1691538986]
+[node name="West" type="CollisionShape2D" parent="Walls" unique_id=1928979416]
 position = Vector2(-10, 0)
 shape = SubResource("RectangleShape2D_x0158")
 
-[node name="East" type="CollisionShape2D" parent="Walls" unique_id=278161496]
+[node name="East" type="CollisionShape2D" parent="Walls" unique_id=1762461570]
 position = Vector2(1610, 0)
 shape = SubResource("RectangleShape2D_28x8u")
 
-[node name="Start" type="Marker2D" parent="." unique_id=698408048]
+[node name="Start" type="Marker2D" parent="." unique_id=664711964]
 position = Vector2(120, 214)
 
-[node name="Spawns" type="Node2D" parent="." unique_id=1315288420]
+[node name="Spawns" type="Node2D" parent="." unique_id=512431696]
 
-[node name="Spawn1" type="Marker2D" parent="Spawns" unique_id=1203756329]
+[node name="Spawn1" type="Marker2D" parent="Spawns" unique_id=1533043698]
 position = Vector2(140, 214)
 
-[node name="Spawn2" type="Marker2D" parent="Spawns" unique_id=2118850561]
+[node name="Spawn2" type="Marker2D" parent="Spawns" unique_id=1674222840]
 position = Vector2(300, 152)
 
-[node name="Spawn3" type="Marker2D" parent="Spawns" unique_id=622785623]
+[node name="Spawn3" type="Marker2D" parent="Spawns" unique_id=759703712]
 position = Vector2(520, 214)
 
-[node name="Spawn4" type="Marker2D" parent="Spawns" unique_id=1467155618]
+[node name="Spawn4" type="Marker2D" parent="Spawns" unique_id=481412166]
 position = Vector2(700, 152)
 
-[node name="Spawn5" type="Marker2D" parent="Spawns" unique_id=1187930539]
+[node name="Spawn5" type="Marker2D" parent="Spawns" unique_id=2095137299]
 position = Vector2(1080, 214)
 
-[node name="Spawn6" type="Marker2D" parent="Spawns" unique_id=156657865]
+[node name="Spawn6" type="Marker2D" parent="Spawns" unique_id=2021433854]
 position = Vector2(1300, 152)
 
-[node name="Spawn7" type="Marker2D" parent="Spawns" unique_id=232040484]
+[node name="Spawn7" type="Marker2D" parent="Spawns" unique_id=299689054]
 position = Vector2(1520, 214)
 
-[node name="Spawn8" type="Marker2D" parent="Spawns" unique_id=92575158]
+[node name="Spawn8" type="Marker2D" parent="Spawns" unique_id=1164358491]
 position = Vector2(880, 152)
 
-[node name="Spawn9" type="Marker2D" parent="Spawns" unique_id=537838779]
+[node name="Spawn9" type="Marker2D" parent="Spawns" unique_id=234717908]
 position = Vector2(1000, 214)
 
-[node name="Npcs" type="Node2D" parent="." unique_id=1281838399]
+[node name="Npcs" type="Node2D" parent="." unique_id=402566738]

@@ -1,7 +1,7 @@
 extends SceneTree
 ## A typical player, played forward with the closed form. Hunts the best unlocked map (by xp/hour) and comes
 ## back to town every CHECK seconds: takes warrior at Lv.10 and fighter at Lv.30, sells materials and spare
-## gear, buys potions for the next stretch, upgrades gear, expands the bag when loot was lost, and spends what
+## gear, buys potions for the next stretch, upgrades gear, expands the bag when it costs under half its meso, and spends what
 ## is left on scrolls while saving for the next weapon. Pays for every potion (spec §4.9: meso stays tight).
 ## Used two ways:
 ##   godot --headless --path . --script res://tools/progression.gd      prints pace and the meso budget
@@ -86,11 +86,11 @@ static func visit(s: Dictionary, t: float, book: Dictionary) -> void:
 	for slot in Sim.EQUIP_SLOTS:
 		for i in range(Sim.SHOP.size() - 1, -1, -1):
 			var row: Array = Sim.SHOP[i]
-			if Sim.ITEMS[row[0]].kind == slot and Sim.gear_power(Sim.new_gear(row[0])) > Sim.gear_power(s.equip.get(slot, {"id": "wood_sword", "plus": -999})) \
+			if Sim.ITEMS[row[0]].kind == slot and Sim.gear_power(Sim.new_gear(row[0])) > Sim.gear_power(s.equip.get(slot, {"stat": 0, "plus": -999})) \
 					and Sim.buy(s, i) == "":
 				book.spent.gear += row[2]
 				break
-	if book.lost > 0 and Sim.bag_price(s) > 0 and Sim.bag_price(s) <= s.meso / 2 and Sim.expand_bag(s) == "":
+	if Sim.bag_price(s) > 0 and Sim.bag_price(s) <= s.meso / 2 and Sim.expand_bag(s) == "":
 		book.spent.bag += Sim.bag_price(s) / 3
 	book.lost = 0
 	# Scrolls with what is left after saving for the next weapon within reach (req ≤ lv + 3).

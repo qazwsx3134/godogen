@@ -2,7 +2,7 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansTC.otf" id="1_ovejf"]
 
-[node name="NameTag" type="Label" unique_id=1458614988]
+[node name="NameTag" type="Label" unique_id=1993217605]
 theme_override_colors/font_color = Color(1, 0.93, 0.7, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 7

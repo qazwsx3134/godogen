@@ -5,23 +5,23 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/unhover.ogg" id="3_86emb"]
 [ext_resource type="AudioStream" path="res://assets/sfx/press.ogg" id="4_r3cqq"]
 
-[node name="ListRow" type="HBoxContainer" unique_id=464533974]
+[node name="ListRow" type="HBoxContainer" unique_id=1950454145]
 custom_minimum_size = Vector2(780, 76)
 theme_override_constants/separation = 14
 
-[node name="Info" type="VBoxContainer" parent="." unique_id=1850144198]
+[node name="Info" type="VBoxContainer" parent="." unique_id=473769874]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="Title" type="Label" parent="Info" unique_id=50926591]
+[node name="Title" type="Label" parent="Info" unique_id=1840366173]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PanelHeader"
 theme_override_font_sizes/font_size = 22
 text = "標題"
 
-[node name="Detail" type="Label" parent="Info" unique_id=312268032]
+[node name="Detail" type="Label" parent="Info" unique_id=1942024568]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
@@ -40,7 +40,7 @@ hover_sound = ExtResource("2_hfxxt")
 unhover_sound = ExtResource("3_86emb")
 press_sound = ExtResource("4_r3cqq")
 
-[node name="Action" parent="." unique_id=124632567 instance=ExtResource("1_a7d3r")]
+[node name="Action" parent="." unique_id=1847029229 instance=ExtResource("1_a7d3r")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 60)
 layout_mode = 2
