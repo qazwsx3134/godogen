@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[node name="FieldGuide" type="Control" unique_id=1560088608]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="." unique_id=734032356]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.06, 0.07, 0.6)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=903731881]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1428370486]
+layout_mode = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel" unique_id=754638178]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/Panel/Rows" unique_id=869524353]
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+text = "狩獵手冊"
+
+[node name="Tabs" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1145680186]
+layout_mode = 2
+
+[node name="Boss" type="Button" parent="Center/Panel/Rows/Tabs" unique_id=1176567647]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 58)
+layout_mode = 2
+text = "區域首領"
+
+[node name="Book" type="Button" parent="Center/Panel/Rows/Tabs" unique_id=414059983]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 58)
+layout_mode = 2
+text = "怪物圖鑑"
+
+[node name="Quests" type="Button" parent="Center/Panel/Rows/Tabs" unique_id=1959869764]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 58)
+layout_mode = 2
+text = "營地委託"
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Rows" unique_id=1394634320]
+custom_minimum_size = Vector2(810, 350)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="GuideRows" type="VBoxContainer" parent="Center/Panel/Rows/Scroll" unique_id=506548046]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Close" type="Button" parent="Center/Panel/Rows" unique_id=1142963779]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "返回狩獵"

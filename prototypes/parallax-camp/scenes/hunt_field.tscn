@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/bag_supplies.tscn" id="bag_settings"]
 [ext_resource type="Script" path="res://scripts/hunt_field.gd" id="1_dw73k"]
 [ext_resource type="Texture2D" path="res://art/final/sky.png" id="2_lkyo7"]
 [ext_resource type="Texture2D" path="res://art/final/sky_night.png" id="3_jqmxx"]
@@ -25,6 +26,9 @@
 [ext_resource type="Script" path="res://addons/proto_kit/ui_anim/container_tween.gd" id="23_g6wmp"]
 [ext_resource type="AudioStream" path="res://assets/sfx/appear.ogg" id="24_naks3"]
 [ext_resource type="PackedScene" path="res://addons/proto_kit/orientation_guard.tscn" id="25_ndgme"]
+
+[ext_resource type="Texture2D" path="res://art/hd/traveler.png" id="hd_traveler"]
+[ext_resource type="Texture2D" path="res://art/hd/forest.png" id="hd_forest"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wr0v7"]
 bg_color = Color(0.08, 0.07, 0.1, 0.85)
@@ -126,6 +130,14 @@ centered = false
 [node name="NightSky" type="Sprite2D" parent="Screen/View/World/Sky" unique_id=1427471821]
 self_modulate = Color(1, 1, 1, 0)
 texture = ExtResource("3_jqmxx")
+centered = false
+
+[node name="ForestBackdrop" type="Sprite2D" parent="Screen/View/World/Sky"]
+visible = false
+position = Vector2(0, -120)
+scale = Vector2(0.61, 0.61)
+texture_filter = 2
+texture = ExtResource("hd_forest")
 centered = false
 
 [node name="Far" type="Parallax2D" parent="Screen/View/World" unique_id=1000730792]
@@ -281,105 +293,6 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Status" type="PanelContainer" parent="Hud/Ui/Safe/Column/Top" unique_id=1845447239]
-layout_mode = 2
-size_flags_vertical = 0
-mouse_filter = 2
-theme_type_variation = &"FantasyPanel"
-
-[node name="Rows" type="VBoxContainer" parent="Hud/Ui/Safe/Column/Top/Status" unique_id=164984824]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Level" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=1264918263]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PanelHeader"
-text = "Lv.1 旅人"
-script = ExtResource("13_a4v7f")
-
-[node name="HpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=612557062]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 26)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_wr0v7")
-theme_override_styles/fill = SubResource("StyleBoxFlat_gqjin")
-value = 60.0
-show_percentage = false
-
-[node name="HpText" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/HpBar" unique_id=1981900458]
-unique_name_in_owner = true
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
-text = "HP 50 / 50"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="MpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=1922577252]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 20)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_ynpn8")
-theme_override_styles/fill = SubResource("StyleBoxFlat_5jcsl")
-value = 60.0
-show_percentage = false
-
-[node name="MpText" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/MpBar" unique_id=835522248]
-unique_name_in_owner = true
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
-text = "MP 14 / 14"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="XpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=58148526]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 18)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_jntpl")
-theme_override_styles/fill = SubResource("StyleBoxFlat_gj0mj")
-value = 60.0
-show_percentage = false
-
-[node name="XpText" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/XpBar" unique_id=324448233]
-unique_name_in_owner = true
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
-text = "EXP 0%"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Money" type="HBoxContainer" parent="Hud/Ui/Safe/Column/Top/Status/Rows" unique_id=384101890]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Coin" type="TextureRect" parent="Hud/Ui/Safe/Column/Top/Status/Rows/Money" unique_id=1698446337]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-texture = ExtResource("14_qln20")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Meso" type="Label" parent="Hud/Ui/Safe/Column/Top/Status/Rows/Money" unique_id=569838893]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.4, 1)
-text = "楓幣 0"
-script = ExtResource("13_a4v7f")
-
 [node name="Gap" type="Control" parent="Hud/Ui/Safe/Column/Top" unique_id=978388719]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -524,6 +437,141 @@ hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
+[node name="Status" type="PanelContainer" parent="Hud/Ui/Safe/Column" unique_id=1845447239]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"FantasyPanel"
+
+[node name="Rows" type="HBoxContainer" parent="Hud/Ui/Safe/Column/Status" unique_id=164984824]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Portrait" type="TextureRect" parent="Hud/Ui/Safe/Column/Status/Rows"]
+custom_minimum_size = Vector2(52, 48)
+texture = ExtResource("hd_traveler")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Level" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=1264918263]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+text = "Lv.1 旅人"
+script = ExtResource("13_a4v7f")
+
+[node name="HpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=612557062]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 26)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_wr0v7")
+theme_override_styles/fill = SubResource("StyleBoxFlat_gqjin")
+value = 60.0
+show_percentage = false
+
+[node name="HpText" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows/HpBar" unique_id=1981900458]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "HP 50 / 50"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=1922577252]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 20)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_ynpn8")
+theme_override_styles/fill = SubResource("StyleBoxFlat_5jcsl")
+value = 60.0
+show_percentage = false
+
+[node name="MpText" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows/MpBar" unique_id=835522248]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "MP 14 / 14"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="XpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=58148526]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 18)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_jntpl")
+theme_override_styles/fill = SubResource("StyleBoxFlat_gj0mj")
+value = 60.0
+show_percentage = false
+
+[node name="XpText" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows/XpBar" unique_id=324448233]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "EXP 0%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="JobXpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 18)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_jntpl")
+theme_override_styles/fill = SubResource("StyleBoxFlat_gj0mj")
+value = 60.0
+show_percentage = false
+
+[node name="JobXpText" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows/JobXpBar"]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "JOB 0%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Money" type="HBoxContainer" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=384101890]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Coin" type="TextureRect" parent="Hud/Ui/Safe/Column/Status/Rows/Money" unique_id=1698446337]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("14_qln20")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Meso" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows/Money" unique_id=569838893]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.4, 1)
+text = "楓幣 0"
+script = ExtResource("13_a4v7f")
+
 [node name="ManualControls" type="Control" parent="Hud/Ui" unique_id=1732187285]
 unique_name_in_owner = true
 visible = false
@@ -537,7 +585,7 @@ unique_name_in_owner = true
 anchors_preset = 0
 anchor_top = 0.3
 anchor_right = 0.45
-anchor_bottom = 0.86
+anchor_bottom = 0.76
 script = ExtResource("22_l0t1f")
 
 [node name="Base" type="Panel" parent="Hud/Ui/ManualControls/Stick" unique_id=886395725]
@@ -565,7 +613,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_right = -60.0
-offset_bottom = -120.0
+offset_bottom = -168.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 22
@@ -1036,6 +1084,9 @@ toggle_mode = false
 layout_mode = 2
 focus_mode = 0
 toggle_mode = false
+
+[node name="BagSupplies" parent="Hud/Ui/BagOverlay/Panel/Rows" instance=ExtResource("bag_settings")]
+unique_name_in_owner = true
 
 [node name="Actions" type="HBoxContainer" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=1536052358]
 layout_mode = 2
@@ -1570,6 +1621,16 @@ unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
 [node name="JobB" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=1097095838 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 64)
+layout_mode = 2
+focus_mode = 0
+text = "轉職"
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="JobC" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2

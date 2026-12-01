@@ -124,6 +124,7 @@ func _test_maps(f: Node2D) -> void:
 	f.save.xp = 0
 	await _press(f.get_node("%MapButton"))
 	await _physics(0.3)
+	_expect(f.get_node("%MapOverlay/Panel").modulate.a > 0.95, "reopened map panel is opaque")
 	await _press(_row_action("MapList", ridge_index, f))
 	await _physics(0.4)
 	_expect(f.save.map == "ridge" and f.get_node("%Mobs").get_child_count() == 8 and not f.get_node("%MapOverlay").visible,

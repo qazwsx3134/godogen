@@ -103,6 +103,10 @@ const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1,
 @onready var _bag_cap: Label = %BagCap
 @onready var _buy_button: Button = %BuyButton
 @onready var _enhance_button: Button = %EnhanceButton
+@onready var _potion_threshold: Button = %BagSupplies.get_node("Threshold")
+@onready var _overflow: Button = %BagSupplies.get_node("Overflow")
+var _inspected_piece: Dictionary = {}
+
 @onready var _auto_blue: Button = %AutoBlue
 @onready var _enhance_overlay: Control = %EnhanceOverlay
 @onready var _enhance_list: VBoxContainer = %EnhanceList
@@ -138,6 +142,7 @@ var _engaged: Node2D
 var _cooldown := 0.0
 var _mob_cooldown := 0.0
 var _autosave := AUTOSAVE_SECONDS
+var _overlay_tweens := {}
 var _toast_tween: Tween
 var _stacks := {}  # mob -> [last pop time, layer]
 var _plat_rects: Array[Rect2] = []
@@ -191,9 +196,12 @@ func _ready() -> void:
 	_skill_auto.toggled.connect(_on_skill_auto)
 	_job_a.pressed.connect(_take_job.bind(0))
 	_job_b.pressed.connect(_take_job.bind(1))
+	%JobC.pressed.connect(_take_job.bind(2))
 	_buy_button.pressed.connect(_buy_potions)
 	_enhance_button.pressed.connect(_open_enhance)
 	_auto_blue.toggled.connect(_on_auto_blue)
+	_potion_threshold.pressed.connect(_cycle_potion_threshold)
+	_overflow.pressed.connect(_toggle_overflow)
 	_potion_slot.pressed.connect(_drink)
 	_blue_slot.pressed.connect(_drink_blue)
 	for i in _bag_grid.get_child_count():
@@ -260,6 +268,9 @@ func _load_map() -> void:
 	_map = load("res://scenes/maps/%s.tscn" % save.map).instantiate()
 	_map_slot.add_child(_map)
 	var data: Dictionary = Sim.MAPS[save.map]
+	_world.get_node("Sky/ForestBackdrop").visible = save.map == "trail"
+	for layer in ["Far", "Mid"]:
+		_world.get_node(layer).visible = save.map != "trail"
 	_plat_rects.clear()
 	for body in _map.get_node("Platforms").get_children():
 		var shape: RectangleShape2D = body.get_node("CollisionShape2D").shape
@@ -297,6 +308,7 @@ func _go(map_id: String) -> void:
 
 
 func _spawn_map() -> void:
+	_stacks.clear()
 	for mob in _mobs.get_children():
 		mob.free()
 	var ids := []
@@ -365,7 +377,7 @@ func _auto_hunt(delta: float) -> void:
 	if _atk_frame >= 0:
 		_player.drive = 0.0
 		return
-	if not is_instance_valid(_target) or not _target.alive:
+	if _player.is_on_floor() or not is_instance_valid(_target) or not _target.alive:
 		_target = _pick_target()
 	if _target == null:
 		_player.drive = 0.0
@@ -388,11 +400,14 @@ func _auto_hunt(delta: float) -> void:
 ## Manual: stick (or A/D) moves, jump and attack buttons (or Space / J), down + jump (or S) drops through.
 func _manual_play(delta: float) -> void:
 	var axis: float = _stick.vector.x if _stick.vector != Vector2.ZERO else Input.get_axis(&"walk_left", &"walk_right")
-	_player.drive = 0.0 if _atk_frame >= 0 else axis
+	_player.drive = axis
 	if Input.is_action_just_pressed(&"attack"):
 		_manual_attack()
 	if Input.is_action_just_pressed(&"drop"):
 		_player.drop_down()
+	if _winding and is_instance_valid(_engaged) and _engaged.alive:
+		_engage(_engaged, delta)
+		return
 	var near := _nearest_in_range()
 	if near == null:
 		for mob in _mobs.get_children():
@@ -412,7 +427,7 @@ func _manual_attack() -> void:
 	var best: Node2D
 	for mob in _mobs.get_children():
 		var dx: float = mob.position.x - _player.global_position.x
-		if mob.alive and absf(mob.position.y - _player.global_position.y) < SAME_LEVEL and absf(dx) <= ATTACK_RANGE + 6.0 \
+		if mob.alive and absf(mob.position.y - _player.global_position.y) < 28.0 and absf(dx) <= Sim.attack_reach(save) + 6.0 \
 				and (dx < 4.0 if left else dx > -4.0):
 			if best == null or absf(dx) < absf(best.position.x - _player.global_position.x):
 				best = mob
@@ -449,6 +464,9 @@ func _engage(mob: Node2D, delta: float) -> void:
 ## Melee lunges; a ranged monster out of melee reach fires a shot and the hit lands when it arrives.
 func _mob_attack(mob: Node2D, heavy: bool) -> void:
 	var dx: float = absf(mob.position.x - _player.global_position.x)
+	if heavy and not auto and (not _player.is_on_floor() or not _in_range(mob)):
+		_pop("MISS", _player.global_position + Vector2(0, -50), "skillname")
+		return
 	if Sim.MOBS[mob.mob_id].pattern != "ranged" or dx <= ATTACK_RANGE + 6.0:
 		_mob_hits_player(mob, heavy)
 		return
@@ -490,24 +508,28 @@ func _poison_ticks(delta: float) -> bool:
 
 func _in_range(mob: Node2D) -> bool:
 	var p := _player.global_position
-	return _player.is_on_floor() and absf(mob.position.x - p.x) <= ATTACK_RANGE and absf(mob.position.y - p.y) < SAME_LEVEL
+	return _player.is_on_floor() and absf(mob.position.x - p.x) <= Sim.attack_reach(save) and absf(mob.position.y - p.y) < SAME_LEVEL
 
 
 func _nearest_in_range() -> Node2D:
+	var best: Node2D
+	var nearest := INF
 	for mob in _mobs.get_children():
-		if mob.alive and _in_range(mob):
-			return mob
-	return null
+		var distance := _player.global_position.distance_squared_to(mob.global_position)
+		if mob.alive and _in_range(mob) and distance < nearest:
+			best = mob
+			nearest = distance
+	return best
 
 
-## Nearest monster by walking cost: height changes cost more than distance (jumps, drops).
+## Keep a jump committed until landing, then reacquire the closest living monster.
 func _pick_target() -> Node2D:
 	var best: Node2D
 	var best_cost := INF
 	var p := _player.global_position
 	for mob in _mobs.get_children():
 		if mob.alive:
-			var cost := absf(mob.position.x - p.x) + 3.0 * absf(mob.position.y - p.y)
+			var cost := p.distance_squared_to(mob.global_position)
 			if cost < best_cost:
 				best_cost = cost
 				best = mob
@@ -565,7 +587,8 @@ func _start_attack(mob: Node2D) -> void:
 	_atk_left = mob.position.x < _player.global_position.x if mob else _player_art.flip_h
 	_player.face(_atk_left)
 	var item: Dictionary = Sim.ITEMS[Sim.weapon_id(save)]
-	_weapon.texture = load("res://assets/items/%s.png" % item.icon)
+	_weapon.texture = _icon(Sim.weapon_id(save))
+	_weapon.offset = Vector2(0, -_weapon.texture.get_height() * 0.4) if Sim.weapon_id(save) == "wood_sword" else Vector2(14, -14)
 	_weapon.modulate = Color(item.tint)
 	_weapon.visible = true
 	_pose_weapon()
@@ -612,36 +635,36 @@ func _pose_weapon() -> void:
 			break
 	var dir := -1.0 if _atk_left else 1.0
 	_weapon.global_position = _player.global_position + Vector2(dir * 4.0, -18.0)
-	_weapon.scale = Vector2(dir * 0.36, 0.36)
+	var weapon_scale := 27.0 / _weapon.texture.get_height() if Sim.weapon_id(save) == "wood_sword" else 0.36
+	_weapon.scale = Vector2(dir * weapon_scale, weapon_scale)
 	_weapon.rotation = deg_to_rad(angle) * dir
 
 
 ## The impact frame: damage, numbers, sparks, knockback, slash, sound, shake, then hitstop.
 func _impact() -> void:
 	var mob := _atk_target
-	var reach := ATTACK_RANGE + 10.0
+	var reach := Sim.attack_reach(save) + 10.0
 	if mob == null or not mob.alive or absf(mob.position.x - _player.global_position.x) > reach \
-			or absf(mob.position.y - _player.global_position.y) >= SAME_LEVEL:
+			or absf(mob.position.y - _player.global_position.y) >= (SAME_LEVEL if auto else 28.0):
 		_swing(_atk_left, false)
 		return
 	var res := Sim.attack(save, mob.mob_id, _rng)
+	var targets := [mob]
+	for other in _mobs.get_children():
+		if targets.size() >= Sim.max_targets(res.skill):
+			break
+		var offset: Vector2 = other.global_position - _player.global_position
+		if other != mob and other.alive and absf(offset.y) < 28.0 and absf(offset.x) <= reach and (offset.x < 0) == _atk_left:
+			targets.append(other)
 	var crit := false
-	for i in res.hits.size():
-		var h: Dictionary = res.hits[i]
-		crit = crit or h.crit
-		var style := "crit" if h.crit else ("skill" if res.skill != "" and i == 0 else "dmg")
-		_pop_stacked(mob, str(h.dmg), style)
 	var killed := false
-	var total := 0
-	for h in res.hits:
-		total += h.dmg
 	var stop: int = HITSTOP.hit
-	if crit:
-		stop = HITSTOP.crit
-	if mob.hp - total <= 0:
-		stop = HITSTOP.kill
-		killed = true
-	mob.take_hit(total, _player.global_position.x, stop / 60.0, 5.0 if res.skill != "" else 3.0)
+	for target in targets:
+		var hits: Array = res.hits if target == mob else Sim.secondary_hits(save, target.mob_id, res.skill, _rng)
+		var result := _land_hits(target, hits, res.skill)
+		crit = crit or result.crit
+		killed = killed or result.killed
+		stop = maxi(stop, result.stop)
 	_spark.global_position = mob.position + Vector2((8.0 if _atk_left else -8.0), -12.0)
 	_spark.color = Color(1, 0.6, 0.35) if res.skill != "" or crit else Color(1, 0.92, 0.65)
 	_spark.amount = 18 if res.skill != "" or crit else 10
@@ -656,10 +679,33 @@ func _impact() -> void:
 	if killed:
 		_rig.shake(Vector2.RIGHT, 2.5, 0.16, 26.0)
 		_haptics.buzz(1)
-		_on_kill(mob)
 	elif crit:
 		_rig.shake(Vector2.RIGHT, 1.8, 0.1, 30.0)
 		_haptics.buzz(0)
+
+
+func _land_hits(mob: Node2D, hits: Array, skill: String) -> Dictionary:
+	var crit := false
+	for i in hits.size():
+		var h: Dictionary = hits[i]
+		crit = crit or h.crit
+		var style := "crit" if h.crit else ("skill" if skill != "" and i == 0 else "dmg")
+		_pop_stacked(mob, str(h.dmg) if h.dmg else "MISS", style)
+	var killed := false
+	var total := 0
+	for h in hits:
+		total += h.dmg
+	var stop: int = HITSTOP.hit
+	if crit:
+		stop = HITSTOP.crit
+	if mob.hp - total <= 0:
+		stop = HITSTOP.kill
+		killed = true
+	if total > 0:
+		mob.take_hit(total, _player.global_position.x, stop / 60.0, 5.0 if skill != "" else 3.0)
+	if killed:
+		_on_kill(mob)
+	return {"crit": crit, "killed": killed, "stop": stop}
 
 
 func _on_buff_cast(id: String) -> void:
@@ -670,6 +716,9 @@ func _on_buff_cast(id: String) -> void:
 
 func _mob_hits_player(mob: Node2D, heavy := false, lunge := true) -> void:
 	var dmg := Sim.mob_damage(save, mob.mob_id, _rng, heavy)
+	if dmg <= 0:
+		_pop("MISS", _player.global_position + Vector2(0, -52), "skillname")
+		return
 	if lunge:
 		mob.lunge(_player.global_position.x)
 	_sfx.play(&"hurt")
@@ -900,7 +949,7 @@ func _fill_skills() -> void:
 	_skill_auto.text = "自動學習：%s" % ("開" if save.skill_auto else "關")
 	var ids := Sim.job_skills(save)
 	if ids.is_empty():
-		_row(_skill_list, "還沒有技能", "Lv.10、力量 35 以上，到營地找轉職教官成為劍士。", "", false, func(): pass)
+		_row(_skill_list, "還沒有技能", "達到 Lv.10 後，到營地找教官選擇劍士、弓箭手或法師。", "", false, func(): pass)
 		return
 	for id in ids:
 		var sk: Dictionary = Sim.SKILLS[id]
@@ -997,7 +1046,9 @@ func _fill_shop() -> void:
 			not locked and save.meso >= Sim.SHOP[i][2], _buy.bind(i))
 	for i in save.gear.size():
 		var g: Dictionary = save.gear[i]
-		_row(_shop_list, "賣出 %s" % _gear_name(g), _roll_text(g), "+%d" % Sim.ITEMS[g.id].sell, true, _sell_gear.bind(i))
+		var locked: bool = g.get("locked", false)
+		_row(_shop_list, "賣出 %s" % _gear_name(g), "%s・剩 %d 次強化" % [_roll_text(g), g.slots],
+			"已鎖定" if locked else "+%d" % Sim.ITEMS[g.id].sell, not locked, _sell_gear.bind(g))
 
 
 ## One line about an item: what it does, and what is worn in its slot for gear.
@@ -1061,8 +1112,12 @@ func _sell_materials() -> void:
 	_after_sale(Sim.sell_materials(save))
 
 
-func _sell_gear(index: int) -> void:
-	_after_sale(Sim.sell_gear(save, index))
+func _sell_gear(piece: Dictionary) -> void:
+	var earned := Sim.sell_gear(save, _piece_index(piece))
+	if earned > 0:
+		_after_sale(earned)
+	else:
+		_fill_shop()
 
 
 func _after_sale(earned: int) -> void:
@@ -1099,7 +1154,8 @@ func _buy(index: int) -> void:
 
 # --- enhance (scrolls) -----------------------------------------------------------------------------------------
 
-func _open_enhance() -> void:
+func _open_enhance(piece: Dictionary = {}) -> void:
+	_inspected_piece = piece
 	_fill_enhance()
 	_open(_enhance_overlay, bag_dim)
 	_enhance_list.play()
@@ -1108,33 +1164,93 @@ func _open_enhance() -> void:
 ## One row per worn piece and scroll that fits it (spec §4.9).
 func _fill_enhance() -> void:
 	_clear(_enhance_list)
-	for slot in Sim.EQUIP_SLOTS:
-		if not save.equip.has(slot):
-			continue
-		var g: Dictionary = save.equip[slot]
-		var fits := "weapon" if slot == "weapon" else "armor"
-		var head := "%s　%s %d・剩 %d 次" % [_gear_name(g), "攻擊" if slot == "weapon" else "防禦", Sim.gear_power(g), g.slots]
-		var any := false
-		for key in save.bag:
-			var item: Dictionary = Sim.ITEMS[key]
-			if item.kind == "scroll" and item.fits == fits:
-				any = true
-				_row(_enhance_list, head, "%s ×%d：%s" % [item.name, save.bag[key], _item_text(key)], "使用",
-					g.slots > 0, _use_scroll.bind(slot, key))
-		if not any:
-			_row(_enhance_list, head, "沒有適用的卷軸（營地道具商有賣，怪物偶爾會掉）", "", false, func(): pass)
+	var heading: Label = _enhance_overlay.get_node("Panel/Rows/Title")
+	var info: Label = _enhance_overlay.get_node("Panel/Rows/EnhanceInfo")
+	if _inspected_piece.is_empty():
+		heading.text = "裝備強化"
+		info.text = "每張卷軸用掉一次強化次數"
+		for slot in Sim.EQUIP_SLOTS:
+			if save.equip.has(slot):
+				_scroll_rows(save.equip[slot], false)
+		return
+	heading.text = _gear_name(_inspected_piece)
+	if _piece_index(_inspected_piece) < 0:
+		info.text = "裝備位置已變動，請重新選擇。"
+		return
+	var slot: String = Sim.ITEMS[_inspected_piece.id].kind
+	var worn: Dictionary = save.equip.get(slot, {})
+	var compare := "目前未穿戴" if worn.is_empty() else "身上 %s・%s" % [_gear_name(worn), _roll_text(worn)]
+	info.text = "%s・剩 %d 次強化" % [_roll_text(_inspected_piece), _inspected_piece.slots]
+	var req: int = Sim.ITEMS[_inspected_piece.id].req
+	var row := _row(_enhance_list, "裝備比較", compare, "穿戴" if save.lv >= req else "需要 Lv.%d" % req,
+		save.lv >= req, _wear_inspected)
+	var lock_button: Button = row.get_node("%Action2")
+	lock_button.show()
+	lock_button.text = "解除鎖定" if _inspected_piece.get("locked", false) else "鎖定防賣"
+	lock_button.pressed.connect(_lock_inspected)
+	_scroll_rows(_inspected_piece, true)
 
 
-func _use_scroll(slot: String, key: String) -> void:
-	var result := Sim.scroll(save, slot, key, _rng)
+func _piece_index(piece: Dictionary) -> int:
+	for i in save.gear.size():
+		if is_same(save.gear[i], piece):
+			return i
+	return -1
+
+
+func _lock_inspected() -> void:
+	if _piece_index(_inspected_piece) >= 0:
+		_inspected_piece.locked = not _inspected_piece.get("locked", false)
+		write_save()
+	_fill_enhance()
+	_fill_bag()
+
+
+func _wear_inspected() -> void:
+	var why := Sim.equip_from_bag(save, _piece_index(_inspected_piece))
+	if why != "":
+		_show_toast(why)
+		_fill_enhance()
+		return
+	_sfx.play(&"buff")
+	_show_toast("穿上 %s（%s）" % [_gear_name(_inspected_piece), _roll_text(_inspected_piece)])
+	UiAnim.burst(_worn_slot(Sim.ITEMS[_inspected_piece.id].kind))
+	_close(_enhance_overlay)
+	_fill_bag()
+	_refresh_hud()
+	write_save()
+
+
+func _scroll_rows(g: Dictionary, spare: bool) -> void:
+	var slot: String = Sim.ITEMS[g.id].kind
+	var fits := "weapon" if slot == "weapon" else "armor"
+	var head := "%s　%s %d・剩 %d 次" % [_gear_name(g), "攻擊" if slot == "weapon" else "防禦", Sim.gear_power(g), g.slots]
+	var any := false
+	for key in save.bag:
+		var item: Dictionary = Sim.ITEMS[key]
+		if item.kind == "scroll" and item.fits == fits and save.bag[key] > 0:
+			any = true
+			_row(_enhance_list, head, "%s ×%d：%s" % [item.name, save.bag[key], _item_text(key)], "使用",
+				g.slots > 0, _use_scroll.bind(g, key, spare))
+	if not any:
+		_row(_enhance_list, head, "沒有適用的卷軸（營地道具商有賣，怪物偶爾會掉）", "", false, func(): pass)
+
+
+func _use_scroll(g: Dictionary, key: String, spare: bool) -> void:
+	var slot: String = Sim.ITEMS[g.id].kind
+	var index := _piece_index(g) if spare else -1
+	if (spare and index < 0) or (not spare and not is_same(g, save.equip.get(slot))):
+		_fill_enhance()
+		return
+	var result := Sim.scroll(save, slot, key, _rng, index)
 	if result == "success":
 		_sfx.play(&"levelup")
-		_show_toast("強化成功！%s" % _gear_name(save.equip[slot]))
+		_show_toast("強化成功！%s" % _gear_name(g))
 		UiAnim.burst(_toast)
 		_flash_player(Color(1.4, 1.3, 0.8))
 	elif result == "fail":
 		_sfx.play(&"hurt")
-		_show_toast("強化失敗（剩 %d 次）" % save.equip[slot].slots)
+		_show_toast("強化失敗（剩 %d 次）" % g.slots)
 	else:
 		_show_toast(result)
 		return
@@ -1158,8 +1274,8 @@ func _fill_job() -> void:
 	for o in opts:
 		lines.append("%s：%s" % [Sim.JOBS[o.job].name, "可以轉職" if o.ok else o.why])
 	_job_text.text = "\n".join(lines)
-	for i in 2:
-		var button: Button = [_job_a, _job_b][i]
+	for i in 3:
+		var button: Button = [_job_a, _job_b, %JobC][i]
 		button.visible = i < opts.size()
 		if i < opts.size():
 			button.text = "成為%s" % Sim.JOBS[opts[i].job].name
@@ -1171,7 +1287,7 @@ func _take_job(index: int) -> void:
 	if index >= opts.size() or not Sim.advance(save, opts[index].job):
 		return
 	_sfx.play(&"job")
-	UiAnim.burst([_job_a, _job_b][index])
+	UiAnim.burst([_job_a, _job_b, %JobC][index])
 	_show_toast("轉職成為%s！" % Sim.JOBS[save.job].name)
 	_flash_player(Color(1.4, 1.3, 0.8))
 	_fill_job()
@@ -1211,7 +1327,7 @@ func _fill_bag() -> void:
 			button.modulate = Color.WHITE
 			text.text = "%s：無" % SLOT_NAMES[slot]
 		button.get_node("%Count").hide()
-	_bag_cap.text = "背包 %d / %d 格（每格最多 %d 個；點裝備直接穿上）" % [Sim.slots_used(save), save.bag_slots, Sim.STACK]
+	_bag_cap.text = "背包 %d / %d 格（每格最多 %d 個；點裝備比較）" % [Sim.slots_used(save), save.bag_slots, Sim.STACK]
 	# One cell per stack (STACK each), then one per gear piece; cells past the bag's size show locked.
 	_bag_cells.clear()
 	var counts := []
@@ -1222,7 +1338,7 @@ func _fill_bag() -> void:
 			counts.append(mini(left, Sim.STACK))
 			left -= Sim.STACK
 	for i in save.gear.size():
-		_bag_cells.append(["gear", i])
+		_bag_cells.append(["gear", save.gear[i]])
 		counts.append(1)
 	var slots := _bag_grid.get_children()
 	for i in slots.size():
@@ -1235,12 +1351,17 @@ func _fill_bag() -> void:
 			slot.tooltip_text = Sim.ITEMS[key].name
 			count.text = str(counts[i])
 			count.visible = not Sim.is_gear(key)
+			if Sim.is_gear(key) and _bag_cells[i][1].get("locked", false):
+				count.text = "鎖"
+				count.show()
 		else:
 			slot.icon = null
 			slot.modulate = Color.WHITE if i < save.bag_slots else Color(0.35, 0.35, 0.4, 0.6)
 			slot.tooltip_text = "" if i < save.bag_slots else "未開放（營地道具商可擴充）"
 			count.hide()
 	_buy_button.text = "買 10 瓶紅藥水（%d 楓幣）" % (10 * Sim.POTION_PRICE)
+	_potion_threshold.text = "紅水門檻 %d%%" % save.potion_pct
+	_overflow.text = "滿格半價賣素材：%s" % ("開" if save.sell_overflow else "關")
 	_auto_blue.set_pressed_no_signal(save.auto_blue)
 	_auto_blue.text = "自動藍水：%s" % ("開" if save.auto_blue else "關")
 
@@ -1251,7 +1372,7 @@ func _worn_slot(slot: String) -> Button:
 
 func _cell_key(i: int) -> String:
 	var cell: Array = _bag_cells[i]
-	return cell[1] if cell[0] == "stack" else save.gear[cell[1]].id
+	return cell[1] if cell[0] == "stack" else cell[1].id
 
 
 ## Tap a bag cell: gear is worn (the worn piece comes back to the bag); anything else shows what it is.
@@ -1264,17 +1385,7 @@ func _on_bag_cell(i: int) -> void:
 	if cell[0] == "stack":
 		_show_toast("%s ×%d：%s" % [Sim.ITEMS[cell[1]].name, save.bag[cell[1]], _item_text(cell[1])])
 		return
-	var g: Dictionary = save.gear[cell[1]]
-	var why := Sim.equip_from_bag(save, cell[1])
-	if why != "":
-		_show_toast("%s：%s" % [_gear_name(g), why])
-		return
-	_sfx.play(&"buff")
-	_show_toast("穿上 %s（%s）" % [_gear_name(g), _roll_text(g)])
-	UiAnim.burst(_worn_slot(Sim.ITEMS[g.id].kind))
-	_fill_bag()
-	_refresh_hud()
-	write_save()
+	_open_enhance(cell[1])
 
 
 func _on_worn(slot: String) -> void:
@@ -1291,8 +1402,27 @@ func _roll_text(g: Dictionary) -> String:
 	var base := Sim.gear_base(g.id)
 	var diff: int = g.stat - base
 	var roll := "" if diff == 0 else "，%s%d" % ["+" if diff > 0 else "", diff]
+	var spread := maxi(1, roundi(base * Sim.DROP_SPREAD))
+	if diff == spread:
+		roll += " 頂標"
+	elif g.stat == maxi(1, base - spread):
+		roll += " 底標"
 	var scrolled := "" if g.plus == 0 else "＋強化 %d" % g.plus
 	return "%s %d%s（商店 %d%s）" % [stat, Sim.gear_power(g), scrolled, base, roll]
+
+
+func _cycle_potion_threshold() -> void:
+	var i := Sim.POTION_STEPS.find(save.potion_pct)
+	save.potion_pct = Sim.POTION_STEPS[(i + 1) % Sim.POTION_STEPS.size()]
+	_fill_bag()
+	_refresh_hud()
+	write_save()
+
+
+func _toggle_overflow() -> void:
+	save.sell_overflow = not save.sell_overflow
+	_fill_bag()
+	write_save()
 
 
 func _on_auto_blue(on: bool) -> void:
@@ -1314,6 +1444,8 @@ func _show_report(r: Dictionary) -> void:
 			lines.append("有 %d 點 AP 待分配（能力）" % save.ap)
 	if r.potions > 0 or r.get("blues", 0) > 0:
 		lines.append("喝了 %d 瓶紅藥水、%d 瓶藍藥水" % [r.potions, r.get("blues", 0)])
+	if r.get("sale_meso", 0) > 0:
+		lines.append("其中 %d 楓幣來自滿格素材折售" % r.sale_meso)
 	var loot := []
 	for key in r.items:
 		if key not in ["potion", "blue_potion"] and r.items[key] > 0:
@@ -1348,7 +1480,8 @@ func _open(overlay: Control, dim_alpha: float) -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.show()
 	UiAnim.enable(panel)
-	var t := create_tween().set_parallel()
+	panel.modulate.a = 1.0
+	var t := _overlay_transition(overlay)
 	t.tween_property(dim, "color:a", dim_alpha, open_time).from(0.0)
 	t.tween_property(panel, "offset_transform_scale", Vector2.ONE, open_time).from(Vector2.ZERO) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1361,16 +1494,28 @@ func _close(overlay: Control) -> void:
 	var panel: Control = overlay.get_node("Panel")
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var t := create_tween().set_parallel()
+	var t := _overlay_transition(overlay)
 	UiAnim.disappear(t, panel, close_time)
 	t.tween_property(dim, "color:a", 0.0, close_time)
 	t.chain().tween_callback(overlay.hide)
 	UiAnim.play_sfx(self, CLOSE_SFX, 1.15)
 
 
+func _overlay_transition(overlay: Control) -> Tween:
+	var previous: Tween = _overlay_tweens.get(overlay)
+	if previous:
+		previous.kill()
+	var tween := create_tween().set_parallel()
+	_overlay_tweens[overlay] = tween
+	return tween
+
+
 func _refresh_hud(snap := false) -> void:
 	var need := Sim.xp_to_next(save.lv)
 	var top := Sim.max_hp(save)
+	%JobXpBar.max_value = Sim.job_xp_to_next(save.job_lv)
+	%JobXpBar.value = save.job_xp
+	%JobXpText.text = "Job %d · %d%%" % [save.job_lv, floori(%JobXpBar.ratio * 100)]
 	_level.text = "Lv.%d %s" % [save.lv, Sim.JOBS[save.job].name]
 	_hp_bar.max_value = top
 	_hp_text.text = "HP %d / %d" % [floori(save.hp), top]
@@ -1405,6 +1550,8 @@ func _potion_rate(k: Dictionary) -> String:
 
 
 func _icon(key: String) -> Texture2D:
+	if key == "wood_sword":
+		return preload("res://art/hd/wood_sword.png")
 	return load("res://assets/items/%s.png" % Sim.ITEMS[key].icon)
 
 

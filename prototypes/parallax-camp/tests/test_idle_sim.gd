@@ -12,6 +12,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_formulas_and_growth()
 	_test_jobs_and_skills()
+	_test_ranged_and_cleave()
 	_test_shop_and_town()
 	_test_bag_gear_and_scrolls()
 	_test_settlement_basics()
@@ -69,13 +70,15 @@ func _test_jobs_and_skills() -> void:
 	s.lv = 10
 	s.str = 30
 	var opts := Sim.job_options(s)
-	_expect(opts.size() == 1 and opts[0].job == "warrior" and not opts[0].ok and "力量 35" in opts[0].why, "warrior needs STR 35")
+	_expect(opts.size() == 3 and opts[0].job == "warrior" and not opts[0].ok and "力量 35" in opts[0].why, "warrior needs STR 35")
 	_expect(not Sim.advance(s, "warrior") and s.job == "beginner", "cannot advance without the requirement")
 	s.str = 35
 	_expect(Sim.advance(s, "warrior") and s.job == "warrior", "Lv.10 STR 35 becomes a warrior")
 	_expect(s.skills.get("power_strike") == 3 and s.main == "power_strike" and s.sp == 0, "advancing grants 3 SP, auto-learned into the first attack skill")
 	Sim.gain(s, {"xp": Sim.xp_to_next(10), "meso": 0, "items": {}})
-	_expect(s.lv == 11 and s.skills.power_strike == 6, "each level adds 3 SP")
+	_expect(s.lv == 11 and s.skills.power_strike == 3 and s.job_lv == 1, "base XP grants AP independently")
+	Sim.gain(s, {"xp": 0, "job_xp": Sim.job_xp_to_next(1), "meso": 0, "items": {}})
+	_expect(s.job_lv == 2 and s.skills.power_strike == 6, "job XP grants 3 SP independently")
 	s.skill_auto = false
 	s.sp = 1
 	_expect(Sim.learn(s, "hp_boost") and Sim.max_hp(s) == roundi(Sim.base_hp(11) * 1.03), "hp boost raises max HP 3% per level")
@@ -107,6 +110,46 @@ func _test_jobs_and_skills() -> void:
 	var two := Sim.job_options(s)
 	_expect(two.size() == 2 and two.all(func(o): return o.ok), "Lv.30 warrior chooses fighter or page")
 	_expect(Sim.advance(s, "fighter") and "rage" in Sim.job_skills(s) and "power_guard" not in Sim.job_skills(s), "fighter line opens fighter skills only")
+
+
+func _test_ranged_and_cleave() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19
+	for job in ["mage", "archer", "warrior"]:
+		var s := Sim.new_save(19, 0)
+		s.lv = 10
+		s.str = 35
+		s.dex = 18
+		_expect(Sim.advance(s, job), "advance to %s" % job)
+		if job == "warrior":
+			s.sp = 1
+			_expect(Sim.learn(s, "cleave"), "learn three-target slash")
+			s.main = "cleave"
+		else:
+			_expect(Sim.attack_reach(s) > 30, "ranged attack reach")
+		s.mp = 100.0
+		var result := Sim.attack(s, "green_snail", rng)
+		var mp: float = s.mp
+		Sim.secondary_hits(s, "blue_snail", result.skill, rng)
+		_expect(result.skill == s.main and s.mp == mp, "secondary target shares the cast MP cost")
+		if job == "warrior":
+			_expect(Sim.max_targets(result.skill) == 3, "cleave caps targets at three")
+			s.lv = 30
+			Sim.advance(s, "fighter")
+			s.main = "twin_slash"
+			_expect(Sim.attack(s, "green_snail", rng).hits.size() == 2, "fighter active strikes twice")
+	var old := Sim.new_save(5, 0)
+	old.v = 6
+	old.erase("job_lv")
+	old.erase("job_xp")
+	old.skills = {"power_strike": 9}
+	old.job = "warrior"
+	old.sp = 3
+	_expect(Sim.migrate(old) and old.job_lv == 4 and old.job_xp == 0 and old.sp == 3, "v6 preserves earned skill points")
+	var low_dex := Sim.new_save(5, 0)
+	var high_dex := low_dex.duplicate(true)
+	high_dex.dex = 80
+	_expect(Sim.hit_chance(low_dex, "imp") < Sim.hit_chance(high_dex, "imp") and Sim.crit_chance(low_dex) < Sim.crit_chance(high_dex), "DEX improves accuracy and critical chance")
 
 
 func _test_shop_and_town() -> void:

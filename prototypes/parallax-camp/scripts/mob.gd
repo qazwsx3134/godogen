@@ -121,7 +121,10 @@ func _die_now(hitstop := 0.0) -> void:
 			_tween.tween_callback(_art.set.bind("frame", f))
 			_tween.tween_interval(_die_strip[1])
 	else:
-		_tween.tween_property(_art, "scale", Vector2(1.25, 0.35), 0.25)
+		var side := -1.0 if _art.flip_h else 1.0
+		_tween.tween_property(_art, "position", Vector2(side * 8, -12), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_tween.parallel().tween_property(_art, "rotation", side * 0.42, 0.16)
+		_tween.tween_property(_art, "position", Vector2(side * 14, -3), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tween.tween_property(self, "modulate:a", 0.0, 0.2)
 	_tween.tween_callback(_on_faded)
 
@@ -129,7 +132,8 @@ func _die_now(hitstop := 0.0) -> void:
 func _on_faded() -> void:
 	visible = false
 	_art.scale = Vector2.ONE
-	_art.position.x = 0.0
+	_art.position = Vector2.ZERO
+	_art.rotation = 0.0
 	died.emit(self)
 
 

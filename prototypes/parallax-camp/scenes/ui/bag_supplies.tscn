@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fantasy_button.tscn" id="1"]
+
+[node name="BagSupplies" type="HBoxContainer"]
+theme_override_constants/separation = 12
+
+[node name="Threshold" parent="." instance=ExtResource("1")]
+custom_minimum_size = Vector2(230, 48)
+text = "紅水門檻 35%"
+
+[node name="Overflow" parent="." instance=ExtResource("1")]
+custom_minimum_size = Vector2(360, 48)
+text = "滿格半價賣素材：關"
+tooltip_text = "滿格時將溢出的素材以半價賣出。掉落裝備需要空位時，先賣出最便宜的一格素材。"

@@ -5,6 +5,7 @@ extends RefCounted
 ## run it on demand instead of ticking every player.
 
 const ATTACK_INTERVAL := 0.72
+const Journal = preload("res://scripts/sim/field_journal.gd")
 const BASE_MASTERY := 0.1
 const CRIT_CHANCE := 0.05
 const CRIT_MULT := 1.5
@@ -13,12 +14,12 @@ const RESPAWN_SECONDS := 8.0
 const MESO_CHANCE := 0.6
 const POTION_HEAL := 50
 const POTION_PRICE := 25
-const POTION_AT := 0.4  # auto-drink below this share of max HP
+const POTION_STEPS := [35, 50, 65]
 const BLUE_HEAL := 30
 const BLUE_PRICE := 30
 const START_POTIONS := 30
 const DEATH_XP_LOSS := 0.1  # share of this level's requirement
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const AP_PER_LEVEL := 5
 const SP_PER_LEVEL := 3
 const REST_CHOICES := ["str", "dex", "keep"]  # where AP goes once DEX reaches the plan target
@@ -50,6 +51,7 @@ const ITEMS := {
 	"steel_blade": {"name": "鋼刃劍", "kind": "weapon", "watk": 32, "req": 12, "slots": 7, "sell": 1000, "icon": "katana_01", "tint": "9fd4ff"},
 	"broad_sword": {"name": "闊刃劍", "kind": "weapon", "watk": 42, "req": 18, "slots": 7, "sell": 5000, "icon": "short_sword_01", "tint": "ffd27a"},
 	"star_sword": {"name": "星紋劍", "kind": "weapon", "watk": 55, "req": 24, "slots": 7, "sell": 20000, "icon": "katana_01", "tint": "d9a8ff"},
+	"warden_crown": {"name": "森王冠", "kind": "hat", "def": 23, "req": 1, "slots": 5, "sell": 280, "icon": "pouch_LVL_03", "tint": "f4ce74"},
 	"cloth_cap": {"name": "布帽", "kind": "hat", "def": 6, "req": 5, "slots": 5, "sell": 60, "icon": "pouch_LVL_01", "tint": "ffffff"},
 	"cloth_shirt": {"name": "布衣", "kind": "top", "def": 12, "req": 5, "slots": 5, "sell": 120, "icon": "backpack_LVL_01", "tint": "ffffff"},
 	"cloth_shoes": {"name": "布鞋", "kind": "shoes", "def": 6, "req": 5, "slots": 5, "sell": 60, "icon": "rope_01", "tint": "ffffff"},
@@ -141,47 +143,17 @@ const MAPS := {
 		"tint": "9aa0d8", "night": true},
 }
 
-const JOBS := {
-	"beginner": {"name": "初心者", "tier": 0, "parent": ""},
-	"warrior": {"name": "劍士", "tier": 1, "parent": "beginner", "lv": 10, "req": {"str": 35}},
-	"fighter": {"name": "狂戰士", "tier": 2, "parent": "warrior", "lv": 30, "req": {}},
-	"page": {"name": "騎士", "tier": 2, "parent": "warrior", "lv": 30, "req": {}},
-}
-
-# Values scale linearly with the skill level: [at level 0, per level]. Attack skills replace the basic swing when
-# MP allows; buffs recast themselves when they run out; passives always apply.
-const SKILLS := {
-	"power_strike": {"name": "強力攻擊", "job": "warrior", "kind": "attack", "max": 20, "mult": [1.6, 0.05], "mp": [3, 0.1],
-		"text": "單體攻擊，傷害 %d%%"},
-	"iron_body": {"name": "鐵壁", "job": "warrior", "kind": "buff", "max": 10, "guard": [0.0, 0.02], "mp": [10, 0], "time": 120,
-		"text": "受到傷害 -%d%%，%d 秒"},
-	"hp_boost": {"name": "生命強化", "job": "warrior", "kind": "passive", "max": 10, "hp_pct": [0.0, 0.03],
-		"text": "最大 HP +%d%%"},
-	"hp_recovery": {"name": "恢復強化", "job": "warrior", "kind": "passive", "max": 10, "regen": [0.0, 0.3],
-		"text": "每秒回復 HP +%.1f"},
-	"rage": {"name": "憤怒之火", "job": "fighter", "kind": "buff", "max": 20, "watk": [0.0, 1.0], "mp": [20, 0], "time": 160,
-		"text": "攻擊力 +%d，%d 秒"},
-	"blade_mastery": {"name": "劍術精通", "job": "fighter", "kind": "passive", "max": 20, "mastery": [0.0, 0.025],
-		"text": "熟練度 +%d%%（提高最低傷害）"},
-	"final_attack": {"name": "終極攻擊", "job": "fighter", "kind": "passive", "max": 20, "extra": [0.0, 0.02],
-		"text": "%d%% 機率追加一擊"},
-	"power_guard": {"name": "神聖守護", "job": "page", "kind": "buff", "max": 20, "guard": [0.0, 0.015], "mp": [18, 0], "time": 120,
-		"text": "受到傷害 -%d%%，%d 秒"},
-	"guard_mastery": {"name": "劍盾精通", "job": "page", "kind": "passive", "max": 20, "mastery": [0.0, 0.025],
-		"text": "熟練度 +%d%%（提高最低傷害）"},
-	"spirit_regen": {"name": "鬥志回復", "job": "page", "kind": "passive", "max": 20, "regen": [0.0, 0.5],
-		"text": "每秒回復 HP +%.1f"},
-}
-## Auto-learn order: each skill to its max before the next (skills not in the job line are skipped).
-const SKILL_ORDER := ["power_strike", "hp_boost", "iron_body", "hp_recovery", "rage", "blade_mastery", "final_attack",
-	"power_guard", "guard_mastery", "spirit_regen"]
+const Professions := preload("res://scripts/sim/professions.gd")
+const JOBS := Professions.JOBS
+const SKILLS := Professions.SKILLS
+const SKILL_ORDER := Professions.SKILL_ORDER
 
 
 static func new_save(seed: int, now: float) -> Dictionary:
 	var s := {"v": SAVE_VERSION, "lv": 1, "xp": 0, "str": 12, "dex": 5, "meso": 0,
 		"equip": {"weapon": new_gear("wood_sword")}, "gear": [], "bag": {"potion": START_POTIONS}, "bag_slots": BAG_START,
-		"auto_blue": true, "restock": {"potion": 200, "blue_potion": 100}, "poison": [], "map": "trail", "kills": 0, "hp": 0.0, "dead": false,
-		"ap": 0, "plan": default_plan(), "job": "beginner", "sp": 0, "skills": {}, "main": "", "skill_auto": true,
+		"potion_pct": 35, "sell_overflow": false, "auto_blue": true, "restock": {"potion": 200, "blue_potion": 100}, "poison": [], "map": "trail", "kills": 0, "hp": 0.0, "dead": false,
+		"ap": 0, "plan": default_plan(), "job": "beginner", "job_lv": 1, "job_xp": 0, "sp": 0, "skills": {}, "main": "", "skill_auto": true,
 		"mp": 0.0, "buffs": {}, "seed": seed, "saved_at": now}
 	s.hp = float(max_hp(s))
 	s.mp = float(max_mp(s))
@@ -224,6 +196,14 @@ static func migrate(s: Dictionary) -> bool:
 			g.stat = gear_base(g.id)
 		s.merge({"restock": {"potion": 200, "blue_potion": 100}, "poison": []})
 		s.v = 6
+	if s.get("v") == 6:
+		var earned: int = s.sp
+		for points in s.skills.values():
+			earned += int(points)
+		s.job_lv = maxi(1, ceili(earned / float(SP_PER_LEVEL)))
+		s.job_xp = 0
+		s.v = 7
+	s.merge({"potion_pct": 40, "sell_overflow": false})  # Preserve legacy drinking behavior.
 	return s.get("v") == SAVE_VERSION
 
 
@@ -233,6 +213,14 @@ static func xp_to_next(lv: int) -> int:
 
 
 # --- jobs and skills ---------------------------------------------------------------------------------------
+
+static func job_xp_to_next(lv: int) -> int:
+	return 35 + 25 * lv * lv
+
+
+static func mob_job_xp(id: String) -> int:
+	return maxi(1, roundi(MOBS[id].xp * 0.4) + MOBS[id].lv)
+
 
 ## Job ids from the beginner up to the current job.
 static func lineage(job: String) -> Array:
@@ -283,6 +271,10 @@ static func advance(s: Dictionary, job: String) -> bool:
 	for o in job_options(s):
 		if o.job == job and o.ok:
 			s.job = job
+			s.job_lv = 1
+			s.job_xp = 0
+			if job == "archer":
+				s.plan.rest = "dex"
 			s.sp += SP_PER_LEVEL
 			apply_skill_plan(s)
 			return true
@@ -315,11 +307,11 @@ static func base_hp(lv: int) -> int:
 
 
 static func max_hp(s: Dictionary) -> int:
-	return roundi(base_hp(s.lv) * (1.0 + skill_value(s, "hp_boost", "hp_pct")))
+	return roundi(base_hp(s.lv) * (1.0 + skill_value(s, "hp_boost", "hp_pct"))) + Journal.bonus_hp(s)
 
 
 static func max_mp(s: Dictionary) -> int:
-	return 10 + s.lv * 4
+	return (25 + s.lv * 6) if s.job == "mage" else (10 + s.lv * 4)
 
 
 ## HP regenerated per second (always on, fighting or not).
@@ -388,8 +380,12 @@ static func armor(s: Dictionary) -> int:
 
 static func damage_range(s: Dictionary, live := true) -> Vector2i:
 	var w := watk(s, live)
-	var top := floori((s.str * 4 + s.dex) * w / 100.0)
-	var low := floori((s.str * 4 * 0.9 * mastery(s) + s.dex) * w / 100.0)
+	var primary: float = s.dex if s.job == "archer" else s.str
+	var secondary: float = s.str if s.job == "archer" else s.dex
+	if s.job == "mage":
+		primary = maxf(primary, max_mp(s) * 0.65)
+	var top := floori((primary * 4 + secondary) * w / 100.0)
+	var low := floori((primary * 4 * 0.9 * mastery(s) + secondary) * w / 100.0)
 	low = mini(maxi(1, low), maxi(1, top))
 	return Vector2i(low, maxi(low, top))
 
@@ -417,15 +413,29 @@ static func tick(s: Dictionary, dt: float) -> Array:
 ## Returns {"hits": [{"dmg", "crit"}], "skill": id or ""}.
 static func attack(s: Dictionary, mob_id: String, rng: RandomNumberGenerator) -> Dictionary:
 	var skill := ""
-	var mult := 1.0
 	if s.main != "" and skill_level(s, s.main) > 0 and s.mp - _buff_reserve(s) >= skill_value(s, s.main, "mp"):
 		skill = s.main
 		s.mp -= skill_value(s, skill, "mp")
-		mult = skill_value(s, skill, "mult")
-	var hits := [_roll(s, mob_id, mult, rng)]
+		return {"hits": secondary_hits(s, mob_id, skill, rng), "skill": skill}
+	return {"hits": secondary_hits(s, mob_id, "", rng), "skill": ""}
+
+
+static func attack_reach(s: Dictionary) -> float:
+	return 96.0 if s.job in ["archer", "mage"] else 30.0
+
+
+static func max_targets(skill: String) -> int:
+	return SKILLS.get(skill, {}).get("targets", 1)
+
+
+static func secondary_hits(s: Dictionary, mob_id: String, skill: String, rng: RandomNumberGenerator) -> Array:
+	var hits := []
+	var mult := skill_value(s, skill, "mult") if skill != "" else 1.0
+	for i in int(SKILLS.get(skill, {}).get("hits", 1)):
+		hits.append(_roll(s, mob_id, mult, rng))
 	if rng.randf() < skill_value(s, "final_attack", "extra"):
 		hits.append(_roll(s, mob_id, 1.0, rng))
-	return {"hits": hits, "skill": skill}
+	return hits
 
 
 ## MP held back for buffs that run out within 5 s, so the main skill never starves them (buffs come first, as
@@ -443,10 +453,25 @@ static func hit(s: Dictionary, mob_id: String, rng: RandomNumberGenerator) -> Di
 	return _roll(s, mob_id, 1.0, rng)
 
 
+static func hit_chance(s: Dictionary, mob_id: String) -> float:
+	return clampf(1.0 - 0.05 * maxf(0.0, MOBS[mob_id].lv - s.lv - s.dex / 5.0), 0.2, 1.0)
+
+
+static func dodge_chance(s: Dictionary) -> float:
+	return clampf((s.dex - 5) * 0.0015, 0.0, 0.25)
+
+
+static func crit_chance(s: Dictionary) -> float:
+	return clampf(CRIT_CHANCE + (s.dex - 5) * 0.002, CRIT_CHANCE, 0.35)
+
+
 static func _roll(s: Dictionary, mob_id: String, mult: float, rng: RandomNumberGenerator) -> Dictionary:
+	var chance := hit_chance(s, mob_id)
+	if chance < 1.0 and rng.randf() >= chance:
+		return {"dmg": 0, "crit": false}
 	var r := damage_range(s)
 	var roll := float(rng.randi_range(r.x, r.y)) * mult
-	var crit := rng.randf() < CRIT_CHANCE
+	var crit := rng.randf() < crit_chance(s)
 	if crit:
 		roll *= CRIT_MULT
 	return {"dmg": maxi(1, floori(roll) - MOBS[mob_id].def), "crit": crit}
@@ -455,6 +480,8 @@ static func _roll(s: Dictionary, mob_id: String, mult: float, rng: RandomNumberG
 ## One monster attack on the player, after live guard buffs and armor. `heavy` (decided ahead, so the live field
 ## can telegraph it: roll_heavy()) multiplies the roll. Poison is added separately: add_poison().
 static func mob_damage(s: Dictionary, mob_id: String, rng: RandomNumberGenerator, heavy := false) -> int:
+	if dodge_chance(s) > 0.0 and rng.randf() < dodge_chance(s):
+		return 0
 	var d: Array = MOBS[mob_id].dmg
 	var roll := rng.randi_range(d[0], d[1]) * (HEAVY_MULT if heavy else 1)
 	return _hurt(roll, 1.0 - buff_value(s, "guard", true), ARMOR_FACTOR * armor(s))
@@ -526,24 +553,29 @@ static func attack_moments(s: Dictionary, mob_id: String, f: float) -> Vector2:
 	var r := damage_range(s, false)
 	var def: int = MOBS[mob_id].def
 	var mult := skill_value(s, s.main, "mult") if s.main != "" else 1.0
+	var chance := crit_chance(s)
 	var basic := Vector2.ZERO
 	var skill := Vector2.ZERO
 	for d in range(r.x, r.y + 1):
-		basic += _moments(d, 1.0, def)
-		skill += _moments(d, mult, def)
+		basic += _moments(d, 1.0, def, chance)
+		skill += _moments(d, mult, def, chance)
 	basic /= r.y - r.x + 1
 	skill /= r.y - r.x + 1
+	basic *= hit_chance(s, mob_id)
+	skill *= hit_chance(s, mob_id)
+	var swings: int = SKILLS.get(s.main, {}).get("hits", 1)
+	skill = Vector2(swings * skill.x, swings * skill.y + swings * (swings - 1) * skill.x * skill.x)
 	var main := basic.lerp(skill, f)
 	var e := skill_value(s, "final_attack", "extra")
 	return Vector2(main.x + e * basic.x, main.y + e * (basic.y + 2.0 * main.x * basic.x))
 
 
 ## Vector2(mean, mean of squares) of one roll `d` times `mult` with the crit chance, after defense.
-static func _moments(d: int, mult: float, def: int) -> Vector2:
+static func _moments(d: int, mult: float, def: int, chance: float) -> Vector2:
 	var normal := maxi(1, floori(d * mult) - def)
 	var crit := maxi(1, floori(d * mult * CRIT_MULT) - def)
-	return Vector2((1.0 - CRIT_CHANCE) * normal + CRIT_CHANCE * crit,
-		(1.0 - CRIT_CHANCE) * normal * normal + CRIT_CHANCE * crit * crit)
+	return Vector2((1.0 - chance) * normal + chance * crit,
+		(1.0 - chance) * normal * normal + chance * crit * crit)
 
 
 ## Expected attacks to kill, with the renewal overshoot (the last hit overkills: E[X²] / 2E[X]²).
@@ -615,7 +647,8 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 				dmg_mean += h[1] * x
 				dmg_sq += h[1] * x * x
 		dmg_mean /= d[1] - d[0] + 1
-		var dmg_var: float = dmg_sq / (d[1] - d[0] + 1) - dmg_mean * dmg_mean
+		dmg_mean *= 1.0 - dodge_chance(s)
+		var dmg_var: float = (1.0 - dodge_chance(s)) * dmg_sq / (d[1] - d[0] + 1) - dmg_mean * dmg_mean
 		var mob_attacks: float = hits * ratio + lead_time(id) / MOBS[id].atk
 		var mob_attacks_var := hits_var * ratio * ratio + 1.0 / 6.0  # + the fractional attack at the end
 		var loss_var: float = mob_attacks * dmg_var + mob_attacks_var * dmg_mean * dmg_mean
@@ -623,7 +656,11 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 		var cov := dmg_mean * ratio * hp_regen * ATTACK_INTERVAL * hits_var
 		nets[id] = mob_attacks * dmg_mean
 		vars[id] = maxf(0.0, loss_var + regen_var - 2.0 * cov)
-	var rate := minf(1.0 / mean_time, total / RESPAWN_SECONDS)
+	# Nearby spawn groups occasionally share the same horizontal swing. Weight overlap by skill uptime.
+	var overlap := {"trail": 0.22, "ridge": 0.12, "mushwood": 0.16, "ruins": 0.18, "starfall": 0.14}
+	var targets: float = 1.0 + (max_targets(s.main) - 1) * f * overlap[map_id]
+	blue_per_kill /= targets
+	var rate := minf(targets / mean_time, total / RESPAWN_SECONDS)
 	var mu := -hp_regen / rate
 	var second := 0.0
 	for id in spawns:
@@ -632,7 +669,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 		var net_i: float = nets[id] - hp_regen / rate
 		second += shares[id] * (vars[id] + net_i * net_i)
 	var sigma2 := maxf(1e-6, second - mu * mu)
-	var band := max_hp(s) * (1.0 - POTION_AT)
+	var band := max_hp(s) * (1.0 - potion_threshold(s))
 	var x := 2.0 * mu * band / sigma2
 	var hp_per_kill := 0.0
 	if absf(x) < 1e-6:
@@ -670,13 +707,14 @@ static func kill_rewards(mob_id: String, rng: RandomNumberGenerator) -> Dictiona
 			if is_gear(drop[0]):
 				gear.append(new_gear(drop[0], rng))
 	var meso := rng.randi_range(mob.meso[0], mob.meso[1]) if rng.randf() < MESO_CHANCE else 0
-	return {"kills": 1, "xp": mob.xp, "meso": meso, "items": items, "gear": gear}
+	return {"kills": 1, "species": {mob_id: 1}, "xp": mob.xp, "job_xp": mob_job_xp(mob_id), "meso": meso, "items": items, "gear": gear}
 
 
 ## Applies rewards. Returns {"levels": gained, "equipped": item key or "", "lost": {item: count the full bag left}}.
 ## Gear comes as rolled pieces in r.gear; a gear key in r.items without r.gear gets the shop value.
 static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 	var before: int = s.lv
+	var old_job_lv: int = s.job_lv
 	s.kills += r.get("kills", 0)
 	s.meso += r.meso
 	s.xp += r.xp
@@ -684,11 +722,15 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 		s.xp -= xp_to_next(s.lv)
 		s.lv += 1
 		s.ap += AP_PER_LEVEL
+	s.job_xp += r.get("job_xp", 0)
+	while s.job_xp >= job_xp_to_next(s.job_lv):
+		s.job_xp -= job_xp_to_next(s.job_lv)
+		s.job_lv += 1
 		if JOBS[s.job].tier >= 1:
 			s.sp += SP_PER_LEVEL
 	apply_plan(s)
 	apply_skill_plan(s)
-	var out := {"levels": s.lv - before, "equipped": "", "lost": {}}
+	var out := {"levels": s.lv - before, "job_levels": s.job_lv - old_job_lv, "equipped": "", "lost": {}, "sale_meso": 0}
 	if out.levels > 0:
 		out.equipped = auto_equip(s)
 	var pieces: Array = r.get("gear", [])
@@ -699,8 +741,16 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 			for i in r.items[key]:
 				pieces.append(new_gear(key))
 			continue
-		_add(out.lost, key, _take(s, key, r.items[key]))
+		var excess := _take(s, key, r.items[key])
+		if excess > 0 and s.get("sell_overflow", false) and ITEMS[key].kind == "etc":
+			out.sale_meso += _sell_overflow(s, key, excess)
+			_add(out.sold_overflow, key, excess)
+		else:
+			_add(out.lost, key, excess)
 	for g in pieces:
+		# A full material stack can make room for a spare or the piece being replaced.
+		if s.get("sell_overflow", false) and room_for(s, g.id) == 0 and (not _better(s, g) or s.equip.has(ITEMS[g.id].kind)):
+			out.sale_meso += _sell_cheapest_stack(s)
 		if _better(s, g):
 			_wear(s, g)
 			out.equipped = g.id
@@ -708,6 +758,8 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 			s.gear.append(g)
 		else:
 			_add(out.lost, g.id, 1)
+	if r.has("species"):
+		Journal.record(s, r.species, int(r.items.get("spirit_dew", 0)) - int(out.lost.get("spirit_dew", 0)))
 	return out
 
 
@@ -715,6 +767,36 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 
 static func is_gear(key: String) -> bool:
 	return ITEMS[key].kind in EQUIP_SLOTS
+
+
+## Half the shop price. Carry the half meso so one-at-a-time drops pay the same as a batch.
+static func _sell_overflow(s: Dictionary, key: String, n: int) -> int:
+	var half_coins: int = n * ITEMS[key].sell + s.get("half_meso", 0)
+	var earned := floori(half_coins / 2.0)
+	s.half_meso = half_coins % 2
+	s.meso += earned
+	return earned
+
+
+static func _sell_cheapest_stack(s: Dictionary) -> int:
+	var cheapest := ""
+	var cost := 2147483647
+	var count := 0
+	for key in s.bag:
+		if ITEMS[key].kind != "etc" or s.bag[key] <= 0:
+			continue
+		var n := 1 + (int(s.bag[key]) - 1) % STACK
+		var value: int = ITEMS[key].sell * n
+		if value < cost:
+			cheapest = key
+			cost = value
+			count = n
+	if cheapest == "":
+		return 0
+	s.bag[cheapest] -= count
+	if s.bag[cheapest] == 0:
+		s.bag.erase(cheapest)
+	return _sell_overflow(s, cheapest, count)
 
 
 ## A new piece: the shop value, or with `rng` (a drop) rolled within ±DROP_SPREAD, triangular.
@@ -786,6 +868,8 @@ static func _take(s: Dictionary, key: String, n: int) -> int:
 
 ## Wears the bag's piece at `index` (the worn one goes back to the bag). Returns "" or why not.
 static func equip_from_bag(s: Dictionary, index: int) -> String:
+	if index < 0 or index >= s.gear.size():
+		return "沒有裝備"
 	var g: Dictionary = s.gear[index]
 	if ITEMS[g.id].req > s.lv:
 		return "需要 Lv.%d" % ITEMS[g.id].req
@@ -838,6 +922,8 @@ static func sell(s: Dictionary, key: String) -> int:
 
 
 static func sell_gear(s: Dictionary, index: int) -> int:
+	if index < 0 or index >= s.gear.size() or s.gear[index].get("locked", false):
+		return 0
 	var g: Dictionary = s.gear.pop_at(index)
 	s.meso += ITEMS[g.id].sell
 	return ITEMS[g.id].sell
@@ -872,11 +958,11 @@ static func expand_bag(s: Dictionary) -> String:
 
 ## Reads a scroll onto the worn gear in `slot`: uses the scroll and one upgrade slot either way; on success adds
 ## its plus. Returns "success", "fail", or why it can't be used.
-static func scroll(s: Dictionary, slot: String, key: String, rng: RandomNumberGenerator) -> String:
-	if not s.equip.has(slot):
+static func scroll(s: Dictionary, slot: String, key: String, rng: RandomNumberGenerator, bag_index := -1) -> String:
+	if bag_index < -1 or bag_index >= s.gear.size() or (bag_index == -1 and not s.equip.has(slot)):
 		return "沒有裝備"
-	var g: Dictionary = s.equip[slot]
-	if ITEMS[key].get("fits", "") != ("weapon" if slot == "weapon" else "armor"):
+	var g: Dictionary = s.equip[slot] if bag_index == -1 else s.gear[bag_index]
+	if ITEMS[key].get("fits", "") != ("weapon" if ITEMS[g.id].kind == "weapon" else "armor"):
 		return "卷軸不適用"
 	if g.slots <= 0:
 		return "沒有可強化次數了"
@@ -888,6 +974,8 @@ static func scroll(s: Dictionary, slot: String, key: String, rng: RandomNumberGe
 	g.slots -= 1
 	if rng.randf() >= ITEMS[key].rate:
 		return "fail"
+	var quests: Dictionary = Journal.book(s).quests
+	quests.enhance = mini(3, int(quests.get("enhance", 0)) + 1)
 	g.ups += 1
 	g.plus += ITEMS[key].plus
 	return "success"
@@ -918,8 +1006,12 @@ static func allocate(s: Dictionary, stat: String) -> bool:
 
 
 ## Drinks one potion when HP is under the threshold. Returns the HP healed (0 when none was drunk).
+static func potion_threshold(s: Dictionary) -> float:
+	return s.get("potion_pct", 40) * 0.01
+
+
 static func auto_potion(s: Dictionary) -> int:
-	if s.hp >= max_hp(s) * POTION_AT:
+	if s.hp >= max_hp(s) * potion_threshold(s):
 		return 0
 	return drink_potion(s)
 
@@ -961,7 +1053,7 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([s.seed, s.saved_at])
 	var left := clampf(seconds, 0.0, OFFLINE_CAP)
-	var report := {"seconds": left, "kills": 0, "xp": 0, "meso": 0, "items": {}, "lost": {}, "levels": 0, "equipped": "",
+	var report := {"seconds": left, "kills": 0, "xp": 0, "job_xp": 0, "job_levels": 0, "meso": 0, "items": {}, "lost": {}, "levels": 0, "equipped": "",
 		"potions": 0, "blues": 0, "died": false, "died_after": 0.0}
 	var carry := 0.0
 	var guard := 0
@@ -974,11 +1066,14 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 		guard += 1
 		var k := kill_rate(s, s.map)
 		var xp_per_kill := 0.0
+		var job_xp_per_kill := 0.0
 		for id in k.shares:
 			xp_per_kill += k.shares[id] * MOBS[id].xp
+			job_xp_per_kill += k.shares[id] * mob_job_xp(id)
 		# Run until the next level-up (stats change there) or until time runs out.
 		var to_level: float = (xp_to_next(s.lv) - s.xp) / (k.rate * xp_per_kill)
-		var dt := minf(left, maxf(1.0, to_level))
+		var to_job: float = (job_xp_to_next(s.job_lv) - s.job_xp) / (k.rate * job_xp_per_kill)
+		var dt := minf(left, maxf(1.0, minf(to_level, to_job)))
 		# Blue potions: stop where they run out (skills fall back to MP regen after that).
 		var blues: int = s.bag.get("blue_potion", 0)
 		var blue_out := false
@@ -998,7 +1093,7 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 			dt = kills / k.rate
 			cost = kills * k.hp_per_kill
 		var top := float(max_hp(s))
-		var drink := 0 if died else mini(potions, ceili(maxf(0.0, cost - (s.hp - top * POTION_AT)) / POTION_HEAL))
+		var drink := 0 if died else mini(potions, ceili(maxf(0.0, cost - (s.hp - top * potion_threshold(s))) / POTION_HEAL))
 		if died:
 			drink = potions
 		if k.hp_per_kill <= 0.0:
@@ -1016,12 +1111,15 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 		var g := gain(s, r)
 		report.kills += r.kills
 		report.xp += r.xp
-		report.meso += r.meso
+		report.job_xp += r.job_xp
+		report.job_levels += g.job_levels
+		report.meso += r.meso + g.sale_meso
+		report["sale_meso"] = report.get("sale_meso", 0) + g.sale_meso
 		report.levels += g.levels
 		if g.equipped:
 			report.equipped = g.equipped
 		for key in r.items:
-			_add(report.items, key, r.items[key] - g.lost.get(key, 0))
+			_add(report.items, key, r.items[key] - g.lost.get(key, 0) - g.sold_overflow.get(key, 0))
 		for key in g.lost:
 			_add(report.lost, key, g.lost[key])
 		if died:
@@ -1037,15 +1135,17 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 
 
 static func _batch(kills: int, shares: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
-	var r := {"kills": kills, "xp": 0, "meso": 0, "items": {}, "gear": []}
+	var r := {"kills": kills, "species": {}, "xp": 0, "job_xp": 0, "meso": 0, "items": {}, "gear": []}
 	var ids := shares.keys()
 	var left := kills
 	for i in ids.size():
 		var id: String = ids[i]
 		var n := left if i == ids.size() - 1 else _binomial(left, shares[id] / _remaining_share(shares, ids, i), rng)
 		left -= n
+		r.species[id] = n
 		var mob: Dictionary = MOBS[id]
 		r.xp += n * mob.xp
+		r.job_xp += n * mob_job_xp(id)
 		var meso_kills := _binomial(n, MESO_CHANCE, rng)
 		r.meso += roundi(meso_kills * (mob.meso[0] + mob.meso[1]) / 2.0)
 		for drop in mob.drops:

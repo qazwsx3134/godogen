@@ -1,0 +1,89 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://art/final/props/campfire_sheet.png" id="1_aydm6"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sl08c"]
+atlas = ExtResource("1_aydm6")
+region = Rect2(0, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d1t6i"]
+atlas = ExtResource("1_aydm6")
+region = Rect2(64, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mq1on"]
+atlas = ExtResource("1_aydm6")
+region = Rect2(128, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1wdu8"]
+atlas = ExtResource("1_aydm6")
+region = Rect2(192, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nakp8"]
+atlas = ExtResource("1_aydm6")
+region = Rect2(256, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_alq6w"]
+atlas = ExtResource("1_aydm6")
+region = Rect2(320, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_4k36e"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sl08c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d1t6i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mq1on")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1wdu8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nakp8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_alq6w")
+}],
+"loop": 1,
+"name": &"burn",
+"speed": 9.0
+}]
+
+[sub_resource type="Gradient" id="Gradient_nm1yq"]
+offsets = PackedFloat32Array(0, 0.32, 0.66, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.55, 0.55, 0.55, 1, 0.12, 0.12, 0.12, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_y7mp3"]
+gradient = SubResource("Gradient_nm1yq")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Campfire" type="Node2D" unique_id=2049311520]
+
+[node name="Fire" type="AnimatedSprite2D" parent="." unique_id=1403825671]
+light_mask = 64
+sprite_frames = SubResource("SpriteFrames_4k36e")
+animation = &"burn"
+autoplay = "burn"
+centered = false
+offset = Vector2(-32, -45)
+
+[node name="FireLight" type="PointLight2D" parent="." unique_id=332669568]
+unique_name_in_owner = true
+position = Vector2(0, -16)
+color = Color(1, 0.67058825, 0.34509805, 1)
+energy = 0.42
+texture = SubResource("GradientTexture2D_y7mp3")
+texture_scale = 1.58

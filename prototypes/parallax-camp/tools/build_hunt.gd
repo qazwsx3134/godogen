@@ -550,6 +550,7 @@ func _hud(ui: Control) -> void:
 	for i in 48:  # Sim.BAG_MAX; slots past the bag's size show locked
 		SceneBuilder.add(grid, _slot(), "Slot%d" % (i + 1))
 	SceneBuilder.add(bag_scroll, SceneBuilder.unique(grid), "BagGrid")
+	SceneBuilder.add(bag, SceneBuilder.unique(preload("res://scenes/ui/bag_supplies.tscn").instantiate()), "BagSupplies")
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	SceneBuilder.add(bag, actions, "Actions")

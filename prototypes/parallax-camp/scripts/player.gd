@@ -31,6 +31,7 @@ var auto_drive := false
 var drive := 0.0
 ## Knocked out: no movement, lying on the ground.
 var downed := false
+var _down_tween: Tween
 var _jump_requested := false
 var _drop_remaining := 0.0
 var _was_airborne := false
@@ -60,7 +61,8 @@ func _physics_process(delta: float) -> void:
 	var acceleration := run_brake if is_zero_approx(direction) else run_acceleration
 	velocity.x = move_toward(velocity.x, target_speed, acceleration * delta) if acceleration > 0.0 else target_speed
 	velocity.y += gravity * delta * (fall_gravity_multiplier if velocity.y > 0.0 else 1.0)
-	_update_jump(was_grounded, delta)
+	if not downed:
+		_update_jump(was_grounded, delta)
 	var impact_speed := velocity.y
 	move_and_slide()
 
@@ -157,9 +159,16 @@ func drop_down() -> void:
 func set_downed(value: bool) -> void:
 	downed = value
 	velocity.x = 0.0
-	_art.rotation = (PI / 2.0 if _art.flip_h else -PI / 2.0) if value else 0.0
-	_art.position = _art_origin + (Vector2(0, -10) if value else Vector2.ZERO)  # rotation pivots at the feet; lift half the body width
-	_art.modulate = Color(0.55, 0.55, 0.65) if value else Color.WHITE
+	if _down_tween:
+		_down_tween.kill()
+	_art.rotation = 0
+	_art.position = _art_origin
+	_art.modulate = Color.WHITE
+	if value:
+		_down_tween = create_tween().set_parallel()
+		_down_tween.tween_property(_art, "position:y", _art_origin.y - 17, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_down_tween.tween_property(_art, "rotation", 0.16 if _art.flip_h else -0.16, 0.35)
+		_down_tween.tween_property(_art, "modulate", Color(0.68, 0.88, 1.0, 0.55), 0.55)
 
 
 func respawn_at(at: Vector2) -> void:

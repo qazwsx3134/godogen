@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/field/loot_drop.gd" id="1_bixry"]
+[ext_resource type="Texture2D" path="res://assets/items/gold-coin_pile-S_01.png" id="2_pun1e"]
+
+[node name="LootDrop" type="Node2D" unique_id=1079980294]
+z_index = 7
+script = ExtResource("1_bixry")
+
+[node name="Beam" type="Polygon2D" parent="." unique_id=1041114060]
+polygon = PackedVector2Array(-2, 0, -4, -35, 4, -35, 2, 0)
+vertex_colors = PackedColorArray(1, 0.8745098, 0.32156864, 0.73333335, 1, 0.8745098, 0.32156864, 0, 1, 0.8745098, 0.32156864, 0, 1, 0.8745098, 0.32156864, 0.73333335)
+
+[node name="Icon" type="Sprite2D" parent="." unique_id=1948953735]
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("2_pun1e")
