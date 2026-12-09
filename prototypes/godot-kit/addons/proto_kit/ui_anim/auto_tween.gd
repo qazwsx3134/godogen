@@ -5,7 +5,7 @@ extends Node
 
 @export var trigger: ContainerTween.Trigger = ContainerTween.Trigger.VISIBILITY
 @export var anim_type: UiAnim.Type = UiAnim.Type.SCALE
-@export var duration := 0.18
+@export var duration := UiAnim.NORMAL
 @export var delay := 0.0
 
 @export var appear_sound: AudioStream
@@ -25,4 +25,4 @@ func play() -> void:
 	var t := target.create_tween().set_parallel()
 	UiAnim.appear(t, target, anim_type, duration, delay)
 	if appear_sound:
-		t.tween_callback(UiAnim.play_sfx.bind(target, appear_sound)).set_delay(delay)
+		t.tween_callback(UiAnim.play_sfx.bind(target, appear_sound)).set_delay(UiAnim.dur(delay))

@@ -70,6 +70,7 @@
 - **test_kit `_press` 點到清單裡別的列，或什麼都沒點到**（2026-12-01，parallax-camp）：程式剛重填 ScrollContainer 裡的列表，新列還沒排版就呼叫 `_press`，`ensure_control_visible` 用的是舊的尺寸，捲動位置錯 → 重填清單後先 `await _frames(3)` 再按；要按的列在第一頁以外時特別容易遇到。
 - **測試直接呼叫場景的方法推進狀態，結果每幀被重設**（2026-12-01，parallax-camp）：場景自己的 `_physics_process` 也在跑同一段邏輯（例如手動模式每幀把 `_engaged` 清空），兩邊互相覆蓋 → 由測試驅動的那幾幀先 `set_physics_process(false)`，測完再打開。
 - **測試裡按鈕、點擊都「沒反應」，單獨跑卻正常**（2026-12-08，levi-strongest）→ 前一個案例手動 `root.add_child()` 的全螢幕 UI scene 還在：`change_scene_to_file()` 只釋放 `current_scene`，手動加的節點要自己 `queue_free()`。查法：印 `root.get_children()`。
+- **「出場前是透明的」斷言時好時壞**（2026-12-09，godot-ui）：ContainerTween 第一個元素的淡入只有 0.01 秒，`await process_frame` 後常常已經是 1 → 在 `add_child` 之後、跑任何一幀之前斷言（`_ready` 是同步的）；要等動畫就斷言有延遲的後面元素。
 
 ## Scene、UI 與 Godot API
 
@@ -125,7 +126,7 @@
 - **kinematic 移動的地面把上面的物體拖走或鏟飛**（2026-11-22，hole-eater）→ 物體停在多個碰撞形狀拼成、且每幀移動的地面上：本體摩擦設 0、限制移動速度（8 m/s），該地面比相鄰的靜態地面低幾公分。見 [hole-eater](hole-eater/README.md)。
 - **SceneTree 測試裡 `node.set_process(false)` 沒效**（2026-11-22，hole-eater）→ 腳本有 `_process` 時，`_ready` 會重新打開 process；用 export 旗標（例如 `follow_mouse = false`）在 `add_child` 前設定。
 - **幾百個 MultiMeshInstance3D 用 `instance uniform` → `Too many instances using shader instance variables`**（2026-11-22，godot-kit polish3d）→ 全域緩衝只有 4096；每 chunk 的參數改放 MultiMesh `use_custom_data`，shader 讀 `INSTANCE_CUSTOM`。
-- **headless 腳本存出的 `.tscn` 沒有 `uid=`，`ResourceUID.path_to_uid` 拿回原路徑**（2026-11-22，godot-kit loading）→ 存完再呼叫 `ResourceSaver.set_uid(path, ResourceUID.create_id())`，然後 `--editor --import` 一次讓 UID 快取登記。
+- **headless 腳本存出的 `.tscn` 沒有 `uid=`，`ResourceUID.path_to_uid` 拿回原路徑**（2026-11-22，godot-kit loading）→ 存完再呼叫 `ResourceSaver.set_uid(path, ResourceUID.create_id())`，然後 `--editor --import` 一次讓 UID 快取登記。（×2：2026-12-09 godot-ui 用 `scene_builder.open_scene`＋`save_scene` 改既有 scene，原本的 `uid=` 被拿掉；存完對照 `git show HEAD:` 把原 uid 補回檔頭，或 `ResourceSaver.set_uid(path, ResourceUID.text_to_id(原 uid))`）
 - **改 RigidBody3D 的 `scale` 沒效果，下一幀又變回 1**（2026-11-22，hole-eater）→ 物理每幀用 body 狀態覆寫 transform，scale 被丟掉；要縮放整個 body 時，記下每個子 node 的原始 transform，等比縮放它們的 basis 與 origin（Jolt 接受等比縮放的形狀）。
 - **洞變大後，移動中的洞把剛好吞得下的物體往前推**（2026-11-22，hole-eater）→ 偵測區跟著放大後，物體還在洞緣上就換成碰帶洞地面，洞緣的碰撞形狀以 kinematic 速度撞上它。尚未修；測試改成洞停住時放物體。
 - **物體掉到一半洞滑開，就永遠在地底掉、不計分**（2026-11-22，hole-eater）→ 刪除區只掛在洞底會跟著洞走；場景最底下再放一個固定的全域刪除區（`Abyss`），接到同一個計分函式。
@@ -141,6 +142,9 @@
 - **2D 圖立在 60° 俯角的 3D 鏡頭前，看起來被壓扁**（2026-12-08，levi-strongest）→ 直立看板（`lean` 0）被俯角 cos 縮短一半。AI 生的角色本身已是「略俯視」畫法，看板 `lean` 用 0.7～0.8（往鏡頭仰），skill `sprite-actors-3d` §3 的表。
 - **GL Compatibility 下 3D 草地、Kenney 模型亮到發白、樹變青色**（2026-12-08，levi-strongest）→ 生圖的草地本身很飽和；把方向光降到 0.5、環境光 0.3、filmic tonemap，草地 shader 再乘色調 (0.55, 0.65, 0.45)。調亮度看「沒有半透明遮罩」的截圖，遮罩下的截圖會騙人。
 - **`for t: Node2D in list` 在清單裡有已釋放的節點時，報「Trying to assign invalid previously freed instance」**（2026-12-08，levi-strongest）→ 帶型別的迴圈變數會在賦值當下檢查，迴圈裡的 `is_instance_valid(t)` 來不及擋。可能有已釋放節點的清單，迴圈變數不要寫型別（lambda 的參數也一樣）。回歸測試的做法：先 `free()` 一隻、留在清單裡，再跑一幀；`run_tests.sh` 遇到 SCRIPT ERROR 就會判失敗（[`test_run.gd`](levi-strongest/tests/test_run.gd) 的 `_test_view_3d`）。同一天又遇到一次（×2）：節點在自己的 `_process` 裡 `queue_free()`，可是管清單的人只在 `_physics_process` 的某些狀態下才清（暫停、選卡時不跑），恢復後 `titans[i].dead` 讀到已釋放的節點。清單一律先用 `is_instance_valid` 篩掉；如果別人也拿著同一個陣列，要在原陣列上 `remove_at`，不能換成新陣列。
+- **用腳本 `pack()` 重存 scene，`_init` 設預設值的匯出屬性被改壞**（2026-12-09，godot-ui）：子類別在 `_init` 設 `hover_sound` 等預設值時，根節點上刻意的 `unhover_sound = null` 被當成預設值丟掉（變回有聲音），實例上卻多存一份 `_init` 的值（之後改預設值也不會跟著變）→ 重存後 `git diff` 搜尋這類屬性，用文字把 `= null` 補回、刪掉多存的行與沒人引用的 `ext_resource`。
+- **改了子 scene 裡子節點的位置，父 scene 裡的實例還在舊位置**（2026-12-09，godot-ui）：實例是 editable children 時，舊值和舊基底相同不會存；基底一改，重存父 scene 就把舊值寫成覆寫 → 改基底後，在同一支修補腳本裡把各實例的那些屬性也設成新值（或清掉），再重存父 scene。
+- **收樣式進 Theme 後，獨立打開元件 scene 變回 Godot 預設外觀**（2026-12-09，godot-ui）→ 元件根節點也設 `theme = 同一份 .tres`；它和畫面根節點指向同一個檔，仍然只有一個樣式來源。代價是這個元件放進別的 Theme 時不會換裝，要換裝就另做一個不設 theme 的元件 scene（例如 `fantasy_button.tscn`）。
 
 ## 匯出與網頁版
 
@@ -230,6 +234,7 @@
 - **不要假設上一個 agent 開的伺服器還活著** → 先確認再用。（[dreamling-idle/PROGRESS.md](dreamling-idle/PROGRESS.md)）
 - **派工單的壞味道**：把使用者之後會改的東西寫死在 agent 記憶裡、「故意弄壞一次」講得不具體、審查規則到第二階段才講 → 見 agent-workflow。（[agent-workflow](godot-kit/skills/godot-prototype-to-itch/references/agent-workflow.md#教訓派工單的壞味道)）
 - **`herdr agent start --kind claude` 逾時，pane 裡顯示 `zsh: command not found: claude`**（2026-11-13，mortal-city）：主 session 的 claude 在 `~/.claude/local/`，新開 pane 的 shell PATH 沒有它 → 啟動前先 `herdr pane run <pane> 'export PATH="$HOME/.claude/local:$PATH"'`，再 `agent start`。
+- **Codex CLI 0.172 起 `--full-auto` 不能用、`-m gpt-6.1-sol` 自動換成 `gpt-6.2-sol low`、啟動先跳更新選單吃掉第一則派工**（2026-12-09，godot-ui）→ 自動核准改用 `--approve-for-me`；模型寫 `-m gpt-6.2-sol -c 'model_reasoning_effort="medium"'`；`agent start` 後先 `agent read --source visible`，看到更新選單按 Esc（跳過，之前更新下載會卡住）再送 `agent prompt`，送完確認狀態是 working。別的 repo 正在用的 Codex pane 不要拿來派這邊的工作，在自己的 tab 另開。
 
 ## 各原型專屬
 

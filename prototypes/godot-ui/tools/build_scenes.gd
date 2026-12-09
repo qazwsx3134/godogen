@@ -1,6 +1,7 @@
 extends SceneTree
 ## 製作工具：只在要重建時手動跑。scene 存好後就是來源檔，可直接在編輯器改。
 ## godot --headless --path . -s tools/build_scenes.gd
+## 2026-12-09 起 scene 與 Theme 經 tools/apply_ui_foundation.gd 修補過（字型、焦點框、Modal、設定彈窗），之後也可能手動改過：重跑會蓋掉，先看 git diff。
 
 func _own(n: Node, root: Node) -> void:
 	for c in n.get_children():

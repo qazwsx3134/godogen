@@ -46,7 +46,7 @@
 
 | 專案 | 現況（一句） | 進度 | 歷史 |
 |---|---|---|---|
-| godot-ui 共用介面 | 奇幻主題、任務、背包、發現橫幅與主選單已接入，待目標遊戲的桌機與手機實看 | [PROGRESS](prototypes/godot-ui/PROGRESS.md) | — |
+| godot-ui 共用介面 | 12-09 商業級 UI 階段 1 地基完成、未提交：字型、單一 Theme、焦點框、kit `Modal`／`InputHint`／動畫 profile，兩個測試 ALL PASS；ABCD 風格參考圖在 `art_src/ref-20261209/` 等作者選方向，下一步是階段 2 動效與階段 3 美術 | [PROGRESS](prototypes/godot-ui/PROGRESS.md) | — |
 | godot-assets 共用素材庫 | 新增四套 Kenney UI、圖樣和開發貼圖，附包內授權與素材索引 | [PROGRESS](prototypes/godot-assets/PROGRESS.md) | — |
 | 《夢靨植人》畫面研究 | 已整理原作畫面與 Godot 做法，下一步是鏡頭、植被遮擋和躲藏的最小試作 | [PROGRESS](docs/mz-dream/PROGRESS.md) | — |
 | godot-vfx 統一特效庫 | 已建立獨立專案並整併 godot-kit 原 VFX 區（41 Scenario＋46 00GameDevs＋Pixel），新增 VFEZ 模組著色器與 vfx.lab 分層 3D 光暈／光束；匯入與 4 測試全 PASS，one-more-rock 已採用 `--core` | [PROGRESS](prototypes/godot-vfx/PROGRESS.md) | — |

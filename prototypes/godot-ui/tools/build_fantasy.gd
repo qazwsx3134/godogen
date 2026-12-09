@@ -1,6 +1,7 @@
 extends SceneTree
 ## 製作工具：只在要重建時手動跑，會覆蓋 fantasy_* 的 scene、Theme 與合成貼圖。存好後 scene 就是來源檔。
 ## godot --headless --path . -s tools/build_fantasy.gd
+## 2026-12-09 起 scene 與 Theme 經 tools/apply_ui_foundation.gd 修補過（字型、焦點框、Modal、設定彈窗），之後也可能手動改過：重跑會蓋掉，先看 git diff。
 ## 第一次跑會先合成 panel-dark-000.png 等貼圖；接著 `godot --headless --path . --editor --import` 再跑一次，Theme 才會引用匯入後的貼圖。
 ## 素材：Kenney Fantasy UI Borders 1.0（assets/kenney/fantasy/）、Development Essentials 1.1 的 gradient-radial。
 

@@ -1,7 +1,7 @@
 class_name TweenOnce
 extends Control
 ## 數值一變就彈一下。用 _set 攔截 tracked_property 的寫入（含 label.text = x）。
-## 也可手動呼叫 punch()。
+## 也可手動呼叫 punch()。幅度乘 UiAnim.amp()、時長乘 UiAnim.motion_scale。
 
 @export var tracked_property: StringName = &"text"
 @export var punch_scale := Vector2(1.35, 0.8)
@@ -20,6 +20,7 @@ func punch() -> void:
 	UiAnim.enable(self)
 	if _tween:
 		_tween.kill()
+	var from := Vector2.ONE + (punch_scale - Vector2.ONE) * UiAnim.amp()
 	_tween = create_tween()
-	_tween.tween_property(self, "offset_transform_scale", Vector2.ONE, duration).from(punch_scale) \
+	_tween.tween_property(self, "offset_transform_scale", Vector2.ONE, UiAnim.dur(duration)).from(from) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
