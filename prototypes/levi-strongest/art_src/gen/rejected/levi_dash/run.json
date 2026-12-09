@@ -1,0 +1,116 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.6.0"
+  },
+  "command": "edit",
+  "created": "2026-12-08T05:11:54.620Z",
+  "name": "levi",
+  "class": "hero",
+  "finish": "hd",
+  "facing": "right",
+  "key": "#FF00FF",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "9923f87333d5b1332a607290bdda84718757eeaf7705e7dd3fa9a00b11f83a07",
+    "bytes": 2065
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "b957fc5b6e51a3613d7bddec668295763c77d3b932a6dcddf222b3fd05b0da7a",
+    "bytes": 1961
+  },
+  "references": [
+    {
+      "role": "edit",
+      "ordinal": "FIRST",
+      "path": "../../masters/levi/master.png",
+      "sha256": "f0472656ac0c74aa70fcc6a0697edb6befff89b12e56d4eb4e0551a2d23cebbf",
+      "bytes": 465055
+    }
+  ],
+  "media": {
+    "cli": "route_media.py",
+    "cli_source": "sibling",
+    "cli_sha256": "58412767be1916f2cc3b95fbabd7e9b6d426f9fb105a231e45839db98e685728",
+    "route_requested": null,
+    "size": "1024x1024",
+    "args": [],
+    "timeout_s": 1800.0
+  },
+  "takes": [
+    {
+      "take": 1,
+      "exit_code": 0,
+      "seconds": 42.553,
+      "media": {
+        "status": "ok",
+        "route": "local:codex-cli",
+        "sha256": "b237b44cec763debc39a06f4d637dac05e5b97f3a6f53f9da9457002e52d84d5",
+        "estimateUsd": 0.0,
+        "kind": "image",
+        "label": "Codex (local CLI)",
+        "model": "codex-image_gen",
+        "verifiedBefore": true
+      },
+      "copied": false,
+      "artifact": {
+        "path": "takes/take-01/generated.png",
+        "sha256": "b237b44cec763debc39a06f4d637dac05e5b97f3a6f53f9da9457002e52d84d5",
+        "bytes": 1582386,
+        "size": [
+          1254,
+          1254
+        ]
+      },
+      "status": "ok",
+      "route": "local:codex-cli"
+    },
+    {
+      "take": 2,
+      "exit_code": 0,
+      "seconds": 44.705,
+      "media": {
+        "status": "ok",
+        "route": "local:codex-cli",
+        "sha256": "e29707c6e976c7bcb3fe7889e06bb1a76e2df21bf54275c2e9cfd414813b9f9c",
+        "estimateUsd": 0.0,
+        "kind": "image",
+        "label": "Codex (local CLI)",
+        "model": "codex-image_gen",
+        "verifiedBefore": true
+      },
+      "copied": false,
+      "artifact": {
+        "path": "takes/take-02/generated.png",
+        "sha256": "e29707c6e976c7bcb3fe7889e06bb1a76e2df21bf54275c2e9cfd414813b9f9c",
+        "bytes": 1618786,
+        "size": [
+          1254,
+          1254
+        ]
+      },
+      "status": "ok",
+      "route": "local:codex-cli"
+    }
+  ],
+  "status": "ok",
+  "edit": {
+    "still": {
+      "path": "../../masters/levi/master.png",
+      "sha256": "f0472656ac0c74aa70fcc6a0697edb6befff89b12e56d4eb4e0551a2d23cebbf",
+      "bytes": 465055
+    },
+    "change": "the pose: he dashes at full speed toward the RIGHT edge, body leaning far forward, both arms stretched back with the two blades trailing behind him, the scarf-cape and hair streaming back, one leg tucked up; the same costume, colours and size",
+    "keep": "costume, colours, silhouette, proportions, pose, held items and framing",
+    "extra": [],
+    "framing": "the top of the figure about 13 percent below the top edge, its lowest point about 10 percent above the bottom edge, its left-most point about 17 percent from the left edge and its right-most point about 17 percent from the right edge"
+  },
+  "warnings": [],
+  "contact": {
+    "path": "takes.png",
+    "sha256": "3a305c15da8ea590b798083a6fc522ecac95d7d5662bc713f17c0a615b8d7fdb",
+    "bytes": 248416
+  }
+}

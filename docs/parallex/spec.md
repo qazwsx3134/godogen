@@ -454,7 +454,7 @@ frame  0───────5 │ impact │ hitstop 3/5/7 │ 6─────
 | Placeholder | 怪物、受擊、死亡動畫用 HAR 裡的楓之谷素材（`art/placeholder_har/`）。Nexon 版權素材，**整個目錄 gitignore，不提交、不發布**；含這些素材的截圖（`captures/hunt-field.png`）也不提交。沒有素材時怪物顯示綠色方塊，遊戲照常運作 |
 | 命名 | 程式與 UI 一律用原創名稱（綠殼蝸、小菇…），不用原作名稱 |
 | 可提交素材 | 道具圖 MorbidEmber Pixel RPG Starter Pack（MIT；劍類共用兩個圖示，以色調區分）、Kenney Fantasy UI Borders／UI Audio／Interface Sounds（CC0）、Noto Sans TC（OFL）、營地道具圖（本專案自有） |
-| 正式美術 | AI 生圖前要先描述批次，等使用者選「直接生成」或「提供 prompt」（repo 規範） |
+| 正式美術 | AI 生圖前要先描述批次，等使用者選「直接生成」或「提供 prompt」（repo 規範）。2026-12-08 起由另一條 2D 像素 pipeline（紙娃娃主角已完成）製作，交接規格見 [art-handoff-2026-12-08.md](art-handoff-2026-12-08.md)；畫風是否改回「世界像素、UI 非像素」待使用者確認（交接文件 §0） |
 
 ---
 

@@ -1,0 +1,19 @@
+# Generation takes, logs and pipeline intermediates: reproducible from specs/ and prompts/, too big to version.
+# Kept: specs/, prompts/, export_assets.py, README.md, masters/*/{master_rgba.png,master.json,spec.json,prompt.txt},
+# proc/*/single-*.png, gen/{chapter1,chapter2,ground}/generated.png (+ job.json, prompt.txt).
+gen-*.log
+gen-*.progress.jsonl
+gen/levi-rejected-v1/
+gen/*/takes/
+gen/*/takes.png
+gen/icons_*/
+masters/*/master.png
+masters/*/source.png
+proc/*/raw-sheet*.png
+proc/*/sheet-transparent.png
+proc/*/animation.gif
+.forge/
+gen/h3d/
+# Commercial figure photos the user keeps for reference only (copyrighted): never commit.
+levi_front.webp
+levi_back.jpg

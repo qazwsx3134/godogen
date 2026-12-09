@@ -1,0 +1,14 @@
+{
+  "name": "titan_armored",
+  "subject": "a chibi cartoon armored giant, full body",
+  "identity": "Cute chibi proportions: a big square head and a broad stocky body with thick arms. Dark slate-grey skin. Pale white-blue crystal armor plates cover the chest, the shoulders, the forearms and the shins, with bright white edges. Small glowing pale cyan eyes and a grumpy frown. Plain dark loincloth. No weapon.",
+  "pose": "standing firm with fists clenched, guarding",
+  "facing": "front",
+  "view": "three-quarter front view from slightly above",
+  "class": "boss",
+  "finish": "hd",
+  "genre": "for a cute 2.5D mobile action game",
+  "pronoun": "it",
+  "opaque_parts": "crystal armor plates",
+  "extra": "Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes. Tough but cute, no blood."
+}

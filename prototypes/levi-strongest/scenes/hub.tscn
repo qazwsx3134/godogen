@@ -1,0 +1,373 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hub.gd" id="1_s6eg2"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/chapter1.png" id="2_glsmu"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/star.png" id="3_phvbg"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/energy.png" id="4_3q32m"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/lock.png" id="5_8hrlh"]
+[ext_resource type="PackedScene" path="res://scenes/inventory.tscn" id="6_5ox4q"]
+[ext_resource type="PackedScene" path="res://scenes/talent_tree.tscn" id="7_mw5nc"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/shop.png" id="8_7t3s2"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/equipment.png" id="9_7n2o6"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/battle.png" id="10_rtbv5"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/talents.png" id="11_qrwm6"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/settings.png" id="12_0vypl"]
+
+[node name="Hub" type="Control" unique_id=1696275445]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_s6eg2")
+
+[node name="Background" type="ColorRect" parent="." unique_id=969831129]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.07, 0.09, 0.18, 1)
+
+[node name="Backdrop" type="TextureRect" parent="." unique_id=1303189365]
+unique_name_in_owner = true
+modulate = Color(0.45, 0.48, 0.6, 1)
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = ExtResource("2_glsmu")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="TopBar" type="MarginContainer" parent="." unique_id=1044754780]
+layout_mode = 0
+anchor_right = 1.0
+offset_bottom = 84.0
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+
+[node name="Row" type="HBoxContainer" parent="TopBar" unique_id=207960392]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LevelIcon" type="TextureRect" parent="TopBar/Row" unique_id=232121073]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_phvbg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LevelBox" type="VBoxContainer" parent="TopBar/Row" unique_id=1330597004]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="LevelLabel" type="Label" parent="TopBar/Row/LevelBox" unique_id=131432212]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 24
+text = "Lv 1"
+vertical_alignment = 1
+
+[node name="ExpBar" type="ProgressBar" parent="TopBar/Row/LevelBox" unique_id=49037921]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 16)
+layout_mode = 2
+show_percentage = false
+
+[node name="Gap" type="Control" parent="TopBar/Row" unique_id=1518419070]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StaminaPill" type="PanelContainer" parent="TopBar/Row" unique_id=611431531]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Pill"
+
+[node name="Row" type="HBoxContainer" parent="TopBar/Row/StaminaPill" unique_id=604006110]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EnergyIcon" type="TextureRect" parent="TopBar/Row/StaminaPill/Row" unique_id=2142900286]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_3q32m")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Stamina" type="VBoxContainer" parent="TopBar/Row/StaminaPill/Row" unique_id=605639927]
+layout_mode = 2
+theme_override_constants/separation = -4
+
+[node name="StaminaLabel" type="Label" parent="TopBar/Row/StaminaPill/Row/Stamina" unique_id=457721439]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "20/20"
+vertical_alignment = 1
+
+[node name="StaminaTimer" type="Label" parent="TopBar/Row/StaminaPill/Row/Stamina" unique_id=1257275067]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+vertical_alignment = 1
+
+[node name="Pages" type="Control" parent="." unique_id=598461050]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 90.0
+offset_bottom = -108.0
+
+[node name="ShopPage" type="CenterContainer" parent="Pages" unique_id=1637091284]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Pages/ShopPage" unique_id=628338621]
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Pages/ShopPage/Panel" unique_id=1788448767]
+custom_minimum_size = Vector2(300, 220)
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Pages/ShopPage/Panel/Column" unique_id=369528150]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 34
+text = "商店"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Lock" type="TextureRect" parent="Pages/ShopPage/Panel/Column" unique_id=966867415]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("5_8hrlh")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Pages/ShopPage/Panel/Column" unique_id=24662144]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "尚未開放"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SettingsPage" type="CenterContainer" parent="Pages" unique_id=1317964330]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Pages/SettingsPage" unique_id=1740626668]
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Pages/SettingsPage/Panel" unique_id=1946942063]
+custom_minimum_size = Vector2(300, 220)
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Pages/SettingsPage/Panel/Column" unique_id=1528272392]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 34
+text = "設定"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Lock" type="TextureRect" parent="Pages/SettingsPage/Panel/Column" unique_id=1101844516]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("5_8hrlh")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="Pages/SettingsPage/Panel/Column" unique_id=645623093]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "尚未開放"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="GearPage" parent="Pages" unique_id=431862380 instance=ExtResource("6_5ox4q")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+
+[node name="TalentPage" parent="Pages" unique_id=858323475 instance=ExtResource("7_mw5nc")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+
+[node name="ChapterPage" type="CenterContainer" parent="Pages" unique_id=8093928]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Pages/ChapterPage" unique_id=1643563955]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ChapterName" type="Label" parent="Pages/ChapterPage/Box" unique_id=2098880450]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 34
+text = "第 1 章"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Nav" type="HBoxContainer" parent="Pages/ChapterPage/Box" unique_id=396977804]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PrevButton" type="Button" parent="Pages/ChapterPage/Box/Nav" unique_id=849018886]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 90)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 28
+text = "<"
+
+[node name="Card" type="PanelContainer" parent="Pages/ChapterPage/Box/Nav" unique_id=752039038]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="ChapterArt" type="TextureRect" parent="Pages/ChapterPage/Box/Nav/Card" unique_id=1004255801]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 420)
+layout_mode = 2
+texture = ExtResource("2_glsmu")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="LockedCover" type="CenterContainer" parent="Pages/ChapterPage/Box/Nav/Card" unique_id=1501978751]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LockIcon" type="TextureRect" parent="Pages/ChapterPage/Box/Nav/Card/LockedCover" unique_id=750981320]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5_8hrlh")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NextButton" type="Button" parent="Pages/ChapterPage/Box/Nav" unique_id=582321479]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 90)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 28
+text = ">"
+
+[node name="BestLabel" type="Label" parent="Pages/ChapterPage/Box" unique_id=317072681]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "還沒挑戰過"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartButton" type="Button" parent="Pages/ChapterPage/Box" unique_id=866614110]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 88)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"PrimaryButton"
+theme_override_constants/icon_max_width = 44
+theme_override_font_sizes/font_size = 38
+text = "開始　5"
+icon = ExtResource("4_3q32m")
+icon_alignment = 2
+expand_icon = true
+
+[node name="BottomBar" type="HBoxContainer" parent="." unique_id=1945241225]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -104.0
+theme_override_constants/separation = 0
+
+[node name="ShopTab" type="Button" parent="BottomBar" unique_id=1530722700]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 52
+toggle_mode = true
+text = "商店"
+icon = ExtResource("8_7t3s2")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="GearTab" type="Button" parent="BottomBar" unique_id=306128805]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 52
+toggle_mode = true
+text = "裝備"
+icon = ExtResource("9_7n2o6")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="ChapterTab" type="Button" parent="BottomBar" unique_id=119720308]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.3
+focus_mode = 0
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 64
+toggle_mode = true
+text = "戰役"
+icon = ExtResource("10_rtbv5")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="TalentTab" type="Button" parent="BottomBar" unique_id=1297094737]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 52
+toggle_mode = true
+text = "天賦"
+icon = ExtResource("11_qrwm6")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="SettingsTab" type="Button" parent="BottomBar" unique_id=409265857]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 52
+toggle_mode = true
+text = "設定"
+icon = ExtResource("12_0vypl")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true

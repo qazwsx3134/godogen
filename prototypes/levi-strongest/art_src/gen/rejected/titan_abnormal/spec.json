@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "titan_abnormal",
+  "subject": "a chibi cartoon lanky giant, full body",
+  "identity": "Cute chibi proportions but lanky: a long narrow head with wide staring round eyes and a small open mouth, messy short dark hair strands, very long thin arms and legs, hunched forward. Pale grey-green skin with dark charcoal vertical stripes painted on the body and limbs. Wears a ragged dark grey cloth around the waist. No weapon.",
+  "pose": "running fast with long arms swinging",
+  "recap": null,
+  "facing": "front",
+  "facing_parts": null,
+  "view": "three-quarter front view from slightly above",
+  "class": "boss",
+  "finish": "hd",
+  "key": "#FF00FF",
+  "genre": "for a cute 2.5D mobile action game",
+  "pronoun": "it",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": "Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes. Silly and twitchy, not scary, no blood."
+}

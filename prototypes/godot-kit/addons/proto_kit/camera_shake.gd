@@ -16,14 +16,14 @@ extends RefCounted
 ## While shaking this object exclusively owns those two properties. Call reset() before handing them back.
 
 ## The camera to shake. Nothing happens to the camera while this is null (trauma still drains).
-var camera: Camera2D
+var camera: Camera2D:
 	set(value):
 		if camera == value:
 			return
 		_release_camera()
 		camera = value
 ## Accessibility: scales how far the camera moves. 0 = the camera never shakes (trauma is not even collected).
-var shake_scale: float = 1.0
+var shake_scale: float = 1.0:
 	set(value):
 		shake_scale = value
 		if value <= 0.0:

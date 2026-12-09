@@ -1,0 +1,176 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.6.0"
+  },
+  "created": "2026-12-08T05:14:39.680Z",
+  "name": "levi",
+  "subject": "a chibi young scout soldier hero, full body",
+  "identity_recap": "chibi young scout soldier hero, full body (Cute chibi proportions: a big head about one third of the total height, small sturdy body. Fluffy messy chestnut-brown hair sticking up at the back, bright amber eyes, a determined little smile, a small plaster on one cheek. A short deep teal-blue scarf-cape with a yellow trim, a navy-blue padded jacket with brass buttons, grey trousers, brown leather belts across the thighs and waist, a small silver gas canister on each hip, chunky orange-brown boots. He holds one short straight steel blade in each hand, both blades pointing down and back)",
+  "facing": "right",
+  "view": "three-quarter front view from slightly above",
+  "finish": "hd",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      79,
+      138,
+      945,
+      926
+    ],
+    "anchor": [
+      749.5,
+      926.0
+    ],
+    "opaque_area_px": 307544,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "5e75540cf1ae3cb315df588e7222820a8647014c043f2ef09e8d2900a02d2cc6",
+      "bytes": 551839,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "f4b260eec3a9a2078fb2d54b0999a4a2757f64e6be26672926c5743b374cff0e",
+      "bytes": 636956,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "b237b44cec763debc39a06f4d637dac05e5b97f3a6f53f9da9457002e52d84d5",
+      "bytes": 1582386,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "b957fc5b6e51a3613d7bddec668295763c77d3b932a6dcddf222b3fd05b0da7a",
+      "bytes": 1961
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "9923f87333d5b1332a607290bdda84718757eeaf7705e7dd3fa9a00b11f83a07",
+      "bytes": 2065
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      122,
+      201,
+      1110,
+      1100
+    ],
+    "crop_box": [
+      116,
+      195,
+      1116,
+      1106
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.8765294771968855,
+    "offset": [
+      -27.94215795328148,
+      -38.18242491657398
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 3962,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "local:codex-cli",
+  "provenance": {
+    "command": "edit",
+    "run": "../../gen/levi_dash",
+    "take": 1,
+    "source_name": "generated.png",
+    "source_sha256": "b237b44cec763debc39a06f4d637dac05e5b97f3a6f53f9da9457002e52d84d5",
+    "media": {
+      "status": "ok",
+      "route": "local:codex-cli",
+      "sha256": "b237b44cec763debc39a06f4d637dac05e5b97f3a6f53f9da9457002e52d84d5",
+      "estimateUsd": 0.0,
+      "kind": "image",
+      "label": "Codex (local CLI)",
+      "model": "codex-image_gen",
+      "verifiedBefore": true
+    },
+    "media_cli_source": "sibling",
+    "edit": {
+      "from": {
+        "path": "../levi/master.png",
+        "sha256": "f0472656ac0c74aa70fcc6a0697edb6befff89b12e56d4eb4e0551a2d23cebbf"
+      },
+      "change": "the pose: he dashes at full speed toward the RIGHT edge, body leaning far forward, both arms stretched back with the two blades trailing behind him, the scarf-cape and hair streaming back, one leg tucked up; the same costume, colours and size"
+    }
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        3.0,
+        251.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.7431205787413292,
+      "distance_from_declared": 5.83
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.01888544814758711,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 402691
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

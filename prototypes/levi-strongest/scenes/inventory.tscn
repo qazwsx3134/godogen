@@ -1,0 +1,165 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory.gd" id="1_hj2ta"]
+[ext_resource type="Texture2D" path="res://assets/art/chars/levi.png" id="2_ty45s"]
+
+[node name="Inventory" type="ColorRect" unique_id=431862380]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.08, 0.1, 0.2, 0.94)
+script = ExtResource("1_hj2ta")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1676950656]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Box" type="VBoxContainer" parent="Margin" unique_id=2003764554]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="Label" parent="Margin/Box" unique_id=870440499]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 30
+text = "裝備"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Top" type="HBoxContainer" parent="Margin/Box" unique_id=1699347949]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Left" type="VBoxContainer" parent="Margin/Box/Top" unique_id=1629805041]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="SlotHead" type="Button" parent="Margin/Box/Top/Left" unique_id=817612570]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 112)
+layout_mode = 2
+theme_override_constants/icon_max_width = 60
+theme_override_font_sizes/font_size = 16
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="SlotBody" type="Button" parent="Margin/Box/Top/Left" unique_id=101815665]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 112)
+layout_mode = 2
+theme_override_constants/icon_max_width = 60
+theme_override_font_sizes/font_size = 16
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="Hero" type="PanelContainer" parent="Margin/Box/Top" unique_id=222288909]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="Preview" type="TextureRect" parent="Margin/Box/Top/Hero" unique_id=979847682]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 236)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_ty45s")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Right" type="VBoxContainer" parent="Margin/Box/Top" unique_id=1489565826]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="SlotWeapon" type="Button" parent="Margin/Box/Top/Right" unique_id=1134434067]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 112)
+layout_mode = 2
+theme_override_constants/icon_max_width = 60
+theme_override_font_sizes/font_size = 16
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="SlotFeet" type="Button" parent="Margin/Box/Top/Right" unique_id=2081587366]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 112)
+layout_mode = 2
+theme_override_constants/icon_max_width = 60
+theme_override_font_sizes/font_size = 16
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+
+[node name="Detail" type="Label" parent="Margin/Box" unique_id=1847240670]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "點背包裡的裝備查看；點左右的裝備欄卸下"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Box" unique_id=1604994134]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="EquipButton" type="Button" parent="Margin/Box/Actions" unique_id=1508191623]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 64)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 28
+text = "裝備"
+
+[node name="MergeButton" type="Button" parent="Margin/Box/Actions" unique_id=1396564325]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 64)
+layout_mode = 2
+theme_type_variation = &"GreenButton"
+theme_override_font_sizes/font_size = 28
+text = "三合一"
+
+[node name="BagTitle" type="Label" parent="Margin/Box" unique_id=1222869402]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 22
+text = "背包"
+vertical_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Box" unique_id=1073740695]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Bag" type="GridContainer" parent="Margin/Box/Scroll" unique_id=1067980360]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 4
+
+[node name="Empty" type="Label" parent="Margin/Box" unique_id=1596680702]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.8, 1)
+theme_override_font_sizes/font_size = 18
+text = "背包是空的：打倒巨人會掉落裝備箱"
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="Margin/Box" unique_id=1455158250]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "關閉"

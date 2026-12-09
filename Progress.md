@@ -10,6 +10,7 @@
 
 | commit | 日期 | 做了什麼 |
 |---|---|---|
+| 未提交 | 2026-12-08 | levi-strongest：依 `docs/LEVI_FAN_GAME_SPEC.md` 完成 M1～M3，再依使用者回饋重做資源與成長（迴旋技能、掉落補給、三種巨人、刀光殘影、永久天賦、裝備）；之後改成弓箭傳說式章節流程（主畫面五分頁、體力、帳號等級、10 關＋Boss、局內三選一、天使、閘門、復活），完成 Boss 與空中轉向天賦；再改成 2.5D（3D 鏡頭）、用 agent-sprite-forge 生成原創圖示／章節卡、弓箭傳說風格主題與版面；戰場再改回 2D，用 Kenney Isometric Miniature 斜視角素材（地板、城牆、石柱、8 方向 Male 角色），2.5D 畫面保留但預設關閉。rules／play／run 測試通過，等手動驗收；另修 godot-kit `camera_shake.gd` 語法錯誤 |
 | 本次提交（以 `git log -1 -- prototypes/godot-ui` 查核） | 2026-11-28 | feat(godot-ui): 新增奇幻主題場景與四套 Kenney 共用素材，場景匯入和奇幻測試通過，舊 UI 測試的音效錯誤可在基準重現 |
 | 本次提交（以 `git log -1 -- AGENTS.md` 查核） | 2026-11-28 | docs(repo): 加入共用 F1 開發面板和外部 3D 素材索引的使用原則，供後續 Godot 原型套用。純文件更新 |
 | 本次提交（以 `git log -1 -- docs/mz-dream` 查核） | 2026-11-28 | docs(mz-dream): 收錄鏡頭、草地、角色遮擋的 WebGL 畫面研究與參考圖集，PNG 標頭和切框 JSON 驗證通過 |

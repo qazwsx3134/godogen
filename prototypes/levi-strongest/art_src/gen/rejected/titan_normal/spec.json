@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "titan_normal",
+  "subject": "a chibi cartoon giant, full body",
+  "identity": "Cute chibi proportions: a huge round bald head about two fifths of the height, a pot belly and short stubby arms and legs. Pinkish-tan skin, small dull dot eyes, a wide goofy grin with big square teeth, tiny ears. Wears only a plain brown cloth loincloth tied with a rope. No hair, no weapon.",
+  "pose": "lumbering forward with arms slightly raised",
+  "recap": null,
+  "facing": "front",
+  "facing_parts": null,
+  "view": "three-quarter front view from slightly above",
+  "class": "boss",
+  "finish": "hd",
+  "key": "#FF00FF",
+  "genre": "for a cute 2.5D mobile action game",
+  "pronoun": "it",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": "Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes. Funny, not scary, no blood."
+}

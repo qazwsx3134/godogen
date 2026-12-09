@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "levi",
+  "subject": "a chibi young scout soldier hero, full body",
+  "identity": "Cute chibi proportions: a big head about one third of the total height, small sturdy body. Fluffy messy chestnut-brown hair sticking up at the back, bright amber eyes, a determined little smile, a small plaster on one cheek. A short deep teal-blue scarf-cape with a yellow trim, a navy-blue padded jacket with brass buttons, grey trousers, brown leather belts across the thighs and waist, a small silver gas canister on each hip, chunky orange-brown boots. He holds one short straight steel blade in each hand, both blades pointing down and back.",
+  "pose": "standing ready, knees slightly bent, weight forward",
+  "recap": "chibi young scout soldier hero, full body (Cute chibi proportions: a big head about one third of the total height, small sturdy body. Fluffy messy chestnut-brown hair sticking up at the back, bright amber eyes, a determined little smile, a small plaster on one cheek. A short deep teal-blue scarf-cape with a yellow trim, a navy-blue padded jacket with brass buttons, grey trousers, brown leather belts across the thighs and waist, a small silver gas canister on each hip, chunky orange-brown boots. He holds one short straight steel blade in each hand, both blades pointing down and back)",
+  "facing": "right",
+  "facing_parts": null,
+  "view": "three-quarter front view from slightly above",
+  "class": "hero",
+  "finish": "hd",
+  "key": "#FF00FF",
+  "genre": "for a cute 2.5D mobile action game",
+  "pronoun": "he",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": "hair, cloak, blades",
+  "extra": "Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes. An original character: not based on any existing anime or game character; no military uniform look, no emblem or symbol anywhere."
+}

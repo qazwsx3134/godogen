@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "levi",
+  "subject": "a chibi young scout soldier hero, full body",
+  "identity": "Cute chibi proportions: a big head about one third of the total height, small sturdy body. Short neat jet-black hair with a straight fringe, sharp calm grey eyes, small serious mouth. A short olive-green cloak with the hood down, fastened at the neck with a plain bronze clasp; a tan leather jacket; white trousers; brown leather harness straps crossing the thighs and waist; a small silver gas canister on each hip; knee-high dark brown boots. He holds one short straight steel blade in each hand, both blades pointing down and back.",
+  "pose": "standing ready, knees slightly bent, weight forward",
+  "recap": null,
+  "facing": "right",
+  "facing_parts": null,
+  "view": "three-quarter front view from slightly above",
+  "class": "hero",
+  "finish": "hd",
+  "key": "#FF00FF",
+  "genre": "for a cute 2.5D mobile action game",
+  "pronoun": "he",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": "hair, cloak, blades",
+  "extra": "Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes. No emblem or symbol anywhere on the clothes."
+}

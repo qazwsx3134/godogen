@@ -69,6 +69,7 @@
 
 - **test_kit `_press` 點到清單裡別的列，或什麼都沒點到**（2026-12-01，parallax-camp）：程式剛重填 ScrollContainer 裡的列表，新列還沒排版就呼叫 `_press`，`ensure_control_visible` 用的是舊的尺寸，捲動位置錯 → 重填清單後先 `await _frames(3)` 再按；要按的列在第一頁以外時特別容易遇到。
 - **測試直接呼叫場景的方法推進狀態，結果每幀被重設**（2026-12-01，parallax-camp）：場景自己的 `_physics_process` 也在跑同一段邏輯（例如手動模式每幀把 `_engaged` 清空），兩邊互相覆蓋 → 由測試驅動的那幾幀先 `set_physics_process(false)`，測完再打開。
+- **測試裡按鈕、點擊都「沒反應」，單獨跑卻正常**（2026-12-08，levi-strongest）→ 前一個案例手動 `root.add_child()` 的全螢幕 UI scene 還在：`change_scene_to_file()` 只釋放 `current_scene`，手動加的節點要自己 `queue_free()`。查法：印 `root.get_children()`。
 
 ## Scene、UI 與 Godot API
 
@@ -135,6 +136,11 @@
 - **godot-kit `camera_shake.gd` 只吃 Camera2D**（2026-11-26，one-more-rock）→ 3D 第一人稱的命中後座用 Camera3D 的 `h_offset`／`v_offset` tween 回 0；只移投影，不影響瞄準與視角。
 - **同一個 ButtonGroup 設在幾個子場景實例上，讀回來卻各自一組、不互斥**：ButtonGroup 預設 `resource_local_to_scene = true`，每個實例各複製一份（2026-11-27，godot-ui）→ 用產生器建時設 `resource_local_to_scene = false`；改實例內子節點屬性前先 `root.set_editable_instance(實例, true)`，否則 `pack()` 不會存。
 - **在 `project.godot` 開 `window/stretch/aspect="expand"` 讓寬手機多看一點，其他場景的鏡頭取景測試全倒**（2026-11-30，parallax-camp）→ headless 視窗比例不同，viewport 不再是 480×270。只有需要的場景在 `_ready` 設 `get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND`。
+- **headless 產生器存出的 scene 根節點沒有腳本，`SceneBuilder.save_scene` 仍回報 ok**（2026-12-07，levi-strongest）→ 根節點腳本（或它 preload 的檔）parse 失敗時，`node.script = load(...)` 會靜靜變成 null。本次原因是 kit 的 `camera_shake.gd` 有 setter 的屬性宣告少了結尾冒號（已在 godot-kit 修正）。產生 scene 後 `grep -c "<腳本名>.gd" <scene>.tscn` 確認腳本有存進去，並先跑一次 `--editor --quit` 看有沒有 SCRIPT ERROR。(×2：同一天，子 scene 實例的腳本 parse 失敗時，父 scene 存出 `script = null` 覆寫，執行才報 `Nonexistent function`；產生後 `grep -c "script = null" scenes/*.tscn` 應為 0) (×3：2026-12-08，`var x := callable.call(...) if ... else ...` 推斷成 Variant，「警告當錯誤」讓 `player_controller.gd` parse 失敗，`main.tscn` 的兵長存成 `script = null`；要寫明型別 `var x: bool = ...`)
+- **產生器把全螢幕的 UI 子 scene（`inventory.tscn` 這種 anchors 撐滿的根節點）實例化到一般 Control 底下，執行時尺寸是 0×0、點不到**（2026-12-08，levi-strongest）→ `PackedScene.pack()` 在實例上存了 `layout_mode = 0` 覆寫，讀回時把實例自己的 anchors 清掉。存檔前在實例上 `set("layout_mode", 1)` 再 `set_anchors_and_offsets_preset(PRESET_FULL_RECT)`，`.tscn` 裡應看到 `layout_mode = 1`、`anchors_preset = 15`；CanvasLayer 底下不受影響。（[levi-strongest](levi-strongest/tools/build_scenes.gd) `_hub()`）
+- **2D 圖立在 60° 俯角的 3D 鏡頭前，看起來被壓扁**（2026-12-08，levi-strongest）→ 直立看板（`lean` 0）被俯角 cos 縮短一半。AI 生的角色本身已是「略俯視」畫法，看板 `lean` 用 0.7～0.8（往鏡頭仰），skill `sprite-actors-3d` §3 的表。
+- **GL Compatibility 下 3D 草地、Kenney 模型亮到發白、樹變青色**（2026-12-08，levi-strongest）→ 生圖的草地本身很飽和；把方向光降到 0.5、環境光 0.3、filmic tonemap，草地 shader 再乘色調 (0.55, 0.65, 0.45)。調亮度看「沒有半透明遮罩」的截圖，遮罩下的截圖會騙人。
+- **`for t: Node2D in list` 在清單裡有已釋放的節點時，報「Trying to assign invalid previously freed instance」**（2026-12-08，levi-strongest）→ 帶型別的迴圈變數會在賦值當下檢查，迴圈裡的 `is_instance_valid(t)` 來不及擋。可能有已釋放節點的清單，迴圈變數不要寫型別（lambda 的參數也一樣）。回歸測試的做法：先 `free()` 一隻、留在清單裡，再跑一幀；`run_tests.sh` 遇到 SCRIPT ERROR 就會判失敗（[`test_run.gd`](levi-strongest/tests/test_run.gd) 的 `_test_view_3d`）。同一天又遇到一次（×2）：節點在自己的 `_process` 裡 `queue_free()`，可是管清單的人只在 `_physics_process` 的某些狀態下才清（暫停、選卡時不跑），恢復後 `titans[i].dead` 讀到已釋放的節點。清單一律先用 `is_instance_valid` 篩掉；如果別人也拿著同一個陣列，要在原陣列上 `remove_at`，不能換成新陣列。
 
 ## 匯出與網頁版
 
@@ -194,6 +200,7 @@
 
 - **匯入 Polyfork GLB 後模型只有白色**（2026-11-27，one-more-rock）→ 檢查網格材質是否使用 `COLOR_0`。有頂點色的網格在匯入時啟用 `vertex_color_use_as_albedo`，保留線性色彩，並重新匯出 Web 驗證。（[匯入腳本](one-more-rock/assets/polyfork/vertex_color_import.gd)）
 - **為了讓 UI 用高解析度，把像素世界的 Camera2D 放大 3 倍，結果 `Parallax2D` 各層往上錯位、地面上方露出背景色**（2026-11-30，parallax-camp）→ Parallax2D 用螢幕座標算視差，不跟鏡頭縮放。把世界放進 `SubViewport`（原生 480×270，`SubViewportContainer.stretch_shrink=3`），UI 與傷害數字放在外層高解析度畫布，數字每幀用 `SubViewport.get_canvas_transform()` 換算位置。
+- **Kenney mini 角色的動作只播一次就停在最後一格**（2026-12-08，levi-strongest）→ GLB 匯入後的動畫預設不循環；在 `_ready` 把 idle、walk、sprint 等片段設成 `Animation.LOOP_LINEAR`（[`mini_actor.gd`](levi-strongest/scripts/mini_actor.gd)）。這些動畫資源由同一個模型的所有實例共用，設一次就全部生效。另外 mini-forest 的 `rocks-high` 原點在模型中心，不在底部，放置時要往上抬半個高度。
 
 ## 音效與手機震動
 

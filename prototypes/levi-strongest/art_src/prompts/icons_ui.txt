@@ -1,0 +1,19 @@
+Create exactly ONE image, 1536x1024 (3:2 landscape). A sheet of separate game UI icons arranged in a grid of 3 rows x 4 columns, read left to right, top row first. Each icon sits centred in its own invisible cell with a generous empty margin (at least 15 percent of the cell) on every side; no icon touches or crosses a cell edge; no gutters, separators, grid lines, frames, tiles or backgrounds behind the icons are drawn. All icons share one size and one style.
+
+Style: premium glossy cartoon mobile-game icons: chunky rounded shapes, a thick clean dark outline, bright saturated colours, cel shading with soft highlights and a slight 3D look, readable at small size. No text, no letters, no numbers, no logo, no watermark, no signature, no UI frame. No pink or purple anywhere. Every icon is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft shadow under it.
+
+Background: solid flat pure magenta #FF00FF everywhere outside the icons, no shadow, no ground, no glow on the background.
+
+Icons:
+1. a brown leather coin pouch with gold coins peeking out
+2. a steel knight helmet in front of a round wooden shield
+3. two crossed steel swords with gold hilts
+4. an open green spellbook with a glowing yellow star above it
+5. a silver cog gear
+6. a yellow lightning bolt
+7. a gold star badge
+8. a steel padlock
+9. a glossy red heart
+10. a small silver gas canister with a blue band and a brass valve on top
+11. a bundle of three short steel blades tied with a brown leather strap
+12. a small wooden treasure chest with gold trim

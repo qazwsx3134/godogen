@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "tree",
+  "subject": "a giant ancient cartoon tree, whole tree",
+  "identity": "A thick short trunk with warm brown bark and big gnarled roots spreading at the base, a huge round bushy canopy made of a few big puffy clumps of rich green leaves with lighter yellow-green highlights on top, a few tiny red berries. The canopy is wider than it is tall.",
+  "pose": null,
+  "recap": "giant ancient cartoon tree, whole tree (A thick short trunk with warm brown bark and big gnarled roots spreading at the base, a huge round bushy canopy made of a few big puffy clumps of rich green leaves with lighter yellow-green highlights on top, a few tiny red berries. The canopy is wider than it is tall)",
+  "facing": "none",
+  "facing_parts": null,
+  "view": "three-quarter front view from slightly above",
+  "class": "prop",
+  "finish": "hd",
+  "key": "#FF00FF",
+  "genre": "for a cute 2.5D mobile action game",
+  "pronoun": "it",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": "Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes, matching chunky chibi characters."
+}

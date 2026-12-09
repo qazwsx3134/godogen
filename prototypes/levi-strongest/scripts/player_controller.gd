@@ -1,0 +1,633 @@
+extends CharacterBody2D
+## Levi: the only authority for player motion and shot state (spec §4.2).
+## Input capture lives here too, including the air turn (talent): during a flight, press anywhere and drag to re-aim
+## once per charge; Levi hangs in place (world slowed like aiming) and the release replaces his velocity.
+## Main drives step(combat_dt) once per physics tick, after the clock.
+
+signal shot_started(shot_id: int, initial_velocity: Vector2)
+signal shot_finished(shot_id: int, kills: int, reason: StringName)
+signal enemy_hit(target_id: int, damage: float, hit_position: Vector2)
+signal enemy_killed(target_id: int, shot_id: int, hit_position: Vector2)
+signal bounced(hit_position: Vector2, bumper: bool)
+signal pursued(from: Vector2, to: Vector2)
+signal blocked(hit_position: Vector2)  ## armored front bounced the blade
+signal blade_swapped(spares_left: int)
+signal spin_started
+signal air_turned(velocity: Vector2)
+
+enum State { READY, AIMING, FLYING, RECOVERING, DISABLED, REAIM }
+
+const Rules = preload("res://scripts/combat_rules.gd")
+const Talents = preload("res://scripts/talents.gd")
+const Armory = preload("res://scripts/armory.gd")
+const BuildStats = preload("res://scripts/build_stats.gd")
+const SoldierLook = preload("res://scripts/soldier_look.gd")
+const Look = preload("res://scripts/look.gd")
+const MOUSE_POINTER := -100
+const NO_POINTER := -1
+const TRAIL_POINTS := 14
+
+var cfg: CombatConfig
+var clock: Node
+var titans: Array = []
+var bounds := Rect2(0, 100, 540, 760)
+
+var state := State.READY
+## Talents + equipped gear (scripts/build_stats.gd). Read-only here.
+var abilities: RefCounted = BuildStats.new(Talents.new(), Armory.new())
+
+var shot_id := 0
+var combo := 0
+var best_combo := 0
+var run_kills := 0
+## Run resources that carry over between shots; RunDirector refills them at run start, drops top them up.
+var gas := 10.0
+var sharpness := 1.0
+var spare_blades := 4
+var energy := 0.0
+var spin_left := 0.0
+var flight_time := 0.0
+var air_turns_left := 0
+var preview: PackedVector2Array = []
+
+var _pointer := NO_POINTER
+var _anchor := Vector2.ZERO
+var _aim_point := Vector2.ZERO
+var _recover_left := 0.0
+var _last_hit := {}  # titan id -> flight_time of last hit (per shot)
+var _trail: PackedVector2Array = []
+var _probe := KinematicCollision2D.new()
+
+var _facing := Vector2.UP
+var _pursuits := 0
+var _last_pursuit := -INF
+var _spin_angle := 0.0
+var _incoming := Vector2.ZERO  # velocity held during an air turn; restored on cancel
+## 2.5D view (scripts/view3d.gd): screen -> ground point, and "does this press land on Levi's body". Unset = plain 2D.
+var screen_to_world: Callable
+var press_hits: Callable
+
+
+func setup(config: CombatConfig, combat_clock: Node, targets: Array, arena: Rect2, build: RefCounted) -> void:
+	cfg = config
+	clock = combat_clock
+	titans = targets
+	bounds = arena
+	abilities = build
+	refill()
+
+
+## Full gas and blades, no energy: the start of a run.
+func refill() -> void:
+	gas = gas_capacity()
+	sharpness = 1.0
+	spare_blades = cfg.spare_blades + abilities.spare_blade_bonus()
+	energy = 0.0
+	spin_left = 0.0
+
+
+func gas_capacity() -> float:
+	return cfg.gas_max * abilities.gas_max_multiplier()
+
+
+func spin_ready() -> bool:
+	return energy >= cfg.energy_max and state == State.FLYING and spin_left <= 0.0
+
+
+## The spin skill: only from a full energy bar, only in flight. Returns true when it started.
+func activate_spin() -> bool:
+	if not spin_ready():
+		return false
+	energy = 0.0
+	spin_left = cfg.spin_duration + abilities.spin_duration_bonus()
+	spin_started.emit()
+	return true
+
+
+func blade_multiplier() -> float:
+	return lerpf(cfg.dull_damage_multiplier, 1.0, sharpness)
+
+
+func _wear_blade() -> void:
+	sharpness -= cfg.blade_wear_per_hit * abilities.blade_wear_multiplier()
+	if sharpness > 0.0:
+		return
+	if spare_blades > 0:
+		spare_blades -= 1
+		sharpness = 1.0
+		blade_swapped.emit(spare_blades)
+	else:
+		sharpness = 0.0
+
+
+func _gain_energy(amount: float) -> void:
+	if spin_left <= 0.0:
+		energy = minf(energy + amount * abilities.energy_multiplier(), cfg.energy_max)
+
+
+## Gameplay input only during active waves. Disabling cancels any aim; a flight is left to force_stop().
+func set_enabled(enabled: bool) -> void:
+	if not enabled:
+		cancel_aim()
+		state = State.DISABLED
+	elif state == State.DISABLED:
+		state = State.READY
+	queue_redraw()
+
+
+## Between waves only: back to a safe spot, no motion.
+func reset_to(at: Vector2) -> void:
+	global_position = at
+	velocity = Vector2.ZERO
+	_trail = PackedVector2Array()
+	if state != State.DISABLED:
+		state = State.READY
+
+
+## Stops a flight safely (wave clear). Counts as a normal shot end.
+func force_stop() -> void:
+	cancel_aim()
+	if state == State.FLYING:
+		_settle(&"wave_clear")
+
+
+## Basic enemy attacks only land on a stationary Levi (spec §7.2): not while aiming or flying.
+func is_vulnerable() -> bool:
+	return state == State.READY or state == State.RECOVERING
+
+
+func spinning() -> bool:
+	return spin_left > 0.0 and state == State.FLYING
+
+
+func attack_reach() -> float:
+	if spinning():
+		return cfg.spin_radius + abilities.spin_radius_bonus() + abilities.reach_bonus()
+	return cfg.slash_reach + abilities.reach_bonus()
+
+
+## Out of gas: the launch still works, but only at minimum power (no softlock).
+func launch_velocity_for(drag: Vector2) -> Vector2:
+	var v := Rules.launch_velocity(drag, cfg)
+	if v == Vector2.ZERO:
+		return v
+	if gas <= 0.0:
+		return v.normalized() * cfg.min_launch_speed
+	return (v * abilities.launch_multiplier()).limit_length(cfg.speed_cap)
+
+
+# --- Input ------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		cancel_aim()
+		return
+	if clock == null or clock.paused:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		# Touch already arrives as ScreenTouch; skip the mouse copy Godot emulates from it.
+		if mb.button_index != MOUSE_BUTTON_LEFT or mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		_on_pointer(MOUSE_POINTER, mb.pressed, mb.position)
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _pointer == MOUSE_POINTER and mm.device != InputEvent.DEVICE_ID_EMULATION:
+			_on_drag(mm.position)
+	elif event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.canceled:
+			if st.index == _pointer:
+				cancel_aim()
+			return
+		_on_pointer(st.index, st.pressed, st.position)
+	elif event is InputEventScreenDrag:
+		var sd := event as InputEventScreenDrag
+		if sd.index == _pointer:
+			_on_drag(sd.position)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		cancel_aim()
+
+
+func _to_world(screen: Vector2) -> Vector2:
+	if screen_to_world.is_valid():
+		return screen_to_world.call(screen)
+	return get_canvas_transform().affine_inverse() * screen
+
+
+func _on_pointer(id: int, pressed: bool, screen: Vector2) -> void:
+	var world := _to_world(screen)
+	if pressed and state == State.FLYING and air_turns_left > 0 and _pointer == NO_POINTER:
+		_begin_air_turn(id, world)
+		get_viewport().set_input_as_handled()
+		return
+	if pressed:
+		if state != State.READY or _pointer != NO_POINTER:
+			return
+		var near: bool = press_hits.call(screen, global_position, cfg.input_hit_radius * 1.5) if press_hits.is_valid() \
+			else world.distance_to(global_position) <= cfg.input_hit_radius
+		if not near:
+			return
+		_pointer = id
+		_anchor = world
+		_aim_point = world
+		state = State.AIMING
+		clock.aiming = true
+		_update_preview()
+		get_viewport().set_input_as_handled()
+	elif id == _pointer and state == State.REAIM:
+		_aim_point = world
+		var turn := launch_velocity_for(_anchor - _aim_point)
+		if turn == Vector2.ZERO:
+			cancel_aim()
+		else:
+			air_turns_left -= 1
+			velocity = turn
+			state = State.FLYING
+			_release_pointer()
+			air_turned.emit(turn)
+		get_viewport().set_input_as_handled()
+	elif id == _pointer:
+		_aim_point = world
+		var v := launch_velocity_for(_anchor - _aim_point)
+		if v == Vector2.ZERO:
+			cancel_aim()
+		else:
+			_release_pointer()
+			launch(v)
+		get_viewport().set_input_as_handled()
+
+
+func _begin_air_turn(id: int, world: Vector2) -> void:
+	_pointer = id
+	_anchor = world
+	_aim_point = world
+	_incoming = velocity
+	velocity = Vector2.ZERO
+	state = State.REAIM
+	clock.aiming = true
+	_update_preview()
+
+
+func _on_drag(screen: Vector2) -> void:
+	if state != State.AIMING and state != State.REAIM:
+		return
+	_aim_point = _to_world(screen)
+	_update_preview()
+
+
+## Escape, touch cancel, focus loss and pause all end a captured gesture without firing.
+func cancel_aim() -> void:
+	if state == State.AIMING:
+		state = State.READY
+	elif state == State.REAIM:
+		velocity = _incoming
+		state = State.FLYING
+	_release_pointer()
+
+
+func _release_pointer() -> void:
+	_pointer = NO_POINTER
+	preview = PackedVector2Array()
+	if clock:
+		clock.aiming = false
+	queue_redraw()
+
+
+func aim_vector() -> Vector2:
+	return _anchor - _aim_point
+
+
+# --- Shot -------------------------------------------------------------------
+
+func launch(v: Vector2) -> void:
+	shot_id += 1
+	combo = 0
+	flight_time = 0.0
+	spin_left = 0.0
+	_pursuits = 0
+	_last_pursuit = -INF
+	air_turns_left = abilities.air_turns()
+	_last_hit.clear()
+	_trail = PackedVector2Array([global_position])
+	velocity = v
+	state = State.FLYING
+	shot_started.emit(shot_id, v)
+
+
+func step(dt: float) -> void:
+	match state:
+		State.FLYING:
+			if dt > 0.0:
+				_fly(dt)
+		State.RECOVERING:
+			_recover_left -= dt
+			if _recover_left <= 0.0:
+				state = State.READY
+		State.REAIM:
+			# The shot's time cap keeps running while Levi hangs in the air (spec §11).
+			flight_time += dt
+			if flight_time >= cfg.max_flight_time:
+				cancel_aim()
+				_settle(&"timeout")
+		_:
+			pass
+	_update_sprite()
+	queue_redraw()
+
+
+func _fly(dt: float) -> void:
+	flight_time += dt
+	gas = maxf(gas - cfg.gas_drain * abilities.gas_drain_multiplier() * dt, 0.0)
+	spin_left = maxf(spin_left - dt, 0.0)
+	_spin_angle += dt * 26.0
+	velocity = Rules.damp(velocity, cfg.damping, dt)
+	var motion := velocity * dt
+	for i in cfg.max_impacts_per_tick:
+		_update_armor_exceptions()
+		var from := global_position
+		var hit := move_and_collide(motion)
+		_resolve_hits(from, global_position)
+		if hit == null:
+			break
+		var left := hit.get_remainder().length() / maxf(motion.length(), 0.001)
+		_collide(hit)
+		motion = velocity * dt * left
+		if motion.length() < 0.01:
+			break
+	_keep_inside()
+	_trail.append(global_position)
+	if _trail.size() > TRAIL_POINTS:
+		_trail.remove_at(0)
+	if velocity.length() < cfg.stop_speed:
+		_settle(&"stopped")
+	elif flight_time >= cfg.max_flight_time:
+		_settle(&"timeout")
+
+
+## Solid contact. Tree: speed bumper (restores speed, costs gas, no boost when out of gas). Abnormal titan: moving
+## bumper that takes the hit. Armored front: plain bounce, no damage. Walls: plain bounce.
+func _collide(hit: KinematicCollision2D) -> void:
+	var collider := hit.get_collider()
+	var titan: Node2D = collider.get_parent() if collider is Node and collider.get_parent().has_method(&"take_hit") else null
+	var restitution := cfg.wall_restitution
+	var bumper := false
+	if collider != null and collider.has_method(&"bump"):
+		if gas > 0.0 and collider.bump(cfg.bumper_cooldown):
+			bumper = true
+			gas = maxf(gas - cfg.tree_gas_cost, 0.0)
+			var speed := minf(maxf(velocity.length() * cfg.bumper_restitution, cfg.tree_min_speed + abilities.tree_speed_bonus()), cfg.speed_cap)
+			velocity = Rules.reflect(velocity, hit.get_normal(), 1.0, cfg.speed_cap).normalized() * speed
+			bounced.emit(hit.get_position(), true)
+			return
+	elif titan != null and titan.kind == &"abnormal":
+		bumper = true
+		restitution = cfg.bumper_restitution
+		_hit_titan(titan, hit.get_position())
+	elif titan != null and titan.kind == &"armored":
+		blocked.emit(hit.get_position())
+	velocity = Rules.reflect(velocity, hit.get_normal(), restitution, cfg.speed_cap)
+	if titan == null or titan.kind != &"armored":
+		bounced.emit(hit.get_position(), bumper)
+
+
+## Armored titans are solid only while Levi cannot cut them: when he is fast enough or comes from the side or back,
+## the body lets him through and the swept slash damages it like any other titan.
+func _update_armor_exceptions() -> void:
+	for titan in titans:
+		if titan.kind != &"armored" or titan.dead:
+			continue
+		if can_cut_armor(titan):
+			add_collision_exception_with(titan.body)
+		else:
+			remove_collision_exception_with(titan.body)
+
+
+func can_cut_armor(titan: Node2D) -> bool:
+	if velocity.length() >= cfg.armored_break_speed:
+		return true
+	var from_titan := (global_position - titan.global_position).normalized()
+	return from_titan.dot(titan.facing) < cos(deg_to_rad(cfg.armored_front_half_angle_deg))
+
+
+## Swept slash along one straight piece of the path: hits in path order, stable id for ties.
+## Abnormal titans are hit by contact (they are bumpers); armored ones only while they can be cut.
+func _resolve_hits(p0: Vector2, p1: Vector2) -> void:
+	var hits: Array = []
+	for titan in titans:
+		if titan.dead or titan.kind == &"abnormal":
+			continue
+		if titan.kind == &"armored" and not can_cut_armor(titan):
+			continue
+		if _last_hit.has(titan.id) and flight_time - _last_hit[titan.id] < cfg.rehit_cooldown:
+			continue
+		var t := Rules.sweep_hit(p0, p1, titan.global_position, titan.radius + attack_reach())
+		if t >= 0.0:
+			hits.append([t, titan.id, titan])
+	hits.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for h in hits:
+		var titan: Node2D = h[2]
+		var killed := _hit_titan(titan, p0.lerp(p1, h[0]))
+		# Basic slash pays speed for each normal titan it cuts through; the spin keeps full speed.
+		if not killed and not spinning() and titan.kind == &"normal":
+			velocity *= 1.0 - cfg.pierce_speed_loss
+
+
+## One damaging hit: blade wear, energy, kill bookkeeping and rewards, pursuit. Returns true on a kill.
+func _hit_titan(titan: Node2D, at: Vector2) -> bool:
+	if _last_hit.has(titan.id) and flight_time - _last_hit[titan.id] < cfg.rehit_cooldown:
+		return false
+	var amount := Rules.damage(velocity.length(), cfg, abilities.damage_multiplier()) * blade_multiplier()
+	_last_hit[titan.id] = flight_time
+	var killed: bool = titan.take_hit(amount, velocity)
+	enemy_hit.emit(titan.id, amount, at)
+	_wear_blade()
+	_gain_energy(cfg.energy_per_hit)
+	if not killed:
+		return false
+	combo += 1
+	run_kills += 1
+	best_combo = maxi(best_combo, combo)
+	_gain_energy(cfg.energy_per_kill)
+	var boost: float = cfg.kill_speed_multiplier + abilities.kill_speed_bonus()
+	if titan.kind == &"abnormal":
+		gas = minf(gas + cfg.abnormal_kill_gas, gas_capacity())
+		boost = cfg.abnormal_kill_speed_multiplier + abilities.kill_speed_bonus()
+	velocity = (velocity * boost).limit_length(cfg.speed_cap)
+	enemy_killed.emit(titan.id, shot_id, at)
+	_try_pursuit(at)
+	return true
+
+
+## Chain pursuit (spec §6.1): after a kill, aim at the nearest living titan inside the forward cone whose line is not
+## blocked by a solid; ties by id. No target = keep flying unchanged. Never teleports.
+func _try_pursuit(from: Vector2) -> void:
+	if not abilities.has(&"chain_pursuit") or _pursuits >= cfg.pursuit_max_per_shot:
+		return
+	if flight_time - _last_pursuit < cfg.pursuit_cooldown or velocity.length() < 1.0:
+		return
+	var target := pursuit_target(from, velocity.normalized())
+	if target == null:
+		return
+	var dir := (target.global_position - from).normalized()
+	var speed := minf(maxf(velocity.length(), cfg.pursuit_min_speed) * cfg.pursuit_speed_boost, cfg.speed_cap)
+	velocity = dir * speed
+	_pursuits += 1
+	_last_pursuit = flight_time
+	pursued.emit(from, target.global_position)
+
+
+func pursuit_target(from: Vector2, forward: Vector2) -> Node2D:
+	var best: Node2D = null
+	var best_d := INF
+	var space := get_world_2d().direct_space_state
+	var cone := cos(deg_to_rad(cfg.pursuit_half_angle_deg))
+	for titan in titans:
+		if titan.dead:
+			continue
+		var to: Vector2 = titan.global_position - from
+		var d := to.length()
+		if d > cfg.pursuit_radius or d < 0.01 or forward.dot(to / d) < cone:
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(from, titan.global_position, collision_mask, [get_rid()])
+		if not space.intersect_ray(ray).is_empty():
+			continue
+		if d < best_d or (is_equal_approx(d, best_d) and titan.id < best.id):
+			best = titan
+			best_d = d
+	return best
+
+
+func _settle(reason: StringName) -> void:
+	velocity = Vector2.ZERO
+	state = State.RECOVERING
+	_recover_left = cfg.recovery_time
+	spin_left = 0.0
+	_trail = PackedVector2Array()
+	shot_finished.emit(shot_id, combo, reason)
+
+
+## Safety net only: walls should already keep Levi inside.
+func _keep_inside() -> void:
+	var inner := bounds.grow(-cfg.body_radius)
+	if not inner.has_point(global_position):
+		push_warning("Levi left the arena at %s; clamped" % global_position)
+		global_position = global_position.clamp(inner.position, inner.end)
+
+
+# --- Preview (read-only, same solids and reflection rule as flight) ----------
+
+func _update_preview() -> void:
+	preview = predict(launch_velocity_for(aim_vector()))
+	queue_redraw()
+
+
+func predict(v: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array([global_position])
+	if v == Vector2.ZERO:
+		return points
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	var pos := global_position
+	var travelled := 0.0
+	var rebounds := 0
+	while travelled < cfg.preview_length and rebounds <= cfg.preview_rebounds:
+		v = Rules.damp(v, cfg.damping, dt)
+		if v.length() < cfg.stop_speed:
+			break
+		var motion := v * dt
+		for i in cfg.max_impacts_per_tick:
+			var from := Transform2D(0.0, pos)
+			if not test_move(from, motion, _probe):
+				pos += motion
+				travelled += motion.length()
+				break
+			pos += _probe.get_travel()
+			travelled += _probe.get_travel().length()
+			points.append(pos)
+			rebounds += 1
+			var collider := _probe.get_collider()
+			var left := _probe.get_remainder().length() / maxf(motion.length(), 0.001)
+			if collider != null and collider.has_method(&"bump") and gas > 0.0:
+				var speed := minf(maxf(v.length() * cfg.bumper_restitution, cfg.tree_min_speed + abilities.tree_speed_bonus()), cfg.speed_cap)
+				v = Rules.reflect(v, _probe.get_normal(), 1.0, cfg.speed_cap).normalized() * speed
+			else:
+				v = Rules.reflect(v, _probe.get_normal(), cfg.wall_restitution, cfg.speed_cap)
+			motion = v * dt * left
+			if rebounds > cfg.preview_rebounds:
+				break
+	points.append(pos)
+	return points
+
+
+# --- Presentation -------------------------------------------------------------
+
+func _update_sprite() -> void:
+	if state == State.FLYING and velocity.length() > 1.0:
+		_facing = velocity.normalized()
+	elif (state == State.AIMING or state == State.REAIM) and aim_vector().length() > cfg.drag_dead_zone:
+		_facing = aim_vector().normalized()
+
+
+## Original placeholder soldier dressed in the equipped gear (scripts/soldier_look.gd); spin blades replace the swords.
+func _draw_body() -> void:
+	var f := _facing
+	var flying := state == State.FLYING
+	if not Look.bodies_2d:  # 2.5D: the billboard is the body; keep the spin blades on the ground
+		if spinning():
+			for i in 2:
+				var a := _spin_angle + PI * i
+				draw_arc(Vector2.ZERO, attack_reach(), a, a + 1.6, 12, Color(0.9, 0.97, 1.0, 0.85), 3.0)
+		return
+	SoldierLook.draw(self, Vector2.ZERO, f, abilities.armory.equipped, flying, 1.0, not spinning())
+	if spinning():
+		# Rotating blades on the spin radius; drawn apart from the body circle.
+		var r := attack_reach()
+		for i in 2:
+			var a := _spin_angle + PI * i
+			draw_arc(Vector2.ZERO, r, a, a + 1.6, 12, Color(0.9, 0.97, 1.0, 0.85), 3.0)
+			draw_arc(Vector2.ZERO, r - 4.0, a + 0.2, a + 1.3, 10, Color(0.7, 0.85, 1.0, 0.5), 2.0)
+		return
+
+
+func _draw() -> void:
+	if state == State.READY:
+		draw_arc(Vector2.ZERO, cfg.input_hit_radius if cfg else 40.0, 0.0, TAU, 40, Color(1, 1, 1, 0.18), 1.5)
+	if _trail.size() > 1:
+		var local := PackedVector2Array()
+		for p in _trail:
+			local.append(to_local(p))
+		draw_polyline(local, Color(0.85, 0.95, 1.0, 0.45), 3.0, true)
+	_draw_body()
+	if state == State.FLYING and spinning():
+		draw_arc(Vector2.ZERO, 14.0, -PI / 2.0, -PI / 2.0 + TAU * spin_left / (cfg.spin_duration + abilities.spin_duration_bonus()), 24,
+			Color(1.0, 0.85, 0.4, 0.9), 2.5)
+	if state == State.REAIM:
+		draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 24, Color(0.6, 0.9, 1.0, 0.9), 2.0)
+	if state != State.AIMING and state != State.REAIM:
+		return
+	var a := aim_vector()
+	var strength := clampf((a.length() - cfg.drag_dead_zone) / (cfg.drag_max - cfg.drag_dead_zone), 0.0, 1.0)
+	var color := Color(1.0, 0.95, 0.75).lerp(Color(1.0, 0.45, 0.25), strength)
+	# Rubber band back to the finger, arrow forward from Levi's center.
+	draw_line(Vector2.ZERO, to_local(_aim_point), Color(1, 1, 1, 0.25), 2.0)
+	if a.length() <= cfg.drag_dead_zone:
+		return
+	var dir := a.normalized()
+	var tip := dir * (26.0 + 50.0 * strength)
+	draw_line(dir * 12.0, tip, color, 4.0)
+	draw_colored_polygon(PackedVector2Array([tip + dir * 10.0, tip + dir.orthogonal() * 7.0, tip - dir.orthogonal() * 7.0]), color)
+	# Dotted path through up to two predicted rebounds.
+	var walked := 0.0
+	for i in range(1, preview.size()):
+		var p0 := to_local(preview[i - 1])
+		var p1 := to_local(preview[i])
+		var seg := p1 - p0
+		var length := seg.length()
+		var d := fmod(18.0 - fmod(walked, 18.0), 18.0)
+		while d < length:
+			draw_circle(p0 + seg * (d / length), 2.0, Color(color, 0.8))
+			d += 18.0
+		walked += length

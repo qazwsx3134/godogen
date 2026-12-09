@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kill_fx.gd" id="1_qxmlo"]
+
+[sub_resource type="Gradient" id="Gradient_sah1f"]
+colors = PackedColorArray(1, 1, 1, 0.85, 0.85, 0.9, 0.9, 0)
+
+[node name="KillFx" type="Node2D" unique_id=1301264697]
+z_index = 5
+script = ExtResource("1_qxmlo")
+
+[node name="Steam" type="CPUParticles2D" parent="." unique_id=587962517]
+unique_name_in_owner = true
+emitting = false
+amount = 14
+lifetime = 0.9
+one_shot = true
+explosiveness = 0.9
+direction = Vector2(0, -1)
+spread = 70.0
+gravity = Vector2(0, -40)
+initial_velocity_min = 25.0
+initial_velocity_max = 70.0
+damping_min = 40.0
+damping_max = 60.0
+scale_amount_min = 5.0
+scale_amount_max = 10.0
+color_ramp = SubResource("Gradient_sah1f")

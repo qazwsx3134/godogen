@@ -1,0 +1,317 @@
+extends "res://addons/proto_kit/test_kit.gd"
+## L2: the playable arena. Spec §12 regression scenarios for M1–M2 (combat mechanics).
+## Each case starts a run, freezes the wave (no walking, attacks or spawns) and keeps one pending spawn so killing
+## the placed titans never ends the wave mid-test. Run flow (waves, upgrades, HP) is in test_run.gd.
+
+const MAIN := "res://scenes/main.tscn"
+const SPAWN := Vector2(270, 880)
+
+var main: Node2D
+var levi: CharacterBody2D
+var kills := 0
+var hit_damage: Array = []
+var popups: Array = []  # texts of every float text spawned since _fresh()
+var numbers: Array = []  # damage number nodes spawned since _fresh()
+var trails: Array = []  # slash afterimages spawned since _fresh()
+var kill_trauma := 0.0  # highest shake trauma right after a kill (main's handler runs first)
+var warnings := 0
+
+
+func _init() -> void:
+	# Never touch the player's real talent save.
+	preload("res://scripts/talents.gd").save_path = "user://test_play_talents.json"
+	preload("res://scripts/armory.gd").save_path = "user://test_play_armory.json"
+	preload("res://scripts/profile.gd").save_path = "user://test_play_profile.json"
+	preload("res://scripts/main.gd").autostart = false
+	preload("res://scripts/main.gd").view_3d = false
+	for path in ["user://test_play_talents.json", "user://test_play_armory.json"]:
+		DirAccess.remove_absolute(path)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	root.size = Vector2i(540, 960)
+	await _test_input()
+	await _test_touch()
+	await _test_ui_and_pause()
+	await _test_ten_shots()
+	await _test_preview_matches_flight()
+	await _test_kills()
+	await _test_wall_shields()
+	for path in ["user://test_play_talents.json", "user://test_play_armory.json", "user://test_play_profile.json"]:
+		for suffix in ["", ".bak"]:
+			DirAccess.remove_absolute(path + suffix)
+	_finish("PLAY")
+
+
+func _fresh(keep_titans := true) -> void:
+	if main:
+		main.queue_free()
+		await _frames(2)
+	main = (load(MAIN) as PackedScene).instantiate()
+	root.add_child(main)
+	main.begin_run()
+	main.wave.frozen = true
+	await physics_frame
+	levi = main.player
+	if not keep_titans:
+		main.wave.clear_all()
+	main.wave.pending.append(&"normal")
+	kills = 0
+	hit_damage = []
+	popups = []
+	numbers = []
+	trails = []
+	main.feedback.fx.child_entered_tree.connect(func(n: Node) -> void:
+		if n.has_method(&"show_damage"):
+			numbers.append(n)
+		elif n.get_script() == preload("res://scripts/slash_trail.gd"):
+			trails.append(n)
+		elif n.has_method(&"show_text"):
+			(func() -> void: popups.append(n.label.text)).call_deferred())
+	kill_trauma = 0.0
+	levi.enemy_killed.connect(func(_id: int, _shot: int, _pos: Vector2) -> void:
+		kills += 1
+		kill_trauma = maxf(kill_trauma, main.feedback.shake.trauma))
+	levi.enemy_hit.connect(func(_id: int, damage: float, _pos: Vector2) -> void: hit_damage.append(damage))
+
+
+## Clears the arena and places fresh titans at `spots`, optionally with low HP.
+func _place(spots: Array, hp := -1.0) -> Array:
+	main.wave.clear_all()
+	main.wave.pending.append(&"normal")
+	var placed: Array = []
+	for at in spots:
+		var t: Node2D = main.wave.spawn_at(&"normal", at)
+		if hp >= 0.0:
+			t.hp = hp
+		placed.append(t)
+	return placed
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _until_settled(limit := 1200) -> bool:
+	for i in limit:
+		await physics_frame
+		if levi.state == levi.State.READY:
+			return true
+	return false
+
+
+func _test_input() -> void:
+	await _fresh()
+	_expect(levi.energy == 0.0 and not levi.spin_ready() and not levi.abilities.has(&"chain_pursuit"),
+		"run starts with no spin energy and no pursuit")
+
+	await _tap(SPAWN)
+	_expect(levi.shot_id == 0 and levi.state == levi.State.READY, "tap on Levi does not launch")
+
+	await _drag(SPAWN + Vector2(80, 0), SPAWN + Vector2(80, 100), 0.05)
+	_expect(levi.shot_id == 0, "press outside the hit radius does not capture")
+
+	_mouse(SPAWN + Vector2(20, 0), true)  # offset press inside the 40 px hit area
+	await _frames(1)
+	_expect(levi.state == levi.State.AIMING and main.clock.aiming, "press near Levi starts aiming and slows time")
+	_expect(levi.aim_vector() == Vector2.ZERO, "anchor is the press point: no phantom power")
+	_move(SPAWN + Vector2(-80, 20))
+	await _frames(1)
+	_expect(levi.preview.size() >= 2, "aiming shows a predicted path")
+	var gas_before: float = levi.gas
+	await _ticks(10)
+	_expect(levi.global_position == SPAWN and levi.gas == gas_before, "aiming keeps Levi fixed and spends no gas")
+	_mouse(SPAWN + Vector2(-80, 20), false)
+	await _frames(1)
+	_expect(levi.shot_id == 1 and levi.state == levi.State.FLYING, "release launches")
+	_expect(levi.velocity.x > 0.0 and levi.velocity.y < 0.0, "drag left-down launches right-up")
+	_expect(not main.clock.aiming, "release restores normal time")
+
+	_expect(await _until_settled(), "first shot settles")
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	_mouse(levi.global_position, true)
+	await _frames(1)
+	_move(levi.global_position + Vector2(0, 120))
+	await _frames(1)
+	root.push_input(esc)
+	await _frames(1)
+	_mouse(levi.global_position + Vector2(0, 120), false)
+	await _frames(1)
+	_expect(levi.shot_id == 1 and levi.state == levi.State.READY, "Escape cancels aim without firing")
+
+	_mouse(levi.global_position, true)
+	await _frames(1)
+	_move(levi.global_position + Vector2(0, 120))
+	levi.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_mouse(levi.global_position + Vector2(0, 120), false)
+	await _frames(1)
+	_expect(levi.shot_id == 1 and not main.clock.aiming, "focus loss cancels aim without firing")
+
+
+func _touch(index: int, at: Vector2, pressed: bool) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = index
+	t.position = at
+	t.pressed = pressed
+	root.push_input(t, true)
+	# Godot's emulated mouse copy of the same touch must be ignored.
+	var m := InputEventMouseButton.new()
+	m.device = InputEvent.DEVICE_ID_EMULATION
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.position = at
+	m.pressed = pressed
+	root.push_input(m, true)
+
+
+func _test_touch() -> void:
+	await _fresh()
+	_touch(0, SPAWN, true)
+	await _frames(1)
+	var second := InputEventScreenTouch.new()
+	second.index = 1
+	second.position = SPAWN
+	second.pressed = false
+	root.push_input(second, true)  # another finger lifting must not fire
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = SPAWN + Vector2(0, 100)
+	root.push_input(drag, true)
+	await _frames(1)
+	_expect(levi.shot_id == 0 and levi.state == levi.State.AIMING, "only the capturing finger controls the aim")
+	_touch(0, SPAWN + Vector2(0, 100), false)
+	await _frames(1)
+	_expect(levi.shot_id == 1 and levi.velocity.y < 0.0, "touch drag down launches up exactly once")
+
+	await _until_settled()
+	_touch(0, levi.global_position, true)
+	await _frames(1)
+	var cancel := InputEventScreenTouch.new()
+	cancel.index = 0
+	cancel.canceled = true
+	root.push_input(cancel, true)
+	await _frames(1)
+	_touch(0, levi.global_position + Vector2(0, 100), false)
+	await _frames(1)
+	_expect(levi.shot_id == 1 and levi.state == levi.State.READY, "touch cancel never launches")
+
+
+func _test_ui_and_pause() -> void:
+	await _fresh()
+	await _press(main.hud.get_node("%PauseButton"))
+	_expect(main.clock.paused and levi.shot_id == 0, "pause button pauses without firing")
+	await _drag(SPAWN, SPAWN + Vector2(0, 100), 0.05)
+	_expect(levi.shot_id == 0, "no shot under the pause panel")
+	await _press(main.hud.get_node("%ResumeButton"))
+	_expect(not main.clock.paused, "resume")
+
+	levi.launch(Vector2(0, -900))
+	await _ticks(5)
+	main.set_paused(true)
+	var pos: Vector2 = levi.global_position
+	var gas: float = levi.gas
+	var time: float = levi.flight_time
+	await _ticks(30)
+	_expect(levi.global_position == pos and levi.gas == gas and levi.flight_time == time, "pause freezes flight and gas")
+	main.set_paused(false)
+	await _ticks(2)
+	_expect(levi.global_position != pos, "flight resumes after pause")
+
+
+func _test_ten_shots() -> void:
+	await _fresh()
+	var inner: Rect2 = main.playfield.grow(-levi.cfg.body_radius + 0.5)
+	var all_inside := true
+	var all_settled := true
+	var max_speed := 0.0
+	for i in 10:
+		var dir := Vector2.UP.rotated(TAU * i / 10.0 + 0.3)
+		levi.launch(dir * levi.cfg.max_launch_speed)
+		var start_shot: int = levi.shot_id
+		for f in 1200:
+			await physics_frame
+			all_inside = all_inside and inner.has_point(levi.global_position)
+			max_speed = maxf(max_speed, levi.velocity.length())
+			if levi.state == levi.State.READY:
+				break
+		all_settled = all_settled and levi.state == levi.State.READY and levi.shot_id == start_shot
+	_expect(all_settled, "10 consecutive max-power shots all settle")
+	_expect(all_inside, "Levi never leaves the arena")
+	_expect(max_speed <= levi.cfg.speed_cap + 0.01, "speed stays within cap (max %.0f)" % max_speed)
+	_expect(levi.gas >= 0.0 and levi.gas <= levi.gas_capacity(), "gas stays in range")
+
+
+func _test_preview_matches_flight() -> void:
+	await _fresh(false)
+	var v := Vector2(1000, -150)
+	var predicted: PackedVector2Array = levi.predict(v)
+	_expect(predicted.size() >= 3, "preview finds a wall rebound")
+	var contacts: Array = []
+	levi.bounced.connect(func(_p: Vector2, _b: bool) -> void: contacts.append(levi.global_position))
+	levi.launch(v)
+	await _until_settled()
+	_expect(contacts.size() >= 1 and contacts[0].distance_to(predicted[1]) < 1.0,
+		"first predicted rebound matches real flight (%s vs %s)" % [predicted[1], contacts[0] if contacts else null])
+	if contacts.size() >= 2 and predicted.size() >= 4:
+		_expect(contacts[1].distance_to(predicted[2]) < 1.5, "second predicted rebound matches real flight")
+
+
+func _test_kills() -> void:
+	# A fresh titan survives one max-power hit, shows the damage, and dies to the follow-up.
+	await _fresh()
+	var target: Node2D = _place([SPAWN + Vector2(0, -150)])[0]
+	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
+	await _ticks(12)
+	_expect(hit_damage.size() == 1 and not target.dead, "one max-power hit does not kill (dealt %s)" % [hit_damage])
+	_expect(hit_damage.size() == 1 and is_equal_approx(target.hp, target.max_hp - hit_damage[0]), "hit lowers HP by the shown damage")
+	_expect(hit_damage.size() == 1 and hit_damage[0] > 20.0, "fast hit deals boosted damage")
+	_expect(numbers.size() == 1 and hit_damage.size() == 1 and numbers[0].text == str(roundi(hit_damage[0])),
+		"damage number shows the dealt damage")
+	_expect(trails.size() == 1 and not trails[0].heavy, "a hit leaves one blade afterimage across the titan")
+	_expect(main.feedback.shake.trauma == 0.0, "an ordinary hit does not shake the screen")
+	# Stacking uses a real-time window, so time two direct hits back to back instead of the flight's.
+	main.feedback._on_enemy_hit(target.id, 12.0, target.global_position)
+	main.feedback._on_enemy_hit(target.id, 13.0, target.global_position)
+	_expect(numbers.size() == 3 and numbers[2].position.y < numbers[1].position.y - 20.0, "a quick second hit stacks above the first number")
+	main.feedback._on_enemy_hit(target.id, levi.cfg.base_damage * 1.6, target.global_position)
+	_expect(numbers.size() == 4 and numbers[3].critical and not numbers[2].critical, "boosted hit shows as critical")
+	_expect(target.take_hit(99.0) and kills == 0, "a second hit kills (direct call, no player kill event)")
+
+	# Piercing: three weakened titans in a line die to one shot; every death counted once.
+	await _fresh()
+	var line := _place([SPAWN + Vector2(0, -120), SPAWN + Vector2(0, -220), SPAWN + Vector2(0, -320)], 1.0)
+	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
+	await _until_settled()
+	var dead: int = line.filter(func(t) -> bool: return not is_instance_valid(t) or t.dead).size()  # dead ones free themselves
+	_expect(levi.combo == 3 and kills == 3 and dead == 3 and levi.run_kills == 3, "one shot pierces three titans (combo %d, kills %d, dead %d, run %d)" % [levi.combo, kills, dead, levi.run_kills])
+	_expect(levi.best_combo == 3, "best combo tracked")
+	_expect(trails.size() == 3 and trails.all(func(t) -> bool: return not is_instance_valid(t) or t.heavy), "each kill leaves a heavy afterimage")
+	_expect(kill_trauma > 0.0, "kills shake the screen")
+	_expect(popups.has("2 連斬！") and popups.has("3 連斬！"), "combo text pops up at each chained kill (%s)" % [popups])
+
+	# Three titans inside one tick of travel: each counts once.
+	await _fresh()
+	var trio := _place([SPAWN + Vector2(0, -45), SPAWN + Vector2(0, -48), SPAWN + Vector2(0, -51)], 1.0)
+	levi.launch(Vector2(0, -1000))
+	await _ticks(1)
+	_expect(kills == 3 and levi.combo == 3, "three kills in one tick each count once (%d)" % kills)
+	_expect(is_instance_valid(trio[0]) and not trio[0].take_hit(99.0) and kills == 3, "dead titan cannot be killed again")
+	await _until_settled()
+	var gas_now: float = levi.gas
+	levi.launch(Vector2(0, -500))
+	_expect(levi.combo == 0 and levi.gas == gas_now, "new launch resets the combo but gas carries over")
+
+
+## A titan right behind a tree is shielded: the slash stops at the solid contact.
+func _test_wall_shields() -> void:
+	await _fresh()
+	var tree: Node2D = main.bumpers.get_child(2)  # (270, 500)
+	var titan: Node2D = _place([tree.global_position + Vector2(0, -75)], 1.0)[0]
+	levi.global_position = tree.global_position + Vector2(0, 150)
+	levi.launch(Vector2(0, -900))
+	await _ticks(30)
+	_expect(not titan.dead and kills == 0, "titan behind a tree is not hit through it")
+	_expect(levi.velocity.y > 0.0, "tree reflects Levi")

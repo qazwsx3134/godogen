@@ -1,0 +1,170 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.6.0"
+  },
+  "created": "2026-12-08T05:06:06.461Z",
+  "name": "titan_normal",
+  "subject": "a chibi cartoon giant, full body",
+  "identity_recap": "chibi cartoon giant, full body (Cute chibi proportions: a huge round bald head about two fifths of the height, a pot belly and short stubby arms and legs. Pinkish-tan skin, small dull dot eyes, a wide goofy grin with big square teeth, tiny ears. Wears only a plain brown cloth loincloth tied with a rope. No hair, no weapon)",
+  "facing": "front",
+  "view": "three-quarter front view from slightly above",
+  "finish": "hd",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      133,
+      221,
+      891,
+      949
+    ],
+    "anchor": [
+      606.5,
+      949.0
+    ],
+    "opaque_area_px": 319724,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "c7d2e8e2a9c5b8a3cacf9832bd503f11608856555ca0eb3cab90918feab21a08",
+      "bytes": 467138,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "c6d643f60fb631796f17eb795f7470e33043fd0ed90ff300edc6a86c8ed6f1fa",
+      "bytes": 538153,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "472a516e1223d8ce5b32840bf87bba0d23ff92f1a7a5fb60ab87cba0b313bbc0",
+      "bytes": 1582202,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "434ef5bcf9b4423186505e7137be8312366b6de5ccde37d22fcb97ba020b7646",
+      "bytes": 1312
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "24125552293880842a8318f4ff312e199f1dfe375ff53a80908c41d2708b76a3",
+      "bytes": 1858
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      70,
+      131,
+      1185,
+      1203
+    ],
+    "crop_box": [
+      64,
+      125,
+      1191,
+      1209
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.6791044776119403,
+    "offset": [
+      85.86194029850748,
+      132.03731343283584
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2774,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "local:codex-cli",
+  "provenance": {
+    "command": "generate",
+    "run": "../../gen/titan_normal",
+    "take": 2,
+    "source_name": "generated.png",
+    "source_sha256": "472a516e1223d8ce5b32840bf87bba0d23ff92f1a7a5fb60ab87cba0b313bbc0",
+    "media": {
+      "status": "ok",
+      "route": "local:codex-cli",
+      "sha256": "472a516e1223d8ce5b32840bf87bba0d23ff92f1a7a5fb60ab87cba0b313bbc0",
+      "estimateUsd": 0.0,
+      "kind": "image",
+      "label": "Codex (local CLI)",
+      "model": "codex-image_gen",
+      "verifiedBefore": true
+    },
+    "media_cli_source": "sibling",
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        3.0,
+        251.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.5575599866710418,
+      "distance_from_declared": 5.83
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.00702732496808705,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 694859
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

@@ -1,0 +1,118 @@
+extends CanvasLayer
+## Battle overlay: hearts, gas/blade gauge, stage label and run EXP bar, pause button, spin skill button, banner,
+## damage flash, and the skill choice / revive / pause / results screens. Forwards presses as signals; owns no run or
+## combat decisions.
+
+signal pause_pressed
+signal resume_pressed
+signal quit_pressed
+signal continue_pressed
+signal skill_pressed
+signal choice_picked(id: String)
+signal revive_pressed
+signal give_up_pressed
+
+const CardScene = preload("res://scenes/choice_card.tscn")
+
+@onready var banner: Label = %Banner
+@onready var hearts: Control = %Hearts
+@onready var gear: Control = %Gear
+@onready var skill: Button = %SkillButton
+@onready var flash: ColorRect = %DamageFlash
+@onready var pause_panel: Control = %PausePanel
+@onready var results_panel: Control = %ResultsPanel
+@onready var choice_panel: Control = %ChoicePanel
+@onready var revive_panel: Control = %RevivePanel
+
+var _banner_left := 0.0
+
+
+func _ready() -> void:
+	%PauseButton.pressed.connect(pause_pressed.emit)
+	%ResumeButton.pressed.connect(resume_pressed.emit)
+	%QuitButton.pressed.connect(quit_pressed.emit)
+	%ContinueButton.pressed.connect(continue_pressed.emit)
+	%ReviveButton.pressed.connect(revive_pressed.emit)
+	%GiveUpButton.pressed.connect(give_up_pressed.emit)
+	skill.pressed.connect(skill_pressed.emit)
+	hide_overlays()
+
+
+func _process(delta: float) -> void:
+	if _banner_left > 0.0:
+		_banner_left -= delta
+		if _banner_left <= 0.0:
+			banner.hide()
+	if flash.color.a > 0.0:
+		flash.color.a = maxf(flash.color.a - delta * 1.5, 0.0)
+
+
+func hide_overlays() -> void:
+	for panel in [pause_panel, results_panel, choice_panel, revive_panel, banner]:
+		panel.hide()
+
+
+func show_banner(text: String, seconds: float) -> void:
+	banner.text = text
+	banner.show()
+	_banner_left = seconds
+
+
+func show_stage(text: String) -> void:
+	%StageLabel.text = text
+
+
+func show_run_exp(level: int, exp: int, need: int) -> void:
+	%RunLevel.text = "Lv %d" % level
+	%RunExp.max_value = need
+	%RunExp.value = exp
+
+
+func set_hp(current: int, maximum: int) -> void:
+	hearts.set_hp(current, maximum)
+
+
+func show_gear(gas_fraction: float, sharpness: float, spares: int, energy_fraction: float, skill_ready: bool, spin_fraction: float) -> void:
+	gear.show_gear(gas_fraction, sharpness, spares)
+	skill.show_energy(energy_fraction, skill_ready, spin_fraction)
+
+
+func flash_damage() -> void:
+	flash.color.a = 0.35
+
+
+func set_paused(paused: bool, best_combo := 0, skills: Array[String] = []) -> void:
+	pause_panel.visible = paused
+	%BestLabel.text = "最高 %d 連斬" % best_combo
+	%SkillList.text = "本局技能\n" + ("\n".join(skills) if not skills.is_empty() else "（還沒有）")
+
+
+## cards: [{id, name, desc}]
+func show_choices(header: String, cards: Array) -> void:
+	%ChoiceHeader.text = header
+	banner.hide()
+	for c in %Cards.get_children():
+		c.queue_free()
+	for card: Dictionary in cards:
+		var node := CardScene.instantiate()
+		%Cards.add_child(node)
+		node.setup(card.id, card.name, card.desc, card.get("icon"))
+		node.picked.connect(func(id: String) -> void:
+			choice_panel.hide()
+			choice_picked.emit(id))
+	choice_panel.show()
+
+
+func show_revive() -> void:
+	revive_panel.show()
+
+
+func hide_revive() -> void:
+	revive_panel.hide()
+
+
+func show_results(title: String, stats: String) -> void:
+	hide_overlays()
+	%ResultTitle.text = title
+	%ResultStats.text = stats
+	results_panel.show()

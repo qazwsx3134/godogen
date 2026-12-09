@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mini_actor.gd" id="1_os1nw"]
+[ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/weapon-sword.glb" id="2_nkt45"]
+[ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/character-human.glb" id="3_8dog2"]
+
+[node name="MiniActor" type="Node3D" unique_id=1637949733]
+script = ExtResource("1_os1nw")
+height = 1.7
+weapon = ExtResource("2_nkt45")
+
+[node name="Model" type="Node3D" parent="." unique_id=1668449234 instance=ExtResource("3_8dog2")]
+unique_name_in_owner = true
+transform = Transform3D(2.1794872, 0, 0, 0, 2.1794872, 0, 0, 0, 2.1794872, 0, 0, 0)

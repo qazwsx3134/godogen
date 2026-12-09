@@ -1,0 +1,11 @@
+Create exactly ONE square image (1024x1024).
+
+Style: premium HD 2D game art for for a cute 2.5D mobile action game: a clean, high-resolution hand-painted sprite illustration with crisp sharp edges, a clean dark outline, rich but controlled colours, cel shading with soft highlights and clear light and shadow shapes, fine readable detail, no blur, no photo-realism, no 3D render look. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Subject: a chibi cartoon giant, full body, three-quarter front view from slightly above, clearly FACING THE VIEWER: its face, gaze and chest turn straight toward the viewer; forward is out of the picture and its back is never visible. Cute chibi proportions: a huge round bald head about two fifths of the height, a pot belly and short stubby arms and legs. Pinkish-tan skin, small dull dot eyes, a wide goofy grin with big square teeth, tiny ears. Wears only a plain brown cloth loincloth tied with a rope. No hair, no weapon. Lumbering forward with arms slightly raised.
+
+Size and position: one single figure, the top of the figure (including hair, headgear, raised weapons and effects) about 14 percent below the top edge of the canvas and its lowest point about 8 percent above the bottom edge (the figure about 78 percent of the canvas height), centred horizontally, generous empty magenta margin on every side, nothing touching or crossing the edges. The whole figure is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft aura, nothing blended with the background.
+
+Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes. Funny, not scary, no blood.
+
+Background: solid flat pure magenta #FF00FF everywhere outside the character, no shadow, no ground, no glow on the background.

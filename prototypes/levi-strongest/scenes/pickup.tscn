@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/pickup.gd" id="1_pg2rt"]
+
+[node name="Pickup" type="Node2D" unique_id=317141874]
+z_index = 4
+script = ExtResource("1_pg2rt")

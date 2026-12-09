@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 2,
+  "provider": "openai",
+  "kind": "image",
+  "route": "codex-cli",
+  "requestedModel": "codex-image_gen",
+  "options": {
+    "tool": "image_gen"
+  },
+  "promptSha256": "c3f10a01858296035e014696496d7313f0b4e051d9506c60895c6a762fcdc0f6",
+  "fingerprint": "009c0de23d83277b32d8983de0a1e92351038155446f1fee6c16676b03157457",
+  "estimate": {
+    "usd": 0.0,
+    "currency": "USD",
+    "pricesVersion": "2026-10-06",
+    "items": [],
+    "basis": "subscription quota call: no per-call USD price; counted by call caps"
+  },
+  "consent": {
+    "provider": "openai",
+    "model": "codex-image_gen",
+    "calls": 1,
+    "estimateUsd": 0.0,
+    "route": "codex-cli",
+    "quota": true,
+    "account": "the user's own Codex sign-in (ChatGPT)",
+    "note": "uses the subscription quota of that sign-in, never API credit"
+  },
+  "artSource": "host_image",
+  "execution": "execute",
+  "status": "done",
+  "receipt": {
+    "startedAt": "2026-12-08T17:56:07.489Z",
+    "submittedAt": "2026-12-08T17:56:07.502Z",
+    "completedAt": "2026-12-08T17:56:50.685Z",
+    "wallMs": 43197,
+    "providerMs": 44256,
+    "attempt": 1,
+    "purpose": "route_media image",
+    "toolVersion": "cli_media/0.6.0",
+    "outcomeCode": "ok"
+  },
+  "ledger": {
+    "projectDir": "../../../../../../../../agent-sprite-forge",
+    "reservationId": "2e051aa3b0c84c77864e570ecf30349c",
+    "status": "done"
+  },
+  "cliRun": {
+    "tool": "codex",
+    "runId": "2294fb004b634c6481a1170d2877b576",
+    "cwd": "<tmp>/forge-cli-2294fb004b63-c94f842e",
+    "startedAt": "2026-12-08T17:56:07.489Z",
+    "version": "0.174.0",
+    "versionText": "codex-cli 0.174.0",
+    "recipe": "codex-exec-imagegen/1",
+    "home": "CODEX_HOME",
+    "verifiedBefore": true,
+    "threadId": "01a256cc-6d32-7bf3-8e3e-8d4e22609a6d"
+  },
+  "adoption": {
+    "method": "native-run-folder",
+    "source": "CODEX_HOME/generated_images/01a256cc-6d32-7bf3-8e3e-8d4e22609a6d/exec-dc13dff0-e181-4f7b-967d-369f1f452a68.png",
+    "sourceSha256": "5cd952e306e97ae1f79dbc025e3f715beca84d8167d27259a33789bca18d5a15",
+    "sourceMtime": "2026-12-08T17:56:47Z",
+    "freshAfter": "2026-12-08T17:56:07.509Z",
+    "checks": [
+      "inside the CLI's own folder for this run",
+      "no symlink or junction",
+      "regular file of a sane size",
+      "newer than the run",
+      "magic bytes",
+      "decodes",
+      "exactly one output",
+      "exclusive copy with matching sha256"
+    ],
+    "finalAnswerNamesFile": true
+  },
+  "artifact": {
+    "path": "generated.png",
+    "sha256": "5cd952e306e97ae1f79dbc025e3f715beca84d8167d27259a33789bca18d5a15",
+    "bytes": 1897837,
+    "format": "PNG",
+    "size": [
+      1254,
+      1254
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+Create exactly ONE square image (1024x1024).
+
+Style: premium HD 2D game art for for a cute 2.5D mobile action game: a clean, high-resolution hand-painted sprite illustration with crisp sharp edges, a clean dark outline, rich but controlled colours, cel shading with soft highlights and clear light and shadow shapes, fine readable detail, no blur, no photo-realism, no 3D render look. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Subject: a giant ancient cartoon tree, whole tree, three-quarter front view from slightly above. A thick short trunk with warm brown bark and big gnarled roots spreading at the base, a huge round bushy canopy made of a few big puffy clumps of rich green leaves with lighter yellow-green highlights on top, a few tiny red berries. The canopy is wider than it is tall.
+
+Size and position: one single object, the top of the object (including every attached part) about 20 percent below the top edge of the canvas and its lowest point about 20 percent above the bottom edge (the object about 60 percent of the canvas height), centred horizontally, generous empty magenta margin on every side, nothing touching or crossing the edges. The whole object is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft aura, nothing blended with the background.
+
+Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes, matching chunky chibi characters.
+
+Background: solid flat pure magenta #FF00FF everywhere outside the object, no shadow, no ground, no glow on the background.

@@ -1,0 +1,97 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.6.0"
+  },
+  "command": "generate",
+  "created": "2026-12-08T05:06:32.073Z",
+  "name": "titan_armored",
+  "class": "boss",
+  "finish": "hd",
+  "facing": "front",
+  "key": "#FF00FF",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "6cb519b1b5ad7aa42828bb1345293e774b8353fd9d9aa23fc3d98015611e3a96",
+    "bytes": 1903
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "2f6a221003a409661a066439a52bbcff8d8204f158af431f273ce69b3bc2ca5e",
+    "bytes": 1031
+  },
+  "references": [],
+  "media": {
+    "cli": "route_media.py",
+    "cli_source": "sibling",
+    "cli_sha256": "58412767be1916f2cc3b95fbabd7e9b6d426f9fb105a231e45839db98e685728",
+    "route_requested": null,
+    "size": "1024x1024",
+    "args": [],
+    "timeout_s": 1800.0
+  },
+  "takes": [
+    {
+      "take": 1,
+      "exit_code": 0,
+      "seconds": 44.858,
+      "media": {
+        "status": "ok",
+        "route": "local:codex-cli",
+        "sha256": "0ba317cf8a7f40c0df67982c7771e77a7cb096dc8626d020b525b8aeb1a71352",
+        "estimateUsd": 0.0,
+        "kind": "image",
+        "label": "Codex (local CLI)",
+        "model": "codex-image_gen",
+        "verifiedBefore": true
+      },
+      "copied": false,
+      "artifact": {
+        "path": "takes/take-01/generated.png",
+        "sha256": "0ba317cf8a7f40c0df67982c7771e77a7cb096dc8626d020b525b8aeb1a71352",
+        "bytes": 1765146,
+        "size": [
+          1254,
+          1254
+        ]
+      },
+      "status": "ok",
+      "route": "local:codex-cli"
+    },
+    {
+      "take": 2,
+      "exit_code": 0,
+      "seconds": 42.558,
+      "media": {
+        "status": "ok",
+        "route": "local:codex-cli",
+        "sha256": "a35fbfe4fc88b425cad1ba1ed6f4156fc523fd289bbbf1ba630592c7a04c0bef",
+        "estimateUsd": 0.0,
+        "kind": "image",
+        "label": "Codex (local CLI)",
+        "model": "codex-image_gen",
+        "verifiedBefore": true
+      },
+      "copied": false,
+      "artifact": {
+        "path": "takes/take-02/generated.png",
+        "sha256": "a35fbfe4fc88b425cad1ba1ed6f4156fc523fd289bbbf1ba630592c7a04c0bef",
+        "bytes": 1808239,
+        "size": [
+          1254,
+          1254
+        ]
+      },
+      "status": "ok",
+      "route": "local:codex-cli"
+    }
+  ],
+  "status": "ok",
+  "warnings": [],
+  "contact": {
+    "path": "takes.png",
+    "sha256": "4207b858be5f72a781b7ad8d680ea25bbe2d39dfc1908baea960dadc3f4f0788",
+    "bytes": 307133
+  }
+}

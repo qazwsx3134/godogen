@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "boss",
+  "subject": "a chibi cartoon colossal forest giant boss, full body",
+  "identity": "Cute chibi boss proportions: a big head and very broad shoulders, long heavy arms hanging down to the ground, short thick legs. Bark-brown skin with bright green moss patches on the shoulders and head. A carved pale wooden mask covers the face with two round eye holes that glow orange. Glowing orange cracks run along both forearms. A belt of woven vines and leaves. No weapon.",
+  "pose": "standing tall, arms hanging wide, ready to slam",
+  "recap": null,
+  "facing": "front",
+  "facing_parts": null,
+  "view": "three-quarter front view from slightly above",
+  "class": "boss",
+  "finish": "hd",
+  "key": "#FF00FF",
+  "genre": "for a cute 2.5D mobile action game",
+  "pronoun": "it",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": "glowing cracks, mask eyes, moss",
+  "extra": "Bright friendly mobile-game cartoon look with a thick clean dark outline and big readable shapes. Imposing but cute, no blood. The glow is drawn as solid flat orange, never a soft aura."
+}

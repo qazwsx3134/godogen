@@ -1,0 +1,298 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/iso_view.gd" id="1_b1xvy"]
+[ext_resource type="TileSet" path="res://assets/art/iso/floor_tileset.tres" id="2_hirwm"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/stoneWall_S.png" id="3_p6p7p"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/stoneWallGateOpen_S.png" id="4_28atk"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/stoneWall_E.png" id="5_8ox7x"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/stoneWall_W.png" id="6_mgume"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/hayBalesStacked.png" id="7_kju2n"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/sacksCrate.png" id="8_5tdyx"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/chestClosed.png" id="9_datox"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/barrelsStacked.png" id="10_67177"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/barrels.png" id="11_wk06d"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/woodenCrates.png" id="12_d7cik"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/sack.png" id="13_st7bt"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/hayBales.png" id="14_nqv8k"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/barrel.png" id="15_n63g3"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/woodenPile.png" id="16_us3uj"]
+[ext_resource type="Texture2D" path="res://assets/art/iso/fenceLow.png" id="17_8phx0"]
+
+[node name="IsoView" type="Node2D" unique_id=1463394591]
+script = ExtResource("1_b1xvy")
+
+[node name="Floor" type="TileMapLayer" parent="." unique_id=214104514]
+unique_name_in_owner = true
+z_index = -10
+position = Vector2(-50, 0)
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAADAAAAAAADAAAAAAAAAAAAAAAEAAAAAAABAAAAAAAAAAEAAAAAAAAAAAABAAEAAAAAAAAAAAACAAEAAAACAAAAAAADAAEAAAAAAAAAAAAEAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAABAAIAAAAAAAAAAAACAAIAAAACAAAAAAADAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAABAAMAAAACAAAAAAACAAMAAAACAAAAAAADAAMAAAAEAAAAAAAEAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAABAAQAAAAEAAAAAAACAAQAAAACAAAAAAADAAQAAAADAAAAAAAEAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAABAAUAAAADAAAAAAACAAUAAAACAAAAAAADAAUAAAACAAAAAAAEAAUAAAAAAAAAAAAAAAYAAAABAAAAAAABAAYAAAACAAAAAAACAAYAAAADAAAAAAADAAYAAAACAAAAAAAEAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAABAAcAAAAAAAAAAAACAAcAAAACAAAAAAADAAcAAAABAAAAAAAEAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAACAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAABAAkAAAAAAAAAAAACAAkAAAACAAAAAAADAAkAAAAAAAAAAAAEAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAABAAoAAAAAAAAAAAACAAoAAAAEAAAAAAADAAoAAAAAAAAAAAAEAAoAAAAAAAAAAAA=")
+tile_set = ExtResource("2_hirwm")
+
+[node name="Sprites" type="Node2D" parent="." unique_id=421255748]
+unique_name_in_owner = true
+z_index = 1
+y_sort_enabled = true
+
+[node name="WallTop1" type="Sprite2D" parent="Sprites" unique_id=735912708]
+position = Vector2(14, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_p6p7p")
+centered = false
+offset = Vector2(-128, -229)
+
+[node name="WallTop2" type="Sprite2D" parent="Sprites" unique_id=1146890002]
+position = Vector2(142, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_p6p7p")
+centered = false
+offset = Vector2(-128, -229)
+
+[node name="Gate" type="Sprite2D" parent="Sprites" unique_id=1767183785]
+position = Vector2(270, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_28atk")
+centered = false
+offset = Vector2(-128, -262)
+
+[node name="WallTop4" type="Sprite2D" parent="Sprites" unique_id=481009970]
+position = Vector2(398, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_p6p7p")
+centered = false
+offset = Vector2(-128, -229)
+
+[node name="WallTop5" type="Sprite2D" parent="Sprites" unique_id=1101483333]
+position = Vector2(526, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_p6p7p")
+centered = false
+offset = Vector2(-128, -229)
+
+[node name="WallLeft1" type="Sprite2D" parent="Sprites" unique_id=88680106]
+position = Vector2(8, 144.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight1" type="Sprite2D" parent="Sprites" unique_id=1656912885]
+position = Vector2(532, 144.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft2" type="Sprite2D" parent="Sprites" unique_id=1127079162]
+position = Vector2(8, 241)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight2" type="Sprite2D" parent="Sprites" unique_id=1675939049]
+position = Vector2(532, 241)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft3" type="Sprite2D" parent="Sprites" unique_id=774496495]
+position = Vector2(8, 337.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight3" type="Sprite2D" parent="Sprites" unique_id=1586434720]
+position = Vector2(532, 337.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft4" type="Sprite2D" parent="Sprites" unique_id=1046042567]
+position = Vector2(8, 434)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight4" type="Sprite2D" parent="Sprites" unique_id=300909882]
+position = Vector2(532, 434)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft5" type="Sprite2D" parent="Sprites" unique_id=647683833]
+position = Vector2(8, 530.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight5" type="Sprite2D" parent="Sprites" unique_id=3574592]
+position = Vector2(532, 530.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft6" type="Sprite2D" parent="Sprites" unique_id=1332130193]
+position = Vector2(8, 627)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight6" type="Sprite2D" parent="Sprites" unique_id=904237526]
+position = Vector2(532, 627)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft7" type="Sprite2D" parent="Sprites" unique_id=1828283374]
+position = Vector2(8, 723.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight7" type="Sprite2D" parent="Sprites" unique_id=205466225]
+position = Vector2(532, 723.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft8" type="Sprite2D" parent="Sprites" unique_id=1975147892]
+position = Vector2(8, 820)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight8" type="Sprite2D" parent="Sprites" unique_id=2122189523]
+position = Vector2(532, 820)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft9" type="Sprite2D" parent="Sprites" unique_id=1807833609]
+position = Vector2(8, 916.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight9" type="Sprite2D" parent="Sprites" unique_id=1965495622]
+position = Vector2(532, 916.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallLeft10" type="Sprite2D" parent="Sprites" unique_id=746884716]
+position = Vector2(8, 1013)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_8ox7x")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="WallRight10" type="Sprite2D" parent="Sprites" unique_id=633902172]
+position = Vector2(532, 1013)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_mgume")
+centered = false
+offset = Vector2(-32, -362)
+
+[node name="HayBalesStacked1" type="Sprite2D" parent="Sprites" unique_id=2083204358]
+position = Vector2(96, 60)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("7_kju2n")
+centered = false
+offset = Vector2(-124, -136)
+
+[node name="SacksCrate2" type="Sprite2D" parent="Sprites" unique_id=423116167]
+position = Vector2(170, 58)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("8_5tdyx")
+centered = false
+offset = Vector2(-63, -113)
+
+[node name="ChestClosed3" type="Sprite2D" parent="Sprites" unique_id=1730757308]
+position = Vector2(372, 56)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("9_datox")
+centered = false
+offset = Vector2(-50, -69)
+
+[node name="BarrelsStacked4" type="Sprite2D" parent="Sprites" unique_id=375929951]
+position = Vector2(448, 60)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("10_67177")
+centered = false
+offset = Vector2(-125, -161)
+
+[node name="Barrels5" type="Sprite2D" parent="Sprites" unique_id=1903485139]
+position = Vector2(34, 230)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("11_wk06d")
+centered = false
+offset = Vector2(-83, -189)
+
+[node name="WoodenCrates6" type="Sprite2D" parent="Sprites" unique_id=728723953]
+position = Vector2(508, 250)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("12_d7cik")
+centered = false
+offset = Vector2(-69, -125)
+
+[node name="Sack7" type="Sprite2D" parent="Sprites" unique_id=1518661454]
+position = Vector2(26, 560)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("13_st7bt")
+centered = false
+offset = Vector2(-27.5, -62)
+
+[node name="HayBales8" type="Sprite2D" parent="Sprites" unique_id=268324557]
+position = Vector2(512, 600)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("14_nqv8k")
+centered = false
+offset = Vector2(-74.5, -136)
+
+[node name="Barrel9" type="Sprite2D" parent="Sprites" unique_id=1989247571]
+position = Vector2(28, 820)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("15_n63g3")
+centered = false
+offset = Vector2(-43.5, -116)
+
+[node name="WoodenPile10" type="Sprite2D" parent="Sprites" unique_id=1330595861]
+position = Vector2(506, 860)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("16_us3uj")
+centered = false
+offset = Vector2(-97.5, -148)
+
+[node name="FenceLow11" type="Sprite2D" parent="Sprites" unique_id=988030172]
+position = Vector2(150, 952)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("17_8phx0")
+centered = false
+offset = Vector2(-128, -86)
+
+[node name="FenceLow12" type="Sprite2D" parent="Sprites" unique_id=1456317331]
+position = Vector2(390, 952)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("17_8phx0")
+centered = false
+offset = Vector2(-128, -86)
+
+[node name="Overlay" type="Node2D" parent="." unique_id=311560789]
+unique_name_in_owner = true
+z_index = 3

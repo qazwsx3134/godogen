@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/slash_trail.gd" id="1_l7upk"]
+
+[node name="SlashTrail" type="Node2D" unique_id=1154593892]
+z_index = 14
+script = ExtResource("1_l7upk")

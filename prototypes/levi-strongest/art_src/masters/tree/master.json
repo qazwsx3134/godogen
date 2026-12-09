@@ -1,0 +1,170 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.6.0"
+  },
+  "created": "2026-12-08T05:18:51.942Z",
+  "name": "tree",
+  "subject": "a giant ancient cartoon tree, whole tree",
+  "identity_recap": "giant ancient cartoon tree, whole tree (A thick short trunk with warm brown bark and big gnarled roots spreading at the base, a huge round bushy canopy made of a few big puffy clumps of rich green leaves with lighter yellow-green highlights on top, a few tiny red berries. The canopy is wider than it is tall)",
+  "facing": "none",
+  "view": "three-quarter front view from slightly above",
+  "finish": "hd",
+  "class": "prop",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 614,
+    "top_margin_px": 205,
+    "lead_px": 0,
+    "preset": "prop",
+    "subject_bbox": [
+      126,
+      205,
+      898,
+      819
+    ],
+    "anchor": [
+      507.5,
+      819.0
+    ],
+    "opaque_area_px": 285045,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "e64abc48b01a19fa077313d5b94f0a46f976a00d10e0b4e8addc65965ab75890",
+      "bytes": 494876,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "9fbda497d5699bfbb6840f8c9aa09ff2fa24ae58c9c72727c6464041990a03d5",
+      "bytes": 573318,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "c4f5f765827f6202309a2ab5c1c153d46cc060cf5eee790d2be68c3aefbde29f",
+      "bytes": 1606544,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "95b82aa5f60f7361c9cf734515d26212359ea7c85ff75140efb077222c927cd3",
+      "bytes": 1238
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "f312df78deffbc82451a91e85ff236a53855223222144d862adb9e19351c131c",
+      "bytes": 1633
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      103,
+      265,
+      1150,
+      1098
+    ],
+    "crop_box": [
+      97,
+      259,
+      1156,
+      1104
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.737094837935174,
+    "offset": [
+      50.21008403361344,
+      9.669867947178886
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2926,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "local:codex-cli",
+  "provenance": {
+    "command": "generate",
+    "run": "../../gen/tree",
+    "take": 2,
+    "source_name": "generated.png",
+    "source_sha256": "c4f5f765827f6202309a2ab5c1c153d46cc060cf5eee790d2be68c3aefbde29f",
+    "media": {
+      "status": "ok",
+      "route": "local:codex-cli",
+      "sha256": "c4f5f765827f6202309a2ab5c1c153d46cc060cf5eee790d2be68c3aefbde29f",
+      "estimateUsd": 0.0,
+      "kind": "image",
+      "label": "Codex (local CLI)",
+      "model": "codex-image_gen",
+      "verifiedBefore": true
+    },
+    "media_cli_source": "sibling",
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        2.0,
+        251.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.6646367986080904,
+      "distance_from_declared": 5.39
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.014616161923141212,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 526472
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

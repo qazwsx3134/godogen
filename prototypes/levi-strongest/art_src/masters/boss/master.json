@@ -1,0 +1,170 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.6.0"
+  },
+  "created": "2026-12-08T05:07:21.424Z",
+  "name": "boss",
+  "subject": "a chibi cartoon colossal forest giant boss, full body",
+  "identity_recap": "chibi cartoon colossal forest giant boss, full body (Cute chibi boss proportions: a big head and very broad shoulders, long heavy arms hanging down to the ground, short thick legs. Bark-brown skin with bright green moss patches on the shoulders and head. A carved pale wooden mask covers the face with two round eye holes that glow orange. Glowing orange cracks run along both forearms. A belt of woven vines and leaves. No weapon)",
+  "facing": "front",
+  "view": "three-quarter front view from slightly above",
+  "finish": "hd",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      85,
+      221,
+      939,
+      949
+    ],
+    "anchor": [
+      513.0,
+      949.0
+    ],
+    "opaque_area_px": 399427,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "dacd727cbf0390df2915a06f9c8dee78c26c00833addfba2a731b4b7e150e488",
+      "bytes": 771264,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "937575b6c53179bb6c2644f7599e618f5ba056aaf642dc410897c65b6469ca8b",
+      "bytes": 882792,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "4fc07a604adefef5b29714a24f790c3187d96ac924ed0342f69c8375e108e48a",
+      "bytes": 2030604,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "ca3dfe46c233b6d15fefad25f0b2e6e9cafdfe69faf9bc3ec55d8668ddf6b61b",
+      "bytes": 1611
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "ea573c9b62eca10e3efc68dd98012aa26c84026dcd9b614da7204e6337d2dad0",
+      "bytes": 2063
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      14,
+      120,
+      1239,
+      1166
+    ],
+    "crop_box": [
+      8,
+      114,
+      1245,
+      1172
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.6959847036328872,
+    "offset": [
+      75.96558317399615,
+      137.48183556405354
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 4937,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "local:codex-cli",
+  "provenance": {
+    "command": "generate",
+    "run": "../../gen/boss",
+    "take": 2,
+    "source_name": "generated.png",
+    "source_sha256": "4fc07a604adefef5b29714a24f790c3187d96ac924ed0342f69c8375e108e48a",
+    "media": {
+      "status": "ok",
+      "route": "local:codex-cli",
+      "sha256": "4fc07a604adefef5b29714a24f790c3187d96ac924ed0342f69c8375e108e48a",
+      "estimateUsd": 0.0,
+      "kind": "image",
+      "label": "Codex (local CLI)",
+      "model": "codex-image_gen",
+      "verifiedBefore": true
+    },
+    "media_cli_source": "sibling",
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        2.0,
+        250.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.47268326681572714,
+      "distance_from_declared": 6.16
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.014781765088938262,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 827709
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

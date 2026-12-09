@@ -1,0 +1,479 @@
+extends Node2D
+## RunDirector (spec §4.2): the only authority for run transitions. One run = one chapter of small stages ending in a
+## boss (docs/chapter-flow.md, modelled on Archero's flow): clear a stage -> bank its EXP (level-ups offer three run
+## skills; stages 2 and 7 add the angel) -> the gate opens at the top -> fly into it for the next stage. Death offers
+## one free revive. The results screen returns to the hub (scenes/hub.tscn), which owns stamina, talents and gear.
+## Tick order: clock -> bumpers -> titans -> boss -> Levi -> pickups -> end-of-tick evaluation.
+
+const DevPanel = preload("res://addons/godot_dev_panel/dev_panel.gd")
+const Talents = preload("res://scripts/talents.gd")
+const Armory = preload("res://scripts/armory.gd")
+const BuildStats = preload("res://scripts/build_stats.gd")
+const RunSkills = preload("res://scripts/run_skills.gd")
+const Chapters = preload("res://scripts/chapters.gd")
+const Profile = preload("res://scripts/profile.gd")
+const PickupScene = preload("res://scenes/pickup.tscn")
+const BossScene = preload("res://scenes/boss.tscn")
+const HUB := "res://scenes/hub.tscn"
+const Look = preload("res://scripts/look.gd")
+const Icons = preload("res://scripts/icons.gd")
+## Chance that a kill drops a gear crate, by titan kind.
+const GEAR_DROP_CHANCE := {&"normal": 0.04, &"abnormal": 0.12, &"armored": 0.3}
+## Run EXP per kill, banked when the stage is cleared.
+const KILL_EXP := {&"normal": 1, &"abnormal": 2, &"armored": 3}
+const RESULTS_DELAY := 1.4  # real seconds of "討伐！" / "陣亡" before the results
+
+enum Run { READY, STAGE_ACTIVE, STAGE_CLEAR, SKILL_CHOICE, REVIVE, PAUSED, VICTORY, DEFEAT }
+
+## Set by the hub before changing scene.
+static var chapter := 0
+## Tests turn this off to drive begin_run() themselves.
+static var autostart := true
+## The 2.5D camera view (scenes/view3d.tscn), the default (user choice 2026-12-09). Off: the battle is 2D with
+## Isometric Miniature sprites (scenes/iso_view.tscn), screen = world; tests run that way.
+static var view_3d := true
+
+@export var config: CombatConfig = preload("res://data/combat_config.tres")
+@export var playfield := Rect2(0, 0, 540, 960)
+@export var run_seed := 0  ## 0 = random per run
+
+var state := Run.READY
+var stage := 0
+var hp := 5
+var invulnerable_left := 0.0
+var talents: RefCounted = Talents.new()
+var armory: RefCounted = Armory.new()
+var profile: RefCounted = Profile.new()
+var build: RefCounted = BuildStats.new(talents, armory)
+var boss: Node2D
+var revived := false
+var stage_exp := 0
+var gear_found := 0
+var run_time := 0.0
+var rng := RandomNumberGenerator.new()
+
+var _paused_from := Run.STAGE_ACTIVE
+var _choices_left := 0
+var _angel := false
+var _results_left := 0.0
+var _results_text := ["", ""]
+var _spawn_point := Vector2.ZERO
+
+@onready var clock: Node = %Clock
+@onready var player: CharacterBody2D = %Levi
+@onready var hud: CanvasLayer = %Hud
+@onready var wave: Node = %WaveDirector
+@onready var feedback: Node = %Feedback
+@onready var bumpers: Node2D = %Bumpers
+@onready var pickups: Node2D = %Pickups
+@onready var gate: Node2D = %Gate
+
+
+func _ready() -> void:
+	clock.cfg = config
+	talents.load_save()
+	armory.load_save()
+	profile.load_save(int(Time.get_unix_time_from_system()))
+	rng.seed = run_seed if run_seed != 0 else randi()
+	_spawn_point = player.global_position
+	wave.cfg = config
+	wave.field = playfield
+	wave.container = %Titans
+	wave.bumpers = bumpers.get_children()
+	for slot in %SpawnSlots.get_children():
+		wave.slots.append(slot.global_position)
+	wave.spawned.connect(func(t: Node2D) -> void: t.attack_struck.connect(_on_titan_attack))
+	player.setup(config, clock, wave.titans, playfield, build)
+	player.set_enabled(false)
+	player.enemy_killed.connect(_on_enemy_killed)
+	feedback.setup(config, clock, player, wave, %Fx, %HitFx, %Sfx, %Camera)
+	_setup_view()
+	hud.pause_pressed.connect(set_paused.bind(true))
+	hud.resume_pressed.connect(set_paused.bind(false))
+	hud.quit_pressed.connect(func() -> void:
+		set_paused(false)
+		_finish(Run.DEFEAT, "放棄"))
+	hud.continue_pressed.connect(to_hub)
+	hud.choice_picked.connect(_on_choice)
+	hud.revive_pressed.connect(_revive)
+	hud.give_up_pressed.connect(func() -> void:
+		hud.hide_revive()
+		_finish(Run.DEFEAT, "陣亡"))
+	hud.skill_pressed.connect(func() -> void: player.activate_spin())
+	gate.hide()
+	_add_dev_panel()
+	if autostart:
+		begin_run()
+
+
+## The battle is drawn by %IsoView (2D sprites, the default) or %View3D (the 2.5D camera); the other is freed.
+func _setup_view() -> void:
+	var view: Node3D = %View3D
+	var iso: Node2D = %IsoView
+	$Ground.hide()
+	if not view_3d:
+		view.queue_free()
+		iso.setup(self)
+		player.press_hits = iso.press_hits
+		return
+	iso.queue_free()
+	view.setup(self)
+	player.screen_to_world = view.screen_to_world
+	player.press_hits = view.press_hits
+	feedback.project = view.world_to_screen
+	feedback.screen_layer = view.screen_fx
+
+
+func _physics_process(delta: float) -> void:
+	if state != Run.STAGE_ACTIVE and state != Run.STAGE_CLEAR:
+		return
+	var dt: float = clock.tick(delta)
+	run_time += dt
+	invulnerable_left = maxf(invulnerable_left - dt, 0.0)
+	for bumper in bumpers.get_children():
+		bumper.tick(dt)
+	wave.tick(dt, player.global_position)
+	if boss:
+		boss.tick(dt, player.global_position)
+	player.step(dt)
+	_collect_pickups(state == Run.STAGE_CLEAR)
+	if state == Run.STAGE_ACTIVE:
+		_evaluate()
+	elif gate.zone().has_point(player.global_position):
+		_start_stage(stage + 1)
+
+
+func _process(delta: float) -> void:
+	hud.show_gear(player.gas / player.gas_capacity(), player.sharpness, player.spare_blades,
+		player.energy / config.energy_max, player.spin_ready(), player.spin_left / (config.spin_duration + build.spin_duration_bonus()))
+	hud.show_run_exp(build.run.level, build.run.exp, build.run.exp_to_next())
+	# Blink while invulnerable (presentation, real time).
+	player.modulate.a = 0.35 if invulnerable_left > 0.0 and fmod(Time.get_ticks_msec() / 90.0, 2.0) < 1.0 else 1.0
+	if _results_left > 0.0:
+		_results_left -= delta
+		if _results_left <= 0.0:
+			hud.show_results(_results_text[0], _results_text[1])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.physical_keycode == KEY_P:
+		set_paused(state != Run.PAUSED)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		set_paused(true)
+
+
+# --- Run flow ------------------------------------------------------------------
+
+func max_hp() -> int:
+	return config.player_max_hp + build.max_hp_bonus()
+
+
+func stage_total() -> int:
+	return Chapters.stage_count(chapter)
+
+
+func begin_run() -> void:
+	build.run = RunSkills.new(rng, talents.has(&"chain_pursuit"))
+	hp = max_hp()
+	revived = false
+	stage_exp = 0
+	gear_found = 0
+	run_time = 0.0
+	player.refill()
+	hud.set_hp(hp, max_hp())
+	hud.hide_overlays()
+	_start_stage(1)
+
+
+func _start_stage(number: int) -> void:
+	stage = number
+	gate.hide()
+	for p in pickups.get_children():
+		p.queue_free()
+	if boss:
+		boss.queue_free()
+		boss = null
+	player.reset_to(_spawn_point)
+	wave.start(Chapters.stage(chapter, number), rng.randi(), _spawn_point)
+	var is_boss := Chapters.is_boss(chapter, number)
+	if is_boss:
+		boss = BossScene.instantiate()
+		boss.position = %BossSpot.position
+		%Titans.add_sibling(boss)
+		%Titans.get_parent().move_child(boss, %Titans.get_index())  # drawn under its weak points
+		boss.setup(config, wave)
+		boss.attack_struck.connect(_on_boss_attack)
+		boss.phase_changed.connect(func(_phase: int) -> void:
+			hud.show_banner("弱點全破！斬後頸！", 1.6))
+	state = Run.STAGE_ACTIVE
+	player.set_enabled(true)
+	hud.show_stage("%s　%d／%d" % [Chapters.chapter_name(chapter), number, stage_total()])
+	hud.show_banner("BOSS" if is_boss else ("精英關" if number == Chapters.ELITE_STAGE else "第 %d 關" % number), 1.2)
+
+
+## End of tick: zero HP wins over a clear decided in the same tick (spec §4.2).
+func _evaluate() -> void:
+	if hp <= 0:
+		if revived:
+			_finish(Run.DEFEAT, "陣亡")
+		else:
+			_offer_revive()
+	elif boss and boss.is_defeated:
+		_finish(Run.VICTORY, "討伐！")
+	elif boss == null and wave.cleared():
+		_stage_cleared()
+
+
+func _stage_cleared() -> void:
+	_collect_pickups(true)
+	_choices_left = build.run.add_exp(stage_exp)
+	stage_exp = 0
+	_angel = stage in Chapters.ANGEL_STAGES
+	hud.show_banner("第 %d 關 清除！" % stage, 1.2)
+	feedback.sfx.play(&"clear")
+	_next_prompt()
+
+
+## After a clear: one three-choice per run level gained, then the angel, then the gate.
+func _next_prompt() -> void:
+	var cards: Array = []
+	var header := ""
+	if _choices_left > 0:
+		_choices_left -= 1
+		header = "升級！選一個技能"
+		cards = _cards(build.run.offer(3))
+	elif _angel:
+		_angel = false
+		header = "天使：選一個祝福"
+		cards = [{"id": "angel_heal", "name": "治癒", "desc": "回 %d 顆心" % config.angel_heal, "icon": Icons.get_icon(Icons.RUN_SKILL["angel_heal"])}]
+		cards.append_array(_cards(build.run.offer(1)))
+	if cards.is_empty():
+		state = Run.STAGE_CLEAR
+		clock.paused = false
+		player.set_enabled(true)
+		gate.show()
+		hud.show_banner("把兵長射進上方的門", 1.6)
+		return
+	state = Run.SKILL_CHOICE
+	clock.paused = true
+	player.force_stop()
+	player.set_enabled(false)
+	hud.show_choices(header, cards)
+
+
+func _cards(ids: Array) -> Array:
+	var out: Array = []
+	for id: String in ids:
+		out.append({"id": id, "name": RunSkills.DEFS[id].name, "desc": RunSkills.DEFS[id].desc, "icon": Icons.get_icon(Icons.RUN_SKILL[id])})
+	return out
+
+
+func _on_choice(id: String) -> void:
+	if state != Run.SKILL_CHOICE:
+		return
+	if id == "angel_heal":
+		hp = mini(hp + config.angel_heal, max_hp())
+	elif build.run.pick(id):
+		match id:
+			"heal": hp = mini(hp + 2, max_hp())
+			"heart": hp = mini(hp + 1, max_hp())
+			"tank": player.gas = player.gas_capacity()
+			"blades": player.spare_blades += 2
+	hud.set_hp(hp, max_hp())
+	_next_prompt()
+
+
+func _offer_revive() -> void:
+	state = Run.REVIVE
+	player.force_stop()
+	player.set_enabled(false)
+	clock.paused = true
+	hud.show_revive()
+
+
+func _revive() -> void:
+	if state != Run.REVIVE:
+		return
+	revived = true
+	hp = max_hp()
+	invulnerable_left = 2.0
+	hud.set_hp(hp, max_hp())
+	hud.hide_revive()
+	clock.paused = false
+	state = Run.STAGE_ACTIVE
+	player.set_enabled(true)
+
+
+## Drops (user design 2026-12-08): gas and blades only come back from titan drops.
+## Abnormal titans give gas directly on the kill instead of dropping. Boss parts drop nothing.
+func _on_enemy_killed(target_id: int, _shot_id: int, at: Vector2) -> void:
+	var titan: Node2D = wave.by_id(target_id)
+	var kind: StringName = titan.kind if titan else &"normal"
+	if boss and titan:
+		boss.part_killed(titan)
+	stage_exp += KILL_EXP.get(kind, 0)
+	var luck: float = build.drop_multiplier()
+	var gas_chance: float = {&"normal": config.normal_gas_drop_chance, &"armored": 0.5}.get(kind, 0.0) * luck
+	var blade_chance: float = {&"normal": config.normal_blade_drop_chance, &"armored": config.armored_blade_drop_chance}.get(kind, 0.0) * luck
+	if rng.randf() < gas_chance:
+		_drop(&"gas", at + Vector2(-10, 0))
+	if rng.randf() < blade_chance:
+		_drop(&"blade", at + Vector2(10, 0))
+	if rng.randf() < GEAR_DROP_CHANCE.get(kind, 0.0) * luck:
+		_drop(&"gear", at + Vector2(0, -12), Armory.roll(rng))
+
+
+func _drop(kind: StringName, at: Vector2, item := {}) -> void:
+	var p := PickupScene.instantiate()
+	p.kind = kind
+	p.item = item
+	p.position = at.clamp(playfield.position + Vector2(20, 20), playfield.end - Vector2(20, 20))
+	pickups.add_child(p)
+
+
+## Picks up drops Levi touches; `all` sweeps the whole arena (stage clear), so nothing earned is lost.
+func _collect_pickups(all: bool) -> void:
+	for p in pickups.get_children():
+		if p.is_queued_for_deletion():
+			continue
+		if not all and p.position.distance_to(player.global_position) > config.pickup_radius + config.body_radius:
+			continue
+		match p.kind:
+			&"gas":
+				player.gas = minf(player.gas + config.gas_pickup_amount, player.gas_capacity())
+				feedback.picked(p.kind, p.position)
+			&"blade":
+				player.spare_blades += 1
+				feedback.picked(p.kind, p.position)
+			&"gear":
+				_gain_gear(p.item, p.position)
+		p.queue_free()
+
+
+func _gain_gear(item: Dictionary, at: Vector2) -> void:
+	armory.add(item.id, item.rarity)
+	armory.save()  # gear is permanent: keep it even if the run is abandoned
+	gear_found += 1
+	feedback.picked_gear(item, at)
+
+
+## Ends the run once: records the best stage, pays account EXP (each level = 1 talent point), then shows the results.
+func _finish(result: Run, headline: String) -> void:
+	if state == Run.VICTORY or state == Run.DEFEAT:
+		return
+	state = result
+	player.force_stop()
+	player.set_enabled(false)
+	wave.frozen = true
+	clock.paused = false
+	var won := result == Run.VICTORY
+	if won:
+		_collect_pickups(true)
+		_gain_gear(Armory.roll(rng), boss.global_position if boss else player.global_position)  # boss reward
+	feedback.sfx.play(&"clear" if won else &"defeat")
+	hud.show_banner(headline, RESULTS_DELAY)
+	var cleared := stage if won else stage - 1
+	var gained_exp: int = player.run_kills + 5 * cleared + (30 if won else 0)
+	var old_level: int = profile.level
+	var levels: int = profile.add_exp(gained_exp)
+	var new_best: bool = profile.record(chapter, stage, won)
+	talents.points += levels
+	talents.save()
+	profile.save()
+	var lines := PackedStringArray([
+		Chapters.chapter_name(chapter),
+		"到達 第 %d／%d 關%s" % [stage, stage_total(), "（新紀錄！）" if new_best else ""],
+		"斬殺 %d　最高 %d 連斬" % [player.run_kills, player.best_combo],
+		"時間 %d:%02d" % [int(run_time) / 60, int(run_time) % 60],
+		"帳號經驗 +%d%s" % [gained_exp, "（Lv %d → %d，天賦點 +%d）" % [old_level, profile.level, levels] if levels > 0 else ""],
+		"裝備 +%d" % gear_found,
+	])
+	if won and Chapters.count() > chapter + 1:
+		lines.append("解鎖 %s" % Chapters.chapter_name(chapter + 1))
+	_results_text = ["通關！" if won else headline, "\n".join(lines)]
+	_results_left = RESULTS_DELAY
+
+
+func to_hub() -> void:
+	get_tree().change_scene_to_file(HUB)
+
+
+func _on_titan_attack(titan: Node2D) -> void:
+	if state != Run.STAGE_ACTIVE or titan.dead:
+		return
+	if titan.global_position.distance_to(player.global_position) > titan.attack_range():
+		return
+	if player.is_vulnerable():
+		_hurt()
+
+
+## Boss slam: also lands on a slow flight (spec §7.2), still never while aiming.
+func _on_boss_attack(center: Vector2, radius: float) -> void:
+	if state != Run.STAGE_ACTIVE or center.distance_to(player.global_position) > radius + config.body_radius:
+		return
+	var slow_flight: bool = player.state == player.State.FLYING and player.velocity.length() < config.boss_vulnerable_speed
+	if player.is_vulnerable() or slow_flight:
+		_hurt()
+
+
+func _hurt() -> void:
+	if invulnerable_left > 0.0:
+		return
+	hp -= 1
+	invulnerable_left = config.invulnerable_time
+	hud.set_hp(hp, max_hp())
+	hud.flash_damage()
+	feedback.player_hurt(player.global_position)
+
+
+func set_paused(paused: bool) -> void:
+	if paused and (state == Run.STAGE_ACTIVE or state == Run.STAGE_CLEAR):
+		_paused_from = state
+		state = Run.PAUSED
+		clock.paused = true
+		player.cancel_aim()
+		hud.set_paused(true, player.best_combo, build.run.names())
+	elif not paused and state == Run.PAUSED:
+		state = _paused_from
+		clock.paused = false
+		hud.set_paused(false)
+
+
+# --- Dev panel -------------------------------------------------------------------
+
+func _add_dev_panel() -> void:
+	if not DevPanel.available():
+		return
+	var panel := (load("res://addons/godot_dev_panel/dev_panel.tscn") as PackedScene).instantiate() as DevPanel
+	add_child(panel)
+	panel.bind_number("Hero", "瞄準時間倍率", config, &"aim_time_scale", 0.0, 1.0, 0.01)
+	panel.bind_number("Hero", "最小發射速度", config, &"min_launch_speed", 100, 1400, 10)
+	panel.bind_number("Hero", "最大發射速度", config, &"max_launch_speed", 100, 1400, 10)
+	panel.bind_number("Hero", "減速係數", config, &"damping", 0.0, 2.0, 0.01)
+	panel.bind_number("Hero", "瓦斯消耗/秒", config, &"gas_drain", 0.0, 1.0, 0.01)
+	panel.bind_number("Hero", "牆反彈係數", config, &"wall_restitution", 0.5, 1.2, 0.01)
+	panel.bind_number("Hero", "樹反彈係數", config, &"bumper_restitution", 0.5, 1.5, 0.01)
+	panel.add_action("Hero", "補滿瓦斯與刀刃", player.refill)
+	panel.add_action("Hero", "氣力全滿", func() -> void: player.energy = config.energy_max)
+	panel.add_action("Hero", "補滿血", func() -> void:
+		hp = max_hp()
+		hud.set_hp(hp, max_hp()))
+	panel.add_action("Hero", "局內經驗 +10（下次清關結算）", func() -> void: stage_exp += 10)
+	panel.bind_number("Enemies", "基礎傷害", config, &"base_damage", 1, 100, 1)
+	panel.bind_number("Enemies", "命中停頓秒", config, &"hit_stop_hit", 0.0, 0.2, 0.005)
+	panel.bind_number("Enemies", "擊殺停頓秒", config, &"hit_stop_kill", 0.0, 0.2, 0.005)
+	panel.bind_number("Enemies", "一般巨人移速", config, &"normal_speed", 0, 200, 1)
+	panel.bind_number("Enemies", "Boss 弱點血量", config, &"boss_weak_hp", 1, 400, 1)
+	panel.bind_toggle("Enemies", "巨人靜止", wave, &"frozen")
+	panel.add_action("Enemies", "清掉這一關", func() -> void: wave.clear_all())
+	panel.add_action("Enemies", "跳到 Boss 關", func() -> void:
+		if state == Run.STAGE_ACTIVE or state == Run.STAGE_CLEAR:
+			_start_stage(stage_total()))
+	panel.add_readout("Debug View", "狀態", func() -> String: return "%s / %s" % [Run.keys()[state], player.State.keys()[player.state]])
+	panel.add_readout("Debug View", "速度", func() -> int: return roundi(player.velocity.length()))
+	panel.add_readout("Debug View", "飛行秒數", func() -> String: return "%.2f" % player.flight_time)
+	panel.add_readout("Debug View", "剩餘／待生成", func() -> String: return "%d / %d" % [wave.alive(), wave.pending.size()])

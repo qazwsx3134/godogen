@@ -1,0 +1,169 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_ya4ey"]
+[ext_resource type="PackedScene" path="res://scenes/bumper.tscn" id="2_eb6dy"]
+[ext_resource type="Script" path="res://scripts/gate.gd" id="3_trceg"]
+[ext_resource type="PackedScene" path="res://scenes/levi.tscn" id="4_a8y0u"]
+[ext_resource type="PackedScene" path="res://scenes/iso_view.tscn" id="5_eb6dy"]
+[ext_resource type="Script" path="res://addons/proto_kit/pixel_vfx.gd" id="5_jkv2x"]
+[ext_resource type="Script" path="res://scripts/sfx.gd" id="6_jbj1t"]
+[ext_resource type="Script" path="res://scripts/combat_clock.gd" id="7_muem4"]
+[ext_resource type="Script" path="res://scripts/wave_director.gd" id="8_dp3eg"]
+[ext_resource type="Script" path="res://scripts/combat_feedback.gd" id="9_0ld40"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="10_gqmmt"]
+[ext_resource type="PackedScene" path="res://scenes/view3d.tscn" id="11_yc10j"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jscy8"]
+size = Vector2(620, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pm3ni"]
+size = Vector2(620, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_y6deb"]
+size = Vector2(40, 960)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_og1vs"]
+size = Vector2(40, 960)
+
+[node name="Main" type="Node2D" unique_id=2113723305]
+script = ExtResource("1_ya4ey")
+
+[node name="Ground" type="ColorRect" parent="." unique_id=98598018]
+offset_right = 540.0
+offset_bottom = 960.0
+mouse_filter = 2
+color = Color(0.19, 0.22, 0.16, 1)
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=324856319]
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Walls" unique_id=2001426033]
+position = Vector2(270, -20)
+shape = SubResource("RectangleShape2D_jscy8")
+
+[node name="Bottom" type="CollisionShape2D" parent="Walls" unique_id=1055232473]
+position = Vector2(270, 980)
+shape = SubResource("RectangleShape2D_pm3ni")
+
+[node name="Left" type="CollisionShape2D" parent="Walls" unique_id=1777496469]
+position = Vector2(-20, 480)
+shape = SubResource("RectangleShape2D_y6deb")
+
+[node name="Right" type="CollisionShape2D" parent="Walls" unique_id=1135654550]
+position = Vector2(560, 480)
+shape = SubResource("RectangleShape2D_og1vs")
+
+[node name="Bumpers" type="Node2D" parent="." unique_id=439583840]
+unique_name_in_owner = true
+
+[node name="Tree1" parent="Bumpers" unique_id=1111838381 instance=ExtResource("2_eb6dy")]
+position = Vector2(120, 300)
+
+[node name="Tree2" parent="Bumpers" unique_id=1164809673 instance=ExtResource("2_eb6dy")]
+position = Vector2(420, 300)
+
+[node name="Tree3" parent="Bumpers" unique_id=1422069923 instance=ExtResource("2_eb6dy")]
+position = Vector2(270, 500)
+
+[node name="Tree4" parent="Bumpers" unique_id=969465034 instance=ExtResource("2_eb6dy")]
+position = Vector2(110, 700)
+
+[node name="Tree5" parent="Bumpers" unique_id=83183103 instance=ExtResource("2_eb6dy")]
+position = Vector2(430, 700)
+
+[node name="SpawnSlots" type="Node2D" parent="." unique_id=2029087435]
+unique_name_in_owner = true
+
+[node name="Slot1" type="Marker2D" parent="SpawnSlots" unique_id=927266837]
+position = Vector2(70, 100)
+
+[node name="Slot2" type="Marker2D" parent="SpawnSlots" unique_id=2113901700]
+position = Vector2(200, 130)
+
+[node name="Slot3" type="Marker2D" parent="SpawnSlots" unique_id=1140841170]
+position = Vector2(340, 110)
+
+[node name="Slot4" type="Marker2D" parent="SpawnSlots" unique_id=1920812883]
+position = Vector2(450, 130)
+
+[node name="Slot5" type="Marker2D" parent="SpawnSlots" unique_id=1128098404]
+position = Vector2(270, 250)
+
+[node name="Slot6" type="Marker2D" parent="SpawnSlots" unique_id=784239544]
+position = Vector2(60, 450)
+
+[node name="Slot7" type="Marker2D" parent="SpawnSlots" unique_id=205687257]
+position = Vector2(170, 420)
+
+[node name="Slot8" type="Marker2D" parent="SpawnSlots" unique_id=708132023]
+position = Vector2(380, 420)
+
+[node name="Slot9" type="Marker2D" parent="SpawnSlots" unique_id=1010078610]
+position = Vector2(480, 450)
+
+[node name="Slot10" type="Marker2D" parent="SpawnSlots" unique_id=2020407760]
+position = Vector2(200, 600)
+
+[node name="Slot11" type="Marker2D" parent="SpawnSlots" unique_id=492197415]
+position = Vector2(350, 610)
+
+[node name="Slot12" type="Marker2D" parent="SpawnSlots" unique_id=2145820352]
+position = Vector2(270, 760)
+
+[node name="Pickups" type="Node2D" parent="." unique_id=1037254260]
+unique_name_in_owner = true
+
+[node name="Titans" type="Node2D" parent="." unique_id=1289799303]
+unique_name_in_owner = true
+
+[node name="BossSpot" type="Marker2D" parent="." unique_id=1550548860]
+unique_name_in_owner = true
+position = Vector2(270, 250)
+
+[node name="Gate" type="Node2D" parent="." unique_id=663476237]
+unique_name_in_owner = true
+z_index = 3
+position = Vector2(270, 30)
+script = ExtResource("3_trceg")
+
+[node name="Levi" parent="." unique_id=771909708 instance=ExtResource("4_a8y0u")]
+unique_name_in_owner = true
+position = Vector2(270, 880)
+
+[node name="IsoView" parent="." unique_id=1463394591 instance=ExtResource("5_eb6dy")]
+unique_name_in_owner = true
+
+[node name="Fx" type="Node2D" parent="." unique_id=370262401]
+unique_name_in_owner = true
+z_index = 2
+
+[node name="HitFx" type="Node2D" parent="." unique_id=802810603]
+unique_name_in_owner = true
+z_index = 2
+script = ExtResource("5_jkv2x")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=349510610]
+unique_name_in_owner = true
+position = Vector2(270, 480)
+
+[node name="Sfx" type="Node" parent="." unique_id=420714432]
+unique_name_in_owner = true
+script = ExtResource("6_jbj1t")
+
+[node name="Clock" type="Node" parent="." unique_id=939034753]
+unique_name_in_owner = true
+script = ExtResource("7_muem4")
+
+[node name="WaveDirector" type="Node" parent="." unique_id=1649944033]
+unique_name_in_owner = true
+script = ExtResource("8_dp3eg")
+
+[node name="Feedback" type="Node" parent="." unique_id=1151955130]
+unique_name_in_owner = true
+script = ExtResource("9_0ld40")
+
+[node name="Hud" parent="." unique_id=927765218 instance=ExtResource("10_gqmmt")]
+unique_name_in_owner = true
+
+[node name="View3D" parent="." unique_id=1007206103 instance=ExtResource("11_yc10j")]
+unique_name_in_owner = true

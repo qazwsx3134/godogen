@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/billboard.gd" id="1_dt668"]
+[ext_resource type="Shader" path="res://shaders/billboard.gdshader" id="2_1hd33"]
+[ext_resource type="Shader" path="res://addons/proto_kit/sprite3d_shadow.gdshader" id="3_a358y"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_56ec2"]
+render_priority = 0
+shader = ExtResource("2_1hd33")
+shader_parameter/lean = null
+shader_parameter/facing = null
+shader_parameter/flash = null
+shader_parameter/squash = null
+shader_parameter/bob = null
+shader_parameter/phase = null
+shader_parameter/fade = null
+shader_parameter/tilt = null
+shader_parameter/tint = null
+shader_parameter/flash_color = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_asg08"]
+center_offset = Vector3(0, 0.5, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_isqbv"]
+render_priority = 0
+shader = ExtResource("3_a358y")
+shader_parameter/color = Color(0.1, 0.18, 0.05, 1)
+shader_parameter/strength = 0.45
+shader_parameter/size = null
+shader_parameter/ground_y = null
+shader_parameter/ground_from_instance = null
+shader_parameter/use_instance_custom = null
+shader_parameter/air_height = null
+shader_parameter/lift = null
+shader_parameter/stepped = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_q5e3c"]
+size = Vector2(1, 1)
+
+[node name="Billboard" type="Node3D" unique_id=1170168150]
+script = ExtResource("1_dt668")
+
+[node name="Sprite" type="MeshInstance3D" parent="." unique_id=1393705572]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_56ec2")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_asg08")
+
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=1358789894]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_isqbv")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_q5e3c")

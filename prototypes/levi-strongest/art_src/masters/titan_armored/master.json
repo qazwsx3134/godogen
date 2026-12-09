@@ -1,0 +1,170 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.6.0"
+  },
+  "created": "2026-12-08T05:07:19.754Z",
+  "name": "titan_armored",
+  "subject": "a chibi cartoon armored giant, full body",
+  "identity_recap": "chibi cartoon armored giant, full body (Cute chibi proportions: a big square head and a broad stocky body with thick arms. Dark slate-grey skin. Pale white-blue crystal armor plates cover the chest, the shoulders, the forearms and the shins, with bright white edges. Small glowing pale cyan eyes and a grumpy frown. Plain dark loincloth. No weapon)",
+  "facing": "front",
+  "view": "three-quarter front view from slightly above",
+  "finish": "hd",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      144,
+      221,
+      880,
+      949
+    ],
+    "anchor": [
+      512.5,
+      949.0
+    ],
+    "opaque_area_px": 345657,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "e84e1b598b8b64a5d19cd5ed310b7e14e888f202496c67c326bc2b4f5685edf7",
+      "bytes": 580192,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "ba740dbba6da946c422cbf7bf923039c3c41f368be78b19614d6ef96a42b6aef",
+      "bytes": 662052,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "0ba317cf8a7f40c0df67982c7771e77a7cb096dc8626d020b525b8aeb1a71352",
+      "bytes": 1765146,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "15cb2a2aff5a40eb946057c9c412cd3dfbfbc883a7b186a3ec1d758e427af81c",
+      "bytes": 1377
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "6cb519b1b5ad7aa42828bb1345293e774b8353fd9d9aa23fc3d98015611e3a96",
+      "bytes": 1903
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      86,
+      115,
+      1165,
+      1184
+    ],
+    "crop_box": [
+      80,
+      109,
+      1171,
+      1190
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.6810102899906455,
+    "offset": [
+      86.02806361085123,
+      142.68381665107577
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 3928,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "local:codex-cli",
+  "provenance": {
+    "command": "generate",
+    "run": "../../gen/titan_armored",
+    "take": 1,
+    "source_name": "generated.png",
+    "source_sha256": "0ba317cf8a7f40c0df67982c7771e77a7cb096dc8626d020b525b8aeb1a71352",
+    "media": {
+      "status": "ok",
+      "route": "local:codex-cli",
+      "sha256": "0ba317cf8a7f40c0df67982c7771e77a7cb096dc8626d020b525b8aeb1a71352",
+      "estimateUsd": 0.0,
+      "kind": "image",
+      "label": "Codex (local CLI)",
+      "model": "codex-image_gen",
+      "verifiedBefore": true
+    },
+    "media_cli_source": "sibling",
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        251.0,
+        3.0,
+        251.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.5238026194963994,
+      "distance_from_declared": 6.4
+    },
+    "quality": "soft",
+    "interior_despill": false,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.009125995982636,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 747754
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

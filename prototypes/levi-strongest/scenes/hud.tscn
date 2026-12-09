@@ -1,0 +1,343 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_6fi6k"]
+[ext_resource type="Script" path="res://scripts/hearts.gd" id="2_uo2fv"]
+[ext_resource type="Script" path="res://scripts/gear_gauge.gd" id="3_047uy"]
+[ext_resource type="Script" path="res://scripts/skill_button.gd" id="4_5pdws"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hd3ao"]
+bg_color = Color(0.45, 0.85, 0.4, 1)
+
+[node name="Hud" type="CanvasLayer" unique_id=927765218]
+layer = 2
+script = ExtResource("1_6fi6k")
+
+[node name="DamageFlash" type="ColorRect" parent="." unique_id=439352605]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.9, 0.05, 0.05, 0)
+
+[node name="Hearts" type="Control" parent="." unique_id=740866531]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.85)
+layout_mode = 3
+anchors_preset = 0
+offset_left = 14.0
+offset_top = 20.0
+offset_right = 164.0
+offset_bottom = 44.0
+mouse_filter = 2
+script = ExtResource("2_uo2fv")
+
+[node name="Gear" type="Control" parent="." unique_id=1221857022]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.85)
+layout_mode = 3
+anchors_preset = 0
+offset_left = 14.0
+offset_top = 52.0
+offset_right = 214.0
+offset_bottom = 88.0
+mouse_filter = 2
+script = ExtResource("3_047uy")
+
+[node name="SkillButton" type="Button" parent="." unique_id=379226040]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -124.0
+offset_top = -124.0
+offset_right = -20.0
+offset_bottom = -20.0
+focus_mode = 0
+flat = true
+script = ExtResource("4_5pdws")
+
+[node name="PauseButton" type="Button" parent="." unique_id=2081576221]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.55)
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -64.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 60.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "II"
+
+[node name="Banner" type="Label" parent="." unique_id=1598836488]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 420.0
+offset_right = 250.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 36
+text = "全滅！"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="RunExp" type="ProgressBar" parent="." unique_id=1310629630]
+unique_name_in_owner = true
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 8.0
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_hd3ao")
+max_value = 4.0
+show_percentage = false
+
+[node name="RunLevel" type="Label" parent="." unique_id=1931383440]
+unique_name_in_owner = true
+offset_left = 176.0
+offset_top = 14.0
+offset_right = 176.0
+offset_bottom = 14.0
+theme_override_colors/font_color = Color(0.6, 0.95, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "Lv 1"
+vertical_alignment = 1
+
+[node name="StageLabel" type="Label" parent="." unique_id=1783221719]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -170.0
+offset_top = 96.0
+offset_right = 170.0
+offset_bottom = 23.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 17
+text = "第 1 章　1／10"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PausePanel" type="ColorRect" parent="." unique_id=122869526]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="PausePanel" unique_id=263772843]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Frame" type="PanelContainer" parent="PausePanel/Center" unique_id=703853265]
+layout_mode = 2
+
+[node name="Pad" type="MarginContainer" parent="PausePanel/Center/Frame" unique_id=912648800]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Box" type="VBoxContainer" parent="PausePanel/Center/Frame/Pad" unique_id=1431802758]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="PausePanel/Center/Frame/Pad/Box" unique_id=1305367727]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "暫停"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BestLabel" type="Label" parent="PausePanel/Center/Frame/Pad/Box" unique_id=453109264]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "最高 0 連斬"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SkillList" type="Label" parent="PausePanel/Center/Frame/Pad/Box" unique_id=902444474]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "本局技能"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PausePanel/Center/Frame/Pad/Box" unique_id=1975027579]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "繼續"
+
+[node name="QuitButton" type="Button" parent="PausePanel/Center/Frame/Pad/Box" unique_id=781482672]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "放棄這局"
+
+[node name="ChoicePanel" type="ColorRect" parent="." unique_id=1510886008]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="ChoicePanel" unique_id=1991855089]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Frame" type="PanelContainer" parent="ChoicePanel/Center" unique_id=1138857861]
+layout_mode = 2
+
+[node name="Pad" type="MarginContainer" parent="ChoicePanel/Center/Frame" unique_id=1216046263]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Box" type="VBoxContainer" parent="ChoicePanel/Center/Frame/Pad" unique_id=1734049941]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ChoiceHeader" type="Label" parent="ChoicePanel/Center/Frame/Pad/Box" unique_id=1682859666]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
+theme_override_font_sizes/font_size = 34
+text = "升級！選一個技能"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Cards" type="HBoxContainer" parent="ChoicePanel/Center/Frame/Pad/Box" unique_id=1717455933]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="RevivePanel" type="ColorRect" parent="." unique_id=1195513906]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.15, 0, 0, 0.75)
+
+[node name="Center" type="CenterContainer" parent="RevivePanel" unique_id=1023633794]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Frame" type="PanelContainer" parent="RevivePanel/Center" unique_id=376345888]
+layout_mode = 2
+
+[node name="Pad" type="MarginContainer" parent="RevivePanel/Center/Frame" unique_id=423349378]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Box" type="VBoxContainer" parent="RevivePanel/Center/Frame/Pad" unique_id=1238574579]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="RevivePanel/Center/Frame/Pad/Box" unique_id=438946652]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "倒下了……"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Ask" type="Label" parent="RevivePanel/Center/Frame/Pad/Box" unique_id=1670428001]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "要復活嗎？（每局一次）"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ReviveButton" type="Button" parent="RevivePanel/Center/Frame/Pad/Box" unique_id=1337498998]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+theme_type_variation = &"GreenButton"
+theme_override_font_sizes/font_size = 28
+text = "復活"
+
+[node name="GiveUpButton" type="Button" parent="RevivePanel/Center/Frame/Pad/Box" unique_id=550732526]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "放棄"
+
+[node name="ResultsPanel" type="ColorRect" parent="." unique_id=962243368]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.75)
+
+[node name="Center" type="CenterContainer" parent="ResultsPanel" unique_id=567981357]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Frame" type="PanelContainer" parent="ResultsPanel/Center" unique_id=1690832625]
+layout_mode = 2
+
+[node name="Pad" type="MarginContainer" parent="ResultsPanel/Center/Frame" unique_id=1982962891]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Box" type="VBoxContainer" parent="ResultsPanel/Center/Frame/Pad" unique_id=1086196812]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ResultTitle" type="Label" parent="ResultsPanel/Center/Frame/Pad/Box" unique_id=944005743]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
+theme_override_font_sizes/font_size = 44
+text = "通關！"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ResultStats" type="Label" parent="ResultsPanel/Center/Frame/Pad/Box" unique_id=198445269]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "斬殺 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ContinueButton" type="Button" parent="ResultsPanel/Center/Frame/Pad/Box" unique_id=1748353671]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 64)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 28
+text = "繼續"
