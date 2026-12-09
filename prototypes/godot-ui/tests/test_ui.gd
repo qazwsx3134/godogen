@@ -6,11 +6,11 @@ func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	var demo: Control = load("res://scenes/demo.tscn").instantiate()
 	root.add_child(demo)
-	await process_frame
-	var title := demo.get_node("%Bag").get_parent() as Control
 	var start := demo.get_node("%Bag") as JuicyButton
+	# ContainerTween 在 _ready 同步設透明；第一個元素 0.01 秒就淡入完，所以在跑任何一幀之前檢查
 	if not _ok(start.modulate.a == 0.0, "children start transparent"): return
 	if not _ok(start.visible, "visible untouched"): return
+	await process_frame
 	await create_timer(0.6).timeout
 	if not _ok(is_equal_approx(start.modulate.a, 1.0) and start.offset_transform_scale.is_equal_approx(Vector2.ONE)): return
 	# scale_ratio: long button animates less
@@ -110,6 +110,18 @@ func _init() -> void:
 	inv.get_node("%Close").pressed.emit()
 	await create_timer(0.25).timeout
 	if not _ok(not demo.get_node("%BagOverlay").visible, "close bag"): return
+	# Modal：Esc／手把 B 關最上面的彈窗
+	demo.get_node("%MenuToggle").pressed.emit()
+	await create_timer(0.3).timeout
+	if not _ok(Modal.top() == demo.get_node("%Overlay"), "menu is the top modal"): return
+	var cancel := InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	root.push_input(cancel)
+	await create_timer(0.25).timeout
+	if not _ok(not demo.get_node("%Overlay").visible and Modal.top() == null, "ui_cancel closes the menu"): return
+	# 樣式只有一個來源：按鈕不再帶逐節點覆寫
+	if not _ok(not start.has_theme_stylebox_override("normal") and start.get_theme_stylebox("focus") is StyleBoxFlat, "parchment theme styles the buttons"): return
 	print("ALL PASS")
 	quit()
 

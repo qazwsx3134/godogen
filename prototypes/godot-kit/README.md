@@ -41,7 +41,7 @@ python3 tools/capabilities.py check
 | 模組 | 解決什麼 | 使用中 |
 |---|---|---|
 | [`godot-vfx`](../godot-vfx/README.md)（已獨立整併） | 原 `vfx/` 已整併至獨立專案 `prototypes/godot-vfx/`：含 VFEZ 模組化著色器、vfx.lab 分層 3D 光暈／光束、41 組 Scenario、46 種 00GameDevs 原生特效與展示頁，以 `prototypes/godot-vfx/sync.sh` 同步 | `one-more-rock`（2026-12-01 已採用 `--core`） |
-| [`ui_anim/`](addons/proto_kit/ui_anim/) | UI 動畫：Container 子 node 依序出場（只動透明度不動 visible）、auto_tween（visible 切換時自動出場）、tween_once（`_set` 攔截屬性寫入就彈一下）、`UiAnim.disappear()`（縮回中心＋淡出）、`UiAnim.burst()`（獎勵放射爆開＋彈跳）、`JuicyButton`（hover 擠壓＋小旋轉、按下 squish、音效；各專案寫 `extends JuicyButton` 的小腳本在 `_init` 設風格） | godot-ui（2026-11-22）、one-more-rock、pixel-aquarium（只複製 `ui_anim.gd`＋`juicy_button.gd`） |
+| [`ui_anim/`](addons/proto_kit/ui_anim/) | UI 動畫：Container 子 node 依序出場（只動透明度不動 visible）、auto_tween（visible 切換時自動出場）、tween_once（`_set` 攔截屬性寫入就彈一下）、`UiAnim.disappear()`（縮回中心＋淡出）、`UiAnim.burst()`（獎勵放射爆開＋彈跳）、`JuicyButton`（hover 擠壓＋小旋轉、按下 squish、音效；各專案寫 `extends JuicyButton` 的小腳本在 `_init` 設風格）、`Modal`（彈窗堆疊：Esc／手把 B 關最上層、焦點困在彈窗內、關閉後焦點歸還）、`InputHint`（依最後的裝置換按鍵提示圖）。全域 `UiAnim.profile`（CASUAL 回彈／PREMIUM 克制）與 `UiAnim.motion_scale`（0＝減少動態），時長用 `UiAnim.FAST／NORMAL／SLOW`＋`dur()`；依序出場總延遲上限 0.3 秒、音效最多 6 聲（2026-12-09 新增，預設 CASUAL＋1.0 時單一元件行為不變） | godot-ui（2026-11-22；12-09 同步新版）、one-more-rock、pixel-aquarium（只複製 `ui_anim.gd`＋`juicy_button.gd`）、parallax-camp：後三個還是舊版，重新同步前先看行為差異 |
 | [`synth.gd`](addons/proto_kit/synth.gd) | 程序合成佔位音：掃頻、敲擊噪音、音符串。不用下載或授權任何音檔 | pachinko、pixel-monster |
 | [`atomic_file.gd`](addons/proto_kit/atomic_file.gd) | 存檔寫到一半當機或關掉分頁，也不會留下半個檔案 | debt-commission、pixel-monster |
 | [`test_kit.gd`](addons/proto_kit/test_kit.gd) | headless 測試基底：斷言、等幾幀、等條件成立、模擬點擊與手勢 | debt-commission、pixel-monster |
