@@ -71,6 +71,7 @@
 - **測試直接呼叫場景的方法推進狀態，結果每幀被重設**（2026-12-01，parallax-camp）：場景自己的 `_physics_process` 也在跑同一段邏輯（例如手動模式每幀把 `_engaged` 清空），兩邊互相覆蓋 → 由測試驅動的那幾幀先 `set_physics_process(false)`，測完再打開。
 - **測試裡按鈕、點擊都「沒反應」，單獨跑卻正常**（2026-12-08，levi-strongest）→ 前一個案例手動 `root.add_child()` 的全螢幕 UI scene 還在：`change_scene_to_file()` 只釋放 `current_scene`，手動加的節點要自己 `queue_free()`。查法：印 `root.get_children()`。
 - **「出場前是透明的」斷言時好時壞**（2026-12-09，godot-ui）：ContainerTween 第一個元素的淡入只有 0.01 秒，`await process_frame` 後常常已經是 1 → 在 `add_child` 之後、跑任何一幀之前斷言（`_ready` 是同步的）；要等動畫就斷言有延遲的後面元素。
+- **`-s` 跑的 SceneTree 腳本在 `_init()` 裡讀 `global_transform` 報 `!is_inside_tree()`、算出錯的位置**（2026-12-10，levi-strongest）：`_init()` 時 root 還沒進樹，加進去的節點也一樣 → 量模型、截圖這類一次性腳本改寫 `_initialize()`（root 已就緒），或 `_run.call_deferred()`。
 
 ## Scene、UI 與 Godot API
 

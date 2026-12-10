@@ -275,7 +275,15 @@ func _test_kills() -> void:
 	# Stacking uses a real-time window, so time two direct hits back to back instead of the flight's.
 	main.feedback._on_enemy_hit(target.id, 12.0, target.global_position)
 	main.feedback._on_enemy_hit(target.id, 13.0, target.global_position)
-	_expect(numbers.size() == 3 and numbers[2].position.y < numbers[1].position.y - 20.0, "a quick second hit stacks above the first number")
+	_expect(numbers.size() == 3 and numbers[2].position.y < numbers[1].position.y - 12.0, "a quick second hit stacks above the first number")
+	_expect(numbers[1].position.y - numbers[2].position.y < 24.0 and numbers[2].get_index() > numbers[1].get_index(),
+		"stacked numbers overlap and the newer one draws on top")
+	var n: Node2D = numbers[2]
+	var peak := 0.0
+	for i in 21:
+		peak = maxf(peak, n.pop_scale(n.pop_time * i / 20.0))
+	_expect(n.pop_scale(0.0) < 0.3 and peak > 1.15 and is_equal_approx(n.pop_scale(n.pop_time), 1.0),
+		"a digit pops from small, overshoots (%.2f), then settles at full size" % peak)
 	main.feedback._on_enemy_hit(target.id, levi.cfg.base_damage * 1.6, target.global_position)
 	_expect(numbers.size() == 4 and numbers[3].critical and not numbers[2].critical, "boosted hit shows as critical")
 	_expect(target.take_hit(99.0) and kills == 0, "a second hit kills (direct call, no player kill event)")

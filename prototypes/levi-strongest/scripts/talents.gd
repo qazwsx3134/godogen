@@ -18,7 +18,7 @@ const DEFS := {
 	&"whetstone": {"name": "磨刀石", "desc": "刀刃耗損 -25%", "max": 2},
 	&"spare_rack": {"name": "刀匣", "desc": "備用刀 +1 組", "max": 2},
 	&"long_blade": {"name": "長刃", "desc": "斬擊範圍 +5", "max": 2},
-	&"chain_pursuit": {"name": "追擊", "desc": "斬殺後射出鋼索，衝向前方的下一隻巨人", "max": 1},
+	&"chain_pursuit": {"name": "追擊", "desc": "斬殺後射出鋼索勾住最近的巨人，加速衝過去砍它", "max": 1},
 	&"big_tank": {"name": "大氣瓶", "desc": "瓦斯上限 +20%", "max": 2},
 	&"gas_saver": {"name": "省瓦斯", "desc": "瓦斯消耗 -20%", "max": 2},
 	&"launch_power": {"name": "強力發射", "desc": "發射速度 +8%", "max": 2},

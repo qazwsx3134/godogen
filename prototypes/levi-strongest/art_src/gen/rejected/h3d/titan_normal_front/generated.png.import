@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5islsgkyyhpl"
-path="res://.godot/imported/generated.png-f66e5e8bff58dec16fa48fbeb6b72510.ctex"
+path="res://.godot/imported/generated.png-30161276fd52ef482ca5e84dd85bd561.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art_src/gen/h3d/titan_normal_front/generated.png"
-dest_files=["res://.godot/imported/generated.png-f66e5e8bff58dec16fa48fbeb6b72510.ctex"]
+source_file="res://art_src/gen/rejected/h3d/titan_normal_front/generated.png"
+dest_files=["res://.godot/imported/generated.png-30161276fd52ef482ca5e84dd85bd561.ctex"]
 
 [params]
 

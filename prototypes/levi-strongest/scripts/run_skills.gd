@@ -15,7 +15,7 @@ const DEFS := {
 	"spin": {"name": "長迴旋", "desc": "迴旋時間 +1 秒", "max": 2},
 	"power": {"name": "強力發射", "desc": "發射速度 +10%", "max": 2},
 	"rush": {"name": "殺意", "desc": "斬殺時多加速 4%", "max": 2},
-	"pursuit": {"name": "追擊", "desc": "斬殺後射出鋼索，衝向前方的下一隻巨人", "max": 1},
+	"pursuit": {"name": "追擊", "desc": "斬殺後射出鋼索勾住最近的巨人，加速衝過去砍它", "max": 1},
 	"heal": {"name": "包紮", "desc": "回 2 顆心", "max": 99, "weight": 0.5},
 }
 ## Run EXP needed for run level n -> n+1.

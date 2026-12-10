@@ -11,6 +11,9 @@ signal enemy_killed(target_id: int, shot_id: int, hit_position: Vector2)
 signal bounced(hit_position: Vector2, bumper: bool)
 signal pursued(from: Vector2, to: Vector2)
 signal blocked(hit_position: Vector2)  ## armored front bounced the blade
+signal nape_struck(target_id: int, hit_position: Vector2)  ## emitted just before that hit's enemy_hit
+## A wall or tree took an impact (presentation: cracks). `tree` is the bumper, null for a wall.
+signal surface_hit(at: Vector2, normal: Vector2, speed: float, tree: Node2D)
 signal blade_swapped(spares_left: int)
 signal spin_started
 signal air_turned(velocity: Vector2)
@@ -49,6 +52,8 @@ var spin_left := 0.0
 var flight_time := 0.0
 var air_turns_left := 0
 var preview: PackedVector2Array = []
+## Pursuit grapple: the titan Levi is reeling toward (steers him until hit, lost, or `pursuit_hook_time` runs out).
+var hook_target: Node2D = null
 
 var _pointer := NO_POINTER
 var _anchor := Vector2.ZERO
@@ -62,6 +67,7 @@ var _facing := Vector2.UP
 var _pursuits := 0
 var _last_pursuit := -INF
 var _spin_angle := 0.0
+var _hook_left := 0.0
 var _incoming := Vector2.ZERO  # velocity held during an air turn; restored on cancel
 ## 2.5D view (scripts/view3d.gd): screen -> ground point, and "does this press land on Levi's body". Unset = plain 2D.
 var screen_to_world: Callable
@@ -100,6 +106,8 @@ func activate_spin() -> bool:
 		return false
 	energy = 0.0
 	spin_left = cfg.spin_duration + abilities.spin_duration_bonus()
+	# Ultimate: burst forward along the current path; _fly keeps that speed for the whole spin.
+	velocity = velocity.normalized() * minf(maxf(velocity.length() * cfg.spin_speed_boost, cfg.spin_min_speed), cfg.speed_cap)
 	spin_started.emit()
 	return true
 
@@ -310,6 +318,7 @@ func launch(v: Vector2) -> void:
 	spin_left = 0.0
 	_pursuits = 0
 	_last_pursuit = -INF
+	hook_target = null
 	air_turns_left = abilities.air_turns()
 	_last_hit.clear()
 	_trail = PackedVector2Array([global_position])
@@ -343,8 +352,10 @@ func _fly(dt: float) -> void:
 	flight_time += dt
 	gas = maxf(gas - cfg.gas_drain * abilities.gas_drain_multiplier() * dt, 0.0)
 	spin_left = maxf(spin_left - dt, 0.0)
-	_spin_angle += dt * 26.0
-	velocity = Rules.damp(velocity, cfg.damping, dt)
+	_spin_angle += dt * 42.0
+	_steer_hook(dt)
+	if not spinning() and hook_target == null:  # the spin and the grapple reel keep their speed
+		velocity = Rules.damp(velocity, cfg.damping, dt)
 	var motion := velocity * dt
 	for i in cfg.max_impacts_per_tick:
 		_update_armor_exceptions()
@@ -373,6 +384,9 @@ func _fly(dt: float) -> void:
 func _collide(hit: KinematicCollision2D) -> void:
 	var collider := hit.get_collider()
 	var titan: Node2D = collider.get_parent() if collider is Node and collider.get_parent().has_method(&"take_hit") else null
+	hook_target = null
+	if titan == null and collider is CollisionObject2D and (collider.collision_layer & 8) == 0:  # not an enemy body
+		surface_hit.emit(hit.get_position(), hit.get_normal(), velocity.length(), collider if collider.has_method(&"bump") else null)
 	var restitution := cfg.wall_restitution
 	var bumper := false
 	if collider != null and collider.has_method(&"bump"):
@@ -440,9 +454,18 @@ func _resolve_hits(p0: Vector2, p1: Vector2) -> void:
 func _hit_titan(titan: Node2D, at: Vector2) -> bool:
 	if _last_hit.has(titan.id) and flight_time - _last_hit[titan.id] < cfg.rehit_cooldown:
 		return false
+	var nape := is_nape_hit(titan, at)
 	var amount := Rules.damage(velocity.length(), cfg, abilities.damage_multiplier()) * blade_multiplier()
+	if spinning():
+		amount *= cfg.spin_damage_multiplier
+	if nape:
+		amount *= cfg.nape_damage_multiplier
 	_last_hit[titan.id] = flight_time
+	if titan == hook_target:
+		hook_target = null
 	var killed: bool = titan.take_hit(amount, velocity)
+	if nape:
+		nape_struck.emit(titan.id, at)
 	enemy_hit.emit(titan.id, amount, at)
 	_wear_blade()
 	_gain_energy(cfg.energy_per_hit)
@@ -462,8 +485,16 @@ func _hit_titan(titan: Node2D, at: Vector2) -> bool:
 	return true
 
 
-## Chain pursuit (spec §6.1): after a kill, aim at the nearest living titan inside the forward cone whose line is not
-## blocked by a solid; ties by id. No target = keep flying unchanged. Never teleports.
+## The back of the neck: a cut entering within `nape_half_angle_deg` of a titan's back (boss parts excluded).
+func is_nape_hit(titan: Node2D, at: Vector2) -> bool:
+	if titan.is_boss_part() or at.is_equal_approx(titan.global_position):
+		return false
+	return (at - titan.global_position).normalized().dot(-titan.facing) >= cos(deg_to_rad(cfg.nape_half_angle_deg))
+
+
+## Grapple pursuit: after a kill, hook the nearest living titan inside the cone (default: any direction) whose line is
+## not blocked by a solid; ties by id. Levi reels toward it faster and homes in (_steer_hook). No target = keep flying
+## unchanged. Never teleports.
 func _try_pursuit(from: Vector2) -> void:
 	if not abilities.has(&"chain_pursuit") or _pursuits >= cfg.pursuit_max_per_shot:
 		return
@@ -475,9 +506,24 @@ func _try_pursuit(from: Vector2) -> void:
 	var dir := (target.global_position - from).normalized()
 	var speed := minf(maxf(velocity.length(), cfg.pursuit_min_speed) * cfg.pursuit_speed_boost, cfg.speed_cap)
 	velocity = dir * speed
+	hook_target = target
+	_hook_left = cfg.pursuit_hook_time
 	_pursuits += 1
 	_last_pursuit = flight_time
 	pursued.emit(from, target.global_position)
+
+
+## Keeps heading for the hooked titan at the current speed; lets go when it is hit, dead or the reel times out.
+func _steer_hook(dt: float) -> void:
+	if hook_target == null:
+		return
+	_hook_left -= dt
+	if not is_instance_valid(hook_target) or hook_target.dead or _hook_left <= 0.0:
+		hook_target = null
+		return
+	var to := hook_target.global_position - global_position
+	if to.length() > 1.0:
+		velocity = to.normalized() * velocity.length()
 
 
 func pursuit_target(from: Vector2, forward: Vector2) -> Node2D:
@@ -506,6 +552,7 @@ func _settle(reason: StringName) -> void:
 	state = State.RECOVERING
 	_recover_left = cfg.recovery_time
 	spin_left = 0.0
+	hook_target = null
 	_trail = PackedVector2Array()
 	shot_finished.emit(shot_id, combo, reason)
 
@@ -575,21 +622,24 @@ func _update_sprite() -> void:
 func _draw_body() -> void:
 	var f := _facing
 	var flying := state == State.FLYING
-	if not Look.bodies_2d:  # 2.5D: the billboard is the body; keep the spin blades on the ground
+	if not Look.bodies_2d:  # the battle view draws the body; keep the spin blades on the ground
 		if spinning():
-			for i in 2:
-				var a := _spin_angle + PI * i
-				draw_arc(Vector2.ZERO, attack_reach(), a, a + 1.6, 12, Color(0.9, 0.97, 1.0, 0.85), 3.0)
+			_draw_whirl()
 		return
 	SoldierLook.draw(self, Vector2.ZERO, f, abilities.armory.equipped, flying, 1.0, not spinning())
 	if spinning():
-		# Rotating blades on the spin radius; drawn apart from the body circle.
-		var r := attack_reach()
-		for i in 2:
-			var a := _spin_angle + PI * i
-			draw_arc(Vector2.ZERO, r, a, a + 1.6, 12, Color(0.9, 0.97, 1.0, 0.85), 3.0)
-			draw_arc(Vector2.ZERO, r - 4.0, a + 0.2, a + 1.3, 10, Color(0.7, 0.85, 1.0, 0.5), 2.0)
-		return
+		_draw_whirl()
+
+
+## Spin: three blades on the spin radius, each dragging fading afterimages, over a faint full ring.
+func _draw_whirl() -> void:
+	var r := attack_reach()
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0.7, 0.9, 1.0, 0.25), 2.0)
+	for i in 3:
+		var a := _spin_angle + TAU * i / 3.0
+		for k in 4:
+			var tail := a - k * 0.35
+			draw_arc(Vector2.ZERO, r - k * 1.5, tail - 0.9, tail, 10, Color(0.88, 0.97, 1.0, 0.9 - k * 0.2), 4.0 - k * 0.7)
 
 
 func _draw() -> void:
@@ -599,7 +649,10 @@ func _draw() -> void:
 		var local := PackedVector2Array()
 		for p in _trail:
 			local.append(to_local(p))
-		draw_polyline(local, Color(0.85, 0.95, 1.0, 0.45), 3.0, true)
+		if spinning():
+			draw_polyline(local, Color(0.6, 0.9, 1.0, 0.7), 8.0, true)
+		else:
+			draw_polyline(local, Color(0.85, 0.95, 1.0, 0.45), 3.0, true)
 	_draw_body()
 	if state == State.FLYING and spinning():
 		draw_arc(Vector2.ZERO, 14.0, -PI / 2.0, -PI / 2.0 + TAU * spin_left / (cfg.spin_duration + abilities.spin_duration_bonus()), 24,

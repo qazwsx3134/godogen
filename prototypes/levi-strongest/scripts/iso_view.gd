@@ -153,7 +153,7 @@ func _sync_titans() -> void:
 		elif t.act == t.Act.WINDUP:  # the pick-up crouch reads as winding up
 			col = 11 + clampi(int((1.0 - t.act_left / t.cfg.attack_windup) * 10.0), 0, 9)
 		var alpha: float = t._death / t.DEATH_TIME if t.dead else 1.0 - t._spawn / t.SPAWN_TIME * 0.6
-		_pose(s, _dir_for(s, main.player.global_position - t.global_position), col, t._flash, t._punch, alpha)
+		_pose(s, _dir_for(s, t.facing), col, t._flash, t._punch, alpha)
 	for key in _titans.keys():
 		if not seen.has(key):
 			_titans[key].queue_free()

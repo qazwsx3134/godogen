@@ -50,6 +50,9 @@ func _run() -> void:
 	await _test_drops()
 	await _test_pursuit()
 	await _test_spin()
+	await _test_nape_critical()
+	await _test_titan_turning()
+	await _test_surface_cracks()
 	await _test_air_turn()
 	await _test_abnormal()
 	await _test_armored()
@@ -378,11 +381,13 @@ func _test_pursuit() -> void:
 	main.wave.clear_all()
 	main.wave.pending.append(&"normal")
 	main.talents.ranks[&"chain_pursuit"] = 1
-	# Kill one titan straight ahead; the next target sits ahead-right inside the cone, a decoy sits behind.
+	# Kill one titan straight ahead; the nearest other titan sits behind-right of the kill, a decoy further ahead.
 	var first: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -80))
 	first.hp = 1.0
-	var target: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(60, -150))  # ~120 px from the kill point
-	main.wave.spawn_at(&"normal", SPAWN + Vector2(0, 40))
+	var target: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(60, -30))  # ~62 px from the kill point
+	target.hp = 9999.0
+	target.max_hp = 9999.0
+	main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -250))
 	var pursued: Array = []
 	levi.pursued.connect(func(_from: Vector2, to: Vector2) -> void: pursued.append(to))
 	levi.launch(Vector2(0, -900))
@@ -390,8 +395,14 @@ func _test_pursuit() -> void:
 		await physics_frame
 		if not pursued.is_empty():
 			break
-	_expect(pursued.size() == 1 and pursued[0] == target.global_position, "pursuit picks the titan inside the forward cone")
-	_expect(levi.velocity.normalized().dot((target.global_position - levi.global_position).normalized()) > 0.95, "Levi heads for the pursuit target")
+	_expect(pursued.size() == 1 and pursued[0] == target.global_position, "pursuit hooks the nearest titan, even behind")
+	_expect(levi.hook_target == target and levi.velocity.length() >= main.config.pursuit_min_speed * main.config.pursuit_speed_boost - 1.0,
+		"the grapple reels Levi in faster (%d px/s)" % levi.velocity.length())
+	for i in 30:
+		await physics_frame
+		if target.hp < target.max_hp:
+			break
+	_expect(target.hp < target.max_hp and levi.hook_target == null, "the grapple carries Levi into the hooked titan, then lets go")
 
 	# A tree between the kill and the only candidate blocks pursuit.
 	await _fresh()
@@ -437,6 +448,8 @@ func _test_spin() -> void:
 	main.wave.clear_all()
 	main.wave.pending.append(&"normal")
 	side = main.wave.spawn_at(&"normal", SPAWN + Vector2(40, -250))
+	side.hp = 9999.0  # the spin now kills a fresh titan, which frees it
+	side.max_hp = 9999.0
 	levi.energy = main.config.energy_max
 	levi.launch(Vector2(0, -1000))
 	await physics_frame
@@ -444,8 +457,14 @@ func _test_spin() -> void:
 	await _press(main.hud.skill)
 	_expect(levi.spinning() and levi.energy == 0.0, "the skill button starts the spin and spends the energy")
 	_expect(levi.shot_id == 1, "pressing the skill button never launches")
-	await _ticks(20)
+	var burst: float = levi.velocity.length()
+	_expect(burst > 1000.0 * 1.25 and levi.velocity.normalized().is_equal_approx(Vector2.UP),
+		"the spin bursts forward along the current path (%d px/s)" % burst)
+	_expect(main.clock.slow_left > 0.0 and main.hud.get_children().any(func(n: Node) -> bool: return n.name == "SpinCutIn"),
+		"the spin plays the cut-in banner in slow motion")
+	await _ticks(60)
 	_expect(side.hp < side.max_hp, "spin slash reaches a titan 40 px to the side")
+	_expect(levi.spinning() and levi.velocity.length() > burst * 0.9, "the spin keeps its speed (%d px/s)" % levi.velocity.length())
 
 	# Piercing a normal titan: basic slash loses speed, the spin keeps it.
 	var losses := []
@@ -463,13 +482,80 @@ func _test_spin() -> void:
 			levi.activate_spin()
 		var before := [0.0]  # lambdas capture locals by value: use a box
 		levi.enemy_hit.connect(func(_id: int, _d: float, _p: Vector2) -> void: before[0] = levi.velocity.length(), CONNECT_ONE_SHOT)
-		for i in 20:
+		for i in 90:  # the spin starts in the cut-in's slow motion
 			await physics_frame
 			if before[0] > 0.0:
 				break
 		var after: float = levi.velocity.length()
 		losses.append(1.0 - after / before[0] if before[0] > 0.0 else -1.0)
 	_expect(losses[0] > 0.08 and losses[1] < 0.03, "basic pierce costs speed, spin pierce does not (%s)" % [losses])
+
+
+## A cut entering from behind a titan's neck is a critical: nape_damage_multiplier, and the nape_struck signal.
+func _test_nape_critical() -> void:
+	var dealt := []
+	var napes := []
+	for facing in [Vector2.DOWN, Vector2.UP]:  # DOWN: faces Levi (front hit); UP: back turned (nape hit)
+		await _fresh()
+		main.wave.frozen = true
+		main.wave.clear_all()
+		main.wave.pending.append(&"normal")
+		var t: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -200))
+		t.hp = 9999.0
+		t.max_hp = 9999.0
+		t.facing = facing
+		levi.nape_struck.connect(func(_id: int, _p: Vector2) -> void: napes.append(facing))
+		levi.enemy_hit.connect(func(_id: int, d: float, _p: Vector2) -> void: dealt.append(d), CONNECT_ONE_SHOT)
+		levi.launch(Vector2(0, -700))
+		await _ticks(25)
+	_expect(dealt.size() == 2 and absf(dealt[1] / dealt[0] - main.config.nape_damage_multiplier) < 0.05,
+		"a hit from behind the neck deals x%.1f (%s)" % [main.config.nape_damage_multiplier, dealt])
+	_expect(napes == [Vector2.UP], "only the hit from behind is a nape critical (%s)" % [napes])
+	_expect(levi.is_nape_hit(main.wave.titans[0], main.wave.titans[0].global_position + Vector2(40, 0)) == false, "a side hit is no nape hit")
+
+
+## Titans chase along their facing and turn slowly; they only wind up on Levi in front of them.
+func _test_titan_turning() -> void:
+	await _fresh()
+	main.wave.clear_all()
+	main.wave.pending.append(&"normal")
+	main.wave.frozen = false
+	main.wave._spawn_left = 999.0
+	var t: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -40))  # inside attack range, back to Levi
+	t._grace = 0.0
+	t.facing = Vector2.UP
+	await _ticks(30)
+	var turned := absf(Vector2.UP.angle_to(t.facing))
+	_expect(turned > 0.1 and turned <= main.config.titan_turn_speed * 0.5 + 0.05, "a titan turns slowly (%.2f rad in 0.5 s)" % turned)
+	_expect(t.act == t.Act.WALK, "no attack on Levi behind it")
+	await _until(func() -> bool: return t.act == t.Act.WINDUP, "it winds up once it has turned to face Levi", 4.0)
+	_expect(t.facing.dot((levi.global_position - t.global_position).normalized()) > cos(deg_to_rad(main.config.titan_attack_half_angle_deg)) - 0.01,
+		"the wind-up starts with Levi in front")
+
+
+## Walls and trees report impacts (presentation: cracks); titans never do. The ground crack pool stays capped.
+func _test_surface_cracks() -> void:
+	await _fresh()
+	main.wave.frozen = true
+	main.wave.clear_all()
+	main.wave.pending.append(&"normal")
+	var hits := []
+	levi.surface_hit.connect(func(_at: Vector2, _n: Vector2, speed: float, tree: Node2D) -> void: hits.append([speed, tree]))
+	levi.launch(Vector2(-1000, 0))
+	await _ticks(20)
+	_expect(not hits.is_empty() and hits[0][1] == null and hits[0][0] > 250.0, "hitting the wall reports a wall impact (%s)" % [hits])
+	_expect(main.feedback._cracks.size() == 1, "a wall impact leaves one ground crack")
+	levi.force_stop()
+	await _ticks(10)
+	hits.clear()
+	var tree: Node2D = main.bumpers.get_child(2)
+	levi.global_position = tree.global_position + Vector2(0, 120)
+	levi.launch(Vector2(0, -800))
+	await _ticks(15)
+	_expect(not hits.is_empty() and hits[0][1] == tree, "hitting a tree reports that tree")
+	for i in 30:
+		main.feedback.crack(Vector2(270, 480), Vector2.UP, 900.0, null)
+	_expect(main.feedback._cracks.size() == main.feedback.CRACK_POOL, "cracks reuse a capped pool (%d)" % main.feedback._cracks.size())
 
 
 ## Abnormal titan: a moving bumper. Levi bounces off it and hits it; a kill gives gas and speed.
@@ -790,6 +876,11 @@ func _test_view_3d() -> void:
 	_expect(view._titans.size() == main.wave.titans.size(), "one model per titan (%d)" % view._titans.size())
 	_expect(view._levi.anim.current_animation == "idle" and view._levi.anim.is_playing(), "Levi's model plays its idle clip")
 	_expect(view.get_node("%Walls").get_child_count() > 30, "the arena walls are built from Kenney mini pieces")
+	levi.surface_hit.emit(Vector2(0, 500), Vector2.RIGHT, 1200.0, null)
+	levi.surface_hit.emit(Vector2(250, 500), Vector2.LEFT, 1200.0, main.bumpers.get_child(2))
+	var crack: Sprite3D = view._cracks[0]
+	_expect(view._cracks.size() == 2 and absf(crack.position.x - view.to3(Vector2(0, 500)).x) < 0.05
+		and crack.global_basis.z.normalized().is_equal_approx(Vector3.RIGHT), "a wall crack lies on the wall face, facing the arena")
 	# A titan freed while still listed in wave.titans (killed between the wave prune and the view sync) must not raise
 	# "Trying to assign invalid previously freed instance" in the view; run_tests.sh fails on that SCRIPT ERROR.
 	var ghost: Node2D = main.wave.titans[0]

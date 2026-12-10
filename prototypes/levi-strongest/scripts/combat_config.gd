@@ -66,19 +66,29 @@ extends Resource
 
 @export_group("Spin skill")
 ## Spin is an active skill: energy fills from hits and kills; the skill button starts it while flying.
-@export var spin_radius := 28.0
+@export var spin_radius := 36.0
 @export var spin_duration := 3.0
+## Ultimate: the spin bursts forward along the current path, keeps that speed (no damping) and cuts harder.
+@export var spin_speed_boost := 1.35
+@export var spin_min_speed := 1100.0
+@export var spin_damage_multiplier := 1.6
+## Cut-in banner: combat runs at `spin_cut_in_scale` for this many real seconds.
+@export var spin_cut_in_time := 0.6
+@export var spin_cut_in_scale := 0.12
 @export var energy_max := 100.0
 @export var energy_per_hit := 6.0
 @export var energy_per_kill := 14.0
 
 @export_group("Pursuit")
-@export var pursuit_radius := 140.0
-@export var pursuit_half_angle_deg := 65.0
+## Grapple pursuit: after a kill, hook the nearest titan in line of sight (any direction), reel in faster and home in
+## on it for up to `pursuit_hook_time` seconds without damping.
+@export var pursuit_radius := 320.0
+@export var pursuit_half_angle_deg := 180.0
+@export var pursuit_hook_time := 0.6
 @export var pursuit_cooldown := 0.15
 @export var pursuit_max_per_shot := 5
-@export var pursuit_min_speed := 700.0
-@export var pursuit_speed_boost := 1.1
+@export var pursuit_min_speed := 950.0
+@export var pursuit_speed_boost := 1.3
 
 @export_group("Survival")
 @export var player_max_hp := 5
@@ -89,7 +99,7 @@ extends Resource
 
 @export_group("Enemies")
 @export var normal_hp := 30.0
-@export var normal_speed := 22.0
+@export var normal_speed := 38.0
 @export var abnormal_hp := 60.0
 @export var abnormal_speed := 55.0
 ## Abnormal = moving bumper: bounces Levi like a tree; killing one restores gas and speed.
@@ -97,10 +107,16 @@ extends Resource
 @export var abnormal_kill_speed_multiplier := 1.15
 ## Hardened = reflect type: the armored front bounces Levi unless he is fast enough or comes from the side/back.
 @export var armored_hp := 90.0
-@export var armored_speed := 15.0
-@export var armored_turn_speed := 1.2
+@export var armored_speed := 22.0
+@export var armored_turn_speed := 0.9
 @export var armored_front_half_angle_deg := 70.0
 @export var armored_break_speed := 950.0
+## Titans walk along their facing and turn slowly (rad/s), and only start an attack on Levi in front of them, so
+## flanking works. A hit entering from behind (within `nape_half_angle_deg` of the back) is a nape critical.
+@export var titan_turn_speed := 1.3
+@export var titan_attack_half_angle_deg := 70.0
+@export var nape_half_angle_deg := 55.0
+@export var nape_damage_multiplier := 2.5
 @export var attack_reach := 28.0
 @export var attack_windup := 0.6
 @export var attack_cooldown := 2.5

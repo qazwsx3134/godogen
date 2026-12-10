@@ -13,6 +13,7 @@ signal revive_pressed
 signal give_up_pressed
 
 const CardScene = preload("res://scenes/choice_card.tscn")
+const CutIn = preload("res://scenes/spin_cut_in.tscn")
 
 @onready var banner: Label = %Banner
 @onready var hearts: Control = %Hearts
@@ -56,6 +57,11 @@ func show_banner(text: String, seconds: float) -> void:
 	banner.text = text
 	banner.show()
 	_banner_left = seconds
+
+
+## The spin ultimate's banner (scenes/spin_cut_in.tscn); it frees itself.
+func play_cut_in() -> void:
+	add_child(CutIn.instantiate())
 
 
 func show_stage(text: String) -> void:

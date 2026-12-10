@@ -10,6 +10,9 @@ extends Node3D
 ## Nothing here changes the simulation.
 
 const Look = preload("res://scripts/look.gd")
+const Crack = preload("res://scripts/crack.gd")
+const CRACK_POOL := 10
+const TRUNK_RADIUS := [0.2, 0.125]  ## model units near the ground, TREES order (measured from the GLBs)
 const FLASH = preload("res://shaders/flash_overlay.gdshader")
 const ACTORS := {
 	&"levi": preload("res://scenes/actors/levi.tscn"),
@@ -28,6 +31,7 @@ const TREE_MODEL_HEIGHT := [2.28, 1.68]
 const WORLD_LAYER := 2  ## visibility bit of the 2D world (bit 2); the root viewport culls it
 
 @export var tree_height := 3.8  ## metres for a 22 px bumper; scales with the bumper radius
+@export var crack_life := 4.0  ## seconds a wall or tree crack stays before it fades
 
 var main: Node2D
 var origin := Vector2(270, 480)  ## 2D point at the 3D origin (playfield centre)
@@ -41,6 +45,8 @@ var _facing := Vector2.UP
 var _old_mask := 0
 var _trees: Array = []
 var _tree_flash: Array = []
+var _cracks: Array[Sprite3D] = []
+var _crack_next := 0
 
 @onready var camera: Camera3D = %Camera
 @onready var decals: SubViewport = %Decals
@@ -75,6 +81,7 @@ func setup(run: Node2D) -> void:
 		_tree_flash.append(flash)
 	_levi = _actor(&"levi")
 	overlay.draw.connect(_draw_overlay)
+	main.player.surface_hit.connect(_on_surface_hit)
 
 
 func _exit_tree() -> void:
@@ -133,7 +140,40 @@ func _process(_delta: float) -> void:
 	_sync_titans()
 	_sync_pickups()
 	_sync_boss()
+	var now := Time.get_ticks_msec() / 1000.0
+	for c in _cracks:
+		c.modulate.a = clampf(crack_life - (now - c.get_meta(&"born", -INF)), 0.0, 1.0)
 	overlay.queue_redraw()
+
+
+## A crack decal flat on the wall face or tree trunk Levi hit (pooled; one shared texture).
+func _on_surface_hit(at: Vector2, normal: Vector2, speed: float, tree: Node2D) -> void:
+	if speed < 250.0:
+		return
+	var c: Sprite3D
+	if _cracks.size() < CRACK_POOL:
+		c = Sprite3D.new()
+		c.texture = Crack.texture()
+		c.shaded = false
+		%Actors.add_child(c)
+		_cracks.append(c)
+	else:
+		c = _cracks[_crack_next]
+		_crack_next = (_crack_next + 1) % CRACK_POOL
+	var power := clampf(speed / 1400.0, 0.0, 1.0)
+	var n3 := Vector3(normal.x, 0.0, normal.y).normalized()
+	var size := lerpf(0.9, 1.6, power)
+	var spot := to3(at, randf_range(0.5, 1.1))
+	if tree:  # the trunk is thinner than the bumper circle: sit on the bark, below the leaves
+		var i: int = main.bumpers.get_children().find(tree)
+		var model_scale: float = tree_height * tree.radius() / 22.0 / TREE_MODEL_HEIGHT[i % 2]
+		spot = to3(tree.global_position, randf_range(0.3, 0.5)) + n3 * (TRUNK_RADIUS[i % 2] * model_scale + 0.03)
+		size *= 0.45
+	c.position = spot + n3 * 0.02
+	c.pixel_size = size / Crack.SIZE
+	c.look_at(c.global_position - n3, Vector3.UP)  # +Z (the visible side) faces back out of the surface
+	c.rotate_object_local(Vector3.BACK, randf() * TAU)
+	c.set_meta(&"born", Time.get_ticks_msec() / 1000.0)
 
 
 func _sync_levi() -> void:
@@ -145,7 +185,7 @@ func _sync_levi() -> void:
 	_levi.position = to3(p.global_position, 0.25 if flying else 0.0)
 	_levi.visible = p.modulate.a >= 1.0 or Engine.get_frames_drawn() % 6 < 4  # blinks while invulnerable
 	if p.spinning():
-		_levi.play(&"attack-melee-right", 2.0)
+		_levi.play(&"attack-melee-right", 3.0)
 	elif flying:
 		_levi.play(&"sprint", 1.6)
 	elif p.state == p.State.AIMING:
@@ -173,7 +213,7 @@ func _sync_titans() -> void:
 		else:
 			a.play(&"walk")
 		var sink: float = 1.0 - t._death / t.DEATH_TIME if t.dead else 0.0
-		a.set_look(main.player.global_position - t.global_position, t._flash, t._punch, sink * 0.8)
+		a.set_look(t.facing, t._flash, t._punch, sink * 0.8)
 	for key in _titans.keys():
 		if not seen.has(key):
 			_titans[key].queue_free()
@@ -225,8 +265,33 @@ func _sync_boss() -> void:
 	_boss.set_look(Vector2.DOWN.rotated(boss._sway * 0.15), flash * 0.6, flash * 0.3)
 
 
+## Spin ultimate: three stacked blade rings (a whirlwind) around Levi, each blade dragging afterimages.
+## Horizontal circles projected to the screen, so they keep the camera's perspective.
+func _draw_whirlwind() -> void:
+	var p: CharacterBody2D = main.player
+	if not p.spinning():
+		return
+	var r: float = p.attack_reach()
+	for ring in 3:
+		var h := 0.35 + ring * 0.5
+		var rr := r * (0.9 + ring * 0.3)
+		var phase: float = p._spin_angle * (1.0 + ring * 0.1) + ring * 1.1
+		var loop := PackedVector2Array()
+		for i in 25:
+			loop.append(world_to_screen(p.global_position + Vector2.from_angle(TAU * i / 24.0) * rr, h))
+		overlay.draw_polyline(loop, Color(0.75, 0.92, 1.0, 0.3), 3.0)
+		for blade in 2:
+			for k in 3:
+				var a0 := phase + PI * blade - k * 0.3
+				var arc := PackedVector2Array()
+				for i in 7:
+					arc.append(world_to_screen(p.global_position + Vector2.from_angle(a0 - 1.2 * i / 6.0) * rr, h))
+				overlay.draw_polyline(arc, Color(0.92, 0.98, 1.0, 0.95 - 0.28 * k), 6.0 - 1.5 * k)
+
+
 ## Screen-space marks: titan HP bars and attack "!", boss weak points (glowing orbs over their ground rings).
 func _draw_overlay() -> void:
+	_draw_whirlwind()
 	var font := ThemeDB.fallback_font
 	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
 		if not is_instance_valid(t) or t.dead:
@@ -243,6 +308,9 @@ func _draw_overlay() -> void:
 			overlay.draw_arc(c, 11.0, 0.0, TAU, 24, Color(0.2, 0.05, 0.03), 2.0)
 			if t.kind == &"nape":
 				overlay.draw_string(font, c + Vector2(-16, -20), "後頸", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
+		if not t.is_boss_part() and t.facing.y < -0.3:  # back turned to the camera: mark the nape (critical spot)
+			var nape := world_to_screen(t.global_position - t.facing * t.radius * 0.4, lift * 0.85)
+			overlay.draw_circle(nape, 6.0 + 1.5 * sin(Time.get_ticks_msec() / 120.0), Color(1.0, 0.25, 0.2, 0.75))
 		var top := world_to_screen(t.global_position, lift + 0.15)
 		if t.act == t.Act.WINDUP and not t.is_boss_part():
 			overlay.draw_string(font, top + Vector2(-6, -8), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 30, Color(1, 0.3, 0.2))

@@ -100,6 +100,7 @@ func _ready() -> void:
 		hud.hide_revive()
 		_finish(Run.DEFEAT, "陣亡"))
 	hud.skill_pressed.connect(func() -> void: player.activate_spin())
+	player.spin_started.connect(hud.play_cut_in)
 	gate.hide()
 	_add_dev_panel()
 	if autostart:
@@ -459,6 +460,7 @@ func _add_dev_panel() -> void:
 	panel.bind_number("Hero", "樹反彈係數", config, &"bumper_restitution", 0.5, 1.5, 0.01)
 	panel.add_action("Hero", "補滿瓦斯與刀刃", player.refill)
 	panel.add_action("Hero", "氣力全滿", func() -> void: player.energy = config.energy_max)
+	panel.add_action("Hero", "本局開啟追擊", func() -> void: build.run.pick("pursuit"))
 	panel.add_action("Hero", "補滿血", func() -> void:
 		hp = max_hp()
 		hud.set_hp(hp, max_hp()))
