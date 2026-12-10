@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://art/final/ground.png" id="1_4gjdw"]
+[ext_resource type="PackedScene" path="res://scenes/waystone.tscn" id="2_f102l"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_f102l"]
 size = Vector2(1600, 115)
@@ -90,6 +91,23 @@ position = Vector2(150, 4)
 shape = SubResource("RectangleShape2D_gi4d8")
 one_way_collision = true
 
+[node name="PlatformTop" type="StaticBody2D" parent="Platforms" unique_id=1784021951]
+position = Vector2(760, 90)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/PlatformTop" unique_id=1784021952]
+texture_repeat = 2
+texture = ExtResource("1_4gjdw")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 220, 26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/PlatformTop" unique_id=1784021953]
+position = Vector2(110, 4)
+shape = SubResource("RectangleShape2D_p542n")
+one_way_collision = true
+
 [node name="Walls" type="StaticBody2D" parent="." unique_id=1151041905]
 
 [node name="West" type="CollisionShape2D" parent="Walls" unique_id=1369757843]
@@ -133,3 +151,7 @@ position = Vector2(520, 152)
 position = Vector2(930, 214)
 
 [node name="Npcs" type="Node2D" parent="." unique_id=403453719]
+
+[node name="Waystone" type="Node2D" parent="Npcs" unique_id=292959813 instance=ExtResource("2_f102l")]
+position = Vector2(1530, 214)
+metadata/tag = "傳送石碑"

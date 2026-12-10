@@ -1,12 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/NotoSansTC.otf" id="1_l4fel"]
-[ext_resource type="Script" path="res://scripts/damage_number.gd" id="2_vewc8"]
+[ext_resource type="FontFile" path="res://assets/fonts/LilitaOne-Regular.ttf" id="1_lilita"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansTC.otf" id="2_noto"]
+[ext_resource type="Script" path="res://scripts/damage_number.gd" id="3_vewc8"]
 
-[node name="DamageNumber" type="Label" unique_id=926547093]
-theme_override_constants/outline_size = 10
-theme_override_fonts/font = ExtResource("1_l4fel")
-theme_override_font_sizes/font_size = 38
-text = "128"
-horizontal_alignment = 1
-script = ExtResource("2_vewc8")
+[node name="DamageNumber" type="Control" unique_id=926547093]
+mouse_filter = 2
+script = ExtResource("3_vewc8")
+num_font = ExtResource("1_lilita")
+text_font = ExtResource("2_noto")

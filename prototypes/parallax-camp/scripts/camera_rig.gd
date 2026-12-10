@@ -41,6 +41,7 @@ var _shake_strength := 0.0
 var _shake_duration := 0.0
 var _shake_elapsed := 0.0
 var _shake_frequency := 0.0
+var _zoom_punch := 0.0
 
 
 func _ready() -> void:
@@ -60,6 +61,7 @@ func reset_to_target() -> void:
 	_look_ahead = 0.0
 	_fall_percentage = 0.0
 	_punch = Vector2.ZERO
+	_zoom_punch = 0.0
 	_shake_elapsed = _shake_duration
 	camera.offset = Vector2.ZERO
 	camera.zoom = Vector2.ONE * _zone_zoom()
@@ -108,10 +110,15 @@ func update_framing(delta: float) -> void:
 			desired.x = _locked_x
 
 	var weight := _weight(speed, delta)
-	camera.zoom = camera.zoom.lerp(Vector2.ONE * _zone_zoom(), weight)
+	_zoom_punch = lerpf(_zoom_punch, 0.0, _weight(18.0, delta))
+	camera.zoom = camera.zoom.lerp(Vector2.ONE * (_zone_zoom() + _zoom_punch), minf(1.0, weight * 2.2))
 	global_position = _clamp_center(global_position.lerp(_clamp_center(desired), weight))
 	_update_effects(delta)
 	camera.force_update_scroll()
+
+
+func play_zoom_punch(amount := 0.028) -> void:
+	_zoom_punch = maxf(_zoom_punch, amount)
 
 
 func _update_tracked(at: Vector2, on_floor: bool, delta: float) -> void:

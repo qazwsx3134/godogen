@@ -1,6 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/ui/bag_supplies.tscn" id="bag_settings"]
 [ext_resource type="Script" path="res://scripts/hunt_field.gd" id="1_dw73k"]
 [ext_resource type="Texture2D" path="res://art/final/sky.png" id="2_lkyo7"]
 [ext_resource type="Texture2D" path="res://art/final/sky_night.png" id="3_jqmxx"]
@@ -11,24 +10,31 @@
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="8_8sttn"]
 [ext_resource type="Texture2D" path="res://assets/items/short_sword_01.png" id="9_ogowy"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="10_fc6mx"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="10_wr4xc"]
 [ext_resource type="Script" path="res://scripts/sfx.gd" id="11_wr4xc"]
 [ext_resource type="Theme" path="res://scenes/fantasy_theme.tres" id="12_g5dwi"]
 [ext_resource type="Script" path="res://addons/proto_kit/ui_anim/tween_once.gd" id="13_a4v7f"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="13_g5dwi"]
 [ext_resource type="Texture2D" path="res://assets/items/gold-coin_pile-S_01.png" id="14_qln20"]
 [ext_resource type="PackedScene" path="res://scenes/fantasy_slot.tscn" id="15_iqqo4"]
 [ext_resource type="Texture2D" path="res://assets/items/potion_red_01.png" id="16_ygcbx"]
 [ext_resource type="Texture2D" path="res://assets/items/potion_blue_01.png" id="17_jwtuh"]
 [ext_resource type="PackedScene" path="res://scenes/fantasy_button.tscn" id="18_5thlr"]
 [ext_resource type="AudioStream" path="res://assets/sfx/hover.ogg" id="19_daxq7"]
+[ext_resource type="Script" path="res://scripts/juicy_button.gd" id="20_a4v7f"]
 [ext_resource type="AudioStream" path="res://assets/sfx/unhover.ogg" id="20_eimk5"]
 [ext_resource type="AudioStream" path="res://assets/sfx/press.ogg" id="21_yh3gl"]
 [ext_resource type="Script" path="res://addons/proto_kit/floating_stick.gd" id="22_l0t1f"]
 [ext_resource type="Script" path="res://addons/proto_kit/ui_anim/container_tween.gd" id="23_g6wmp"]
 [ext_resource type="AudioStream" path="res://assets/sfx/appear.ogg" id="24_naks3"]
 [ext_resource type="PackedScene" path="res://addons/proto_kit/orientation_guard.tscn" id="25_ndgme"]
-
-[ext_resource type="Texture2D" path="res://art/hd/traveler.png" id="hd_traveler"]
+[ext_resource type="PackedScene" path="res://scenes/ui/field_guide.tscn" id="31_qln20"]
+[ext_resource type="Script" path="res://addons/proto_kit/orientation_guard.gd" id="33_iqqo4"]
+[ext_resource type="PackedScene" path="res://addons/godot_dev_panel/dev_panel.tscn" id="34_ygcbx"]
+[ext_resource type="Script" path="res://addons/godot_dev_panel/dev_panel.gd" id="35_jwtuh"]
+[ext_resource type="PackedScene" path="res://scenes/ui/bag_supplies.tscn" id="bag_settings"]
 [ext_resource type="Texture2D" path="res://art/hd/forest.png" id="hd_forest"]
+[ext_resource type="Texture2D" path="res://art/hd/traveler.png" id="hd_traveler"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wr0v7"]
 bg_color = Color(0.08, 0.07, 0.1, 0.85)
@@ -109,13 +115,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 stretch = true
-stretch_shrink = 3
 
 [node name="World" type="SubViewport" parent="Screen/View" unique_id=709458997]
 unique_name_in_owner = true
-snap_2d_transforms_to_pixel = true
-canvas_item_default_texture_filter = 0
+canvas_item_default_texture_filter = 1
 audio_listener_enable_2d = true
+size_2d_override = Vector2i(480, 270)
+size_2d_override_stretch = true
 
 [node name="Sky" type="Parallax2D" parent="Screen/View/World" unique_id=704808715]
 z_index = -7
@@ -132,11 +138,11 @@ self_modulate = Color(1, 1, 1, 0)
 texture = ExtResource("3_jqmxx")
 centered = false
 
-[node name="ForestBackdrop" type="Sprite2D" parent="Screen/View/World/Sky"]
+[node name="ForestBackdrop" type="Sprite2D" parent="Screen/View/World/Sky" unique_id=1435832767]
 visible = false
+texture_filter = 2
 position = Vector2(0, -120)
 scale = Vector2(0.61, 0.61)
-texture_filter = 2
 texture = ExtResource("hd_forest")
 centered = false
 
@@ -198,10 +204,19 @@ unique_name_in_owner = true
 [node name="Mobs" type="Node2D" parent="Screen/View/World" unique_id=237342130]
 unique_name_in_owner = true
 
-[node name="Player" parent="Screen/View/World" unique_id=1198963220 instance=ExtResource("8_8sttn")]
+[node name="Drops" type="Node2D" parent="Screen/View/World" unique_id=769013474]
 unique_name_in_owner = true
+
+[node name="Player" type="CharacterBody2D" parent="Screen/View/World" unique_id=1198963220 instance=ExtResource("8_8sttn")]
+unique_name_in_owner = true
+light_mask = 64
 position = Vector2(120, 214)
+collision_layer = 2
 collision_mask = 3
+script = ExtResource("10_wr4xc")
+coyote_time = 0.1
+jump_buffer_time = 0.12
+jump_release_multiplier = 0.55
 
 [node name="Slash" type="Polygon2D" parent="Screen/View/World" unique_id=1359454243]
 unique_name_in_owner = true
@@ -241,9 +256,11 @@ visible = false
 color = Color(0.6, 0.85, 1, 1)
 polygon = PackedVector2Array(3.5, 0, 2.4748738, 2.4748738, 2.143132e-16, 3.5, -2.4748738, 2.4748738, -3.5, 4.286264e-16, -2.4748738, -2.4748738, -6.4293956e-16, -3.5, 2.4748738, -2.4748738)
 
-[node name="CameraRig" parent="Screen/View/World" unique_id=1801212460 instance=ExtResource("10_fc6mx")]
+[node name="CameraRig" type="Node2D" parent="Screen/View/World" unique_id=1801212460 instance=ExtResource("10_fc6mx")]
 unique_name_in_owner = true
+process_priority = 20
 position = Vector2(240, 170)
+script = ExtResource("13_g5dwi")
 limits = Rect2(0, -80, 1440, 413)
 look_ahead_distance = 60.0
 
@@ -258,6 +275,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("12_g5dwi")
 
@@ -327,9 +346,9 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"BannerSmall"
+theme_override_font_sizes/font_size = 28
 theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="Bottom" type="HBoxContainer" parent="Hud/Ui/Safe/Column" unique_id=2127713694]
@@ -337,50 +356,58 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="PotionSlot" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1875165362 instance=ExtResource("15_iqqo4")]
+[node name="PotionSlot" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1875165362 instance=ExtResource("15_iqqo4")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 tooltip_text = "紅藥水（點一下喝）"
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
 icon = ExtResource("16_ygcbx")
+icon_alignment = 1
+expand_icon = true
 
-[node name="BlueSlot" parent="Hud/Ui/Safe/Column/Bottom" unique_id=517937080 instance=ExtResource("15_iqqo4")]
+[node name="BlueSlot" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=517937080 instance=ExtResource("15_iqqo4")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 tooltip_text = "藍藥水（點一下喝）"
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
 icon = ExtResource("17_jwtuh")
+icon_alignment = 1
+expand_icon = true
 
 [node name="Gap" type="Control" parent="Hud/Ui/Safe/Column/Bottom" unique_id=768888944]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="ShopButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1455128973 instance=ExtResource("18_5thlr")]
+[node name="ShopButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1455128973 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 text = "商店"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="JobButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=2113896399 instance=ExtResource("18_5thlr")]
+[node name="JobButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=2113896399 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 text = "轉職"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="AutoButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=604154156 instance=ExtResource("18_5thlr")]
+[node name="AutoButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=604154156 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
@@ -389,50 +416,67 @@ focus_mode = 0
 toggle_mode = true
 button_pressed = true
 text = "自動中"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="MapButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=797624024 instance=ExtResource("18_5thlr")]
+[node name="MapButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=797624024 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 text = "地圖"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="SkillButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=22364372 instance=ExtResource("18_5thlr")]
+[node name="GuideButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=199142934 instance=ExtResource("18_5thlr")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "手冊"
+script = ExtResource("20_a4v7f")
+hover_sound = ExtResource("19_daxq7")
+unhover_sound = ExtResource("20_eimk5")
+press_sound = ExtResource("21_yh3gl")
+
+[node name="SkillButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=22364372 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 text = "技能"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="StatsButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=804726567 instance=ExtResource("18_5thlr")]
+[node name="StatsButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=804726567 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 text = "能力"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="BagButton" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1210162325 instance=ExtResource("18_5thlr")]
+[node name="BagButton" type="Button" parent="Hud/Ui/Safe/Column/Bottom" unique_id=1210162325 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 text = "背包"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -448,12 +492,13 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Portrait" type="TextureRect" parent="Hud/Ui/Safe/Column/Status/Rows"]
+[node name="Portrait" type="TextureRect" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=1603377251]
 custom_minimum_size = Vector2(52, 48)
+layout_mode = 2
+mouse_filter = 2
 texture = ExtResource("hd_traveler")
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
 
 [node name="Level" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=1264918263]
 unique_name_in_owner = true
@@ -465,9 +510,9 @@ script = ExtResource("13_a4v7f")
 [node name="HpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=612557062]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(165, 26)
+layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_wr0v7")
 theme_override_styles/fill = SubResource("StyleBoxFlat_gqjin")
 value = 60.0
@@ -478,9 +523,9 @@ unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
 text = "HP 50 / 50"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -488,9 +533,9 @@ vertical_alignment = 1
 [node name="MpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=1922577252]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(165, 20)
+layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_ynpn8")
 theme_override_styles/fill = SubResource("StyleBoxFlat_5jcsl")
 value = 60.0
@@ -501,9 +546,9 @@ unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
 text = "MP 14 / 14"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -511,9 +556,9 @@ vertical_alignment = 1
 [node name="XpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=58148526]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(165, 18)
+layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_jntpl")
 theme_override_styles/fill = SubResource("StyleBoxFlat_gj0mj")
 value = 60.0
@@ -524,32 +569,32 @@ unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
 text = "EXP 0%"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="JobXpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows"]
+[node name="JobXpBar" type="ProgressBar" parent="Hud/Ui/Safe/Column/Status/Rows" unique_id=265952781]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(165, 18)
+layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_jntpl")
 theme_override_styles/fill = SubResource("StyleBoxFlat_gj0mj")
 value = 60.0
 show_percentage = false
 
-[node name="JobXpText" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows/JobXpBar"]
+[node name="JobXpText" type="Label" parent="Hud/Ui/Safe/Column/Status/Rows/JobXpBar" unique_id=646923100]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.1, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
 text = "JOB 0%"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -619,23 +664,25 @@ grow_vertical = 0
 theme_override_constants/separation = 22
 alignment = 2
 
-[node name="JumpButton" parent="Hud/Ui/ManualControls/Pad" unique_id=293538525 instance=ExtResource("18_5thlr")]
+[node name="JumpButton" type="Button" parent="Hud/Ui/ManualControls/Pad" unique_id=293538525 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 120)
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 text = "跳"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="AttackButton" parent="Hud/Ui/ManualControls/Pad" unique_id=1571576229 instance=ExtResource("18_5thlr")]
+[node name="AttackButton" type="Button" parent="Hud/Ui/ManualControls/Pad" unique_id=1571576229 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 160)
 layout_mode = 2
 focus_mode = 0
 text = "攻擊"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -682,12 +729,13 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "你倒下了。"
 
-[node name="ReviveButton" parent="Hud/Ui/DeathOverlay/Panel/Rows" unique_id=1726631884 instance=ExtResource("18_5thlr")]
+[node name="ReviveButton" type="Button" parent="Hud/Ui/DeathOverlay/Panel/Rows" unique_id=1726631884 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 focus_mode = 0
 text = "回營地復活"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -754,11 +802,14 @@ text = "裝備中"
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="WornWeapon" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornWeaponLine" unique_id=324912574 instance=ExtResource("15_iqqo4")]
+[node name="WornWeapon" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornWeaponLine" unique_id=324912574 instance=ExtResource("15_iqqo4")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
 [node name="WornWeaponText" type="Label" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornWeaponLine" unique_id=1382762213]
 unique_name_in_owner = true
@@ -772,11 +823,14 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="WornHat" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornHatLine" unique_id=1049124958 instance=ExtResource("15_iqqo4")]
+[node name="WornHat" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornHatLine" unique_id=1049124958 instance=ExtResource("15_iqqo4")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
 [node name="WornHatText" type="Label" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornHatLine" unique_id=66060579]
 unique_name_in_owner = true
@@ -790,11 +844,14 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="WornTop" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornTopLine" unique_id=2009946486 instance=ExtResource("15_iqqo4")]
+[node name="WornTop" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornTopLine" unique_id=2009946486 instance=ExtResource("15_iqqo4")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
 [node name="WornTopText" type="Label" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornTopLine" unique_id=1626255838]
 unique_name_in_owner = true
@@ -808,11 +865,14 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="WornShoes" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornShoesLine" unique_id=368797616 instance=ExtResource("15_iqqo4")]
+[node name="WornShoes" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornShoesLine" unique_id=368797616 instance=ExtResource("15_iqqo4")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
 [node name="WornShoesText" type="Label" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Worn/WornShoesLine" unique_id=448272887]
 unique_name_in_owner = true
@@ -845,274 +905,422 @@ theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 8
 
-[node name="Slot1" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1091202307 instance=ExtResource("15_iqqo4")]
+[node name="Slot1" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1091202307 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot2" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1359617486 instance=ExtResource("15_iqqo4")]
+[node name="Slot2" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1359617486 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot3" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1130094707 instance=ExtResource("15_iqqo4")]
+[node name="Slot3" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1130094707 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot4" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1954825302 instance=ExtResource("15_iqqo4")]
+[node name="Slot4" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1954825302 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot5" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1069971383 instance=ExtResource("15_iqqo4")]
+[node name="Slot5" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1069971383 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot6" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=265004891 instance=ExtResource("15_iqqo4")]
+[node name="Slot6" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=265004891 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot7" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=286182590 instance=ExtResource("15_iqqo4")]
+[node name="Slot7" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=286182590 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot8" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1310882743 instance=ExtResource("15_iqqo4")]
+[node name="Slot8" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1310882743 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot9" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1268599511 instance=ExtResource("15_iqqo4")]
+[node name="Slot9" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1268599511 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot10" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1989079991 instance=ExtResource("15_iqqo4")]
+[node name="Slot10" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1989079991 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot11" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1834137586 instance=ExtResource("15_iqqo4")]
+[node name="Slot11" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1834137586 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot12" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1514638452 instance=ExtResource("15_iqqo4")]
+[node name="Slot12" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1514638452 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot13" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=730196491 instance=ExtResource("15_iqqo4")]
+[node name="Slot13" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=730196491 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot14" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=200554541 instance=ExtResource("15_iqqo4")]
+[node name="Slot14" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=200554541 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot15" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=160567758 instance=ExtResource("15_iqqo4")]
+[node name="Slot15" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=160567758 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot16" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1557100623 instance=ExtResource("15_iqqo4")]
+[node name="Slot16" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1557100623 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot17" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=673806049 instance=ExtResource("15_iqqo4")]
+[node name="Slot17" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=673806049 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot18" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=746872766 instance=ExtResource("15_iqqo4")]
+[node name="Slot18" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=746872766 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot19" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=996220651 instance=ExtResource("15_iqqo4")]
+[node name="Slot19" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=996220651 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot20" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=2074924113 instance=ExtResource("15_iqqo4")]
+[node name="Slot20" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=2074924113 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot21" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=782168458 instance=ExtResource("15_iqqo4")]
+[node name="Slot21" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=782168458 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot22" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=146290676 instance=ExtResource("15_iqqo4")]
+[node name="Slot22" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=146290676 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot23" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1103027642 instance=ExtResource("15_iqqo4")]
+[node name="Slot23" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1103027642 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot24" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=320189785 instance=ExtResource("15_iqqo4")]
+[node name="Slot24" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=320189785 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot25" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=768360219 instance=ExtResource("15_iqqo4")]
+[node name="Slot25" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=768360219 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot26" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=854414609 instance=ExtResource("15_iqqo4")]
+[node name="Slot26" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=854414609 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot27" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=788246592 instance=ExtResource("15_iqqo4")]
+[node name="Slot27" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=788246592 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot28" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=706499777 instance=ExtResource("15_iqqo4")]
+[node name="Slot28" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=706499777 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot29" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1617847081 instance=ExtResource("15_iqqo4")]
+[node name="Slot29" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1617847081 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot30" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=998163044 instance=ExtResource("15_iqqo4")]
+[node name="Slot30" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=998163044 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot31" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=657538644 instance=ExtResource("15_iqqo4")]
+[node name="Slot31" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=657538644 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot32" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1270714263 instance=ExtResource("15_iqqo4")]
+[node name="Slot32" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1270714263 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot33" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1923230523 instance=ExtResource("15_iqqo4")]
+[node name="Slot33" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1923230523 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot34" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=131076143 instance=ExtResource("15_iqqo4")]
+[node name="Slot34" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=131076143 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot35" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1471667792 instance=ExtResource("15_iqqo4")]
+[node name="Slot35" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1471667792 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot36" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=553107730 instance=ExtResource("15_iqqo4")]
+[node name="Slot36" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=553107730 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot37" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=443553725 instance=ExtResource("15_iqqo4")]
+[node name="Slot37" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=443553725 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot38" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=2144012333 instance=ExtResource("15_iqqo4")]
+[node name="Slot38" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=2144012333 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot39" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=577430369 instance=ExtResource("15_iqqo4")]
+[node name="Slot39" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=577430369 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot40" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1477002625 instance=ExtResource("15_iqqo4")]
+[node name="Slot40" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1477002625 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot41" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=240236541 instance=ExtResource("15_iqqo4")]
+[node name="Slot41" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=240236541 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot42" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=91082851 instance=ExtResource("15_iqqo4")]
+[node name="Slot42" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=91082851 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot43" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1977389486 instance=ExtResource("15_iqqo4")]
+[node name="Slot43" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1977389486 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot44" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1481458196 instance=ExtResource("15_iqqo4")]
+[node name="Slot44" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1481458196 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot45" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=2138762873 instance=ExtResource("15_iqqo4")]
+[node name="Slot45" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=2138762873 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot46" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=445744203 instance=ExtResource("15_iqqo4")]
+[node name="Slot46" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=445744203 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot47" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1157045704 instance=ExtResource("15_iqqo4")]
+[node name="Slot47" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1157045704 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="Slot48" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1585543679 instance=ExtResource("15_iqqo4")]
+[node name="Slot48" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Body/Side/Scroll/BagGrid" unique_id=1585543679 instance=ExtResource("15_iqqo4")]
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
-toggle_mode = false
+theme_type_variation = &"FantasySlot"
+icon_alignment = 1
+expand_icon = true
 
-[node name="BagSupplies" parent="Hud/Ui/BagOverlay/Panel/Rows" instance=ExtResource("bag_settings")]
+[node name="BagSupplies" type="HBoxContainer" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=1097186765 instance=ExtResource("bag_settings")]
 unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Actions" type="HBoxContainer" parent="Hud/Ui/BagOverlay/Panel/Rows" unique_id=1536052358]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BuyButton" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=793919413 instance=ExtResource("18_5thlr")]
+[node name="BuyButton" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=793919413 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 64)
 layout_mode = 2
 focus_mode = 0
 text = "買 10 瓶紅藥水（250 楓幣）"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="EnhanceButton" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1504127969 instance=ExtResource("18_5thlr")]
+[node name="EnhanceButton" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1504127969 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 focus_mode = 0
 text = "強化"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="AutoBlue" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1394406261 instance=ExtResource("18_5thlr")]
+[node name="AutoBlue" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1394406261 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(210, 64)
 layout_mode = 2
@@ -1120,16 +1328,18 @@ focus_mode = 0
 toggle_mode = true
 button_pressed = true
 text = "自動藍水：開"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="BagClose" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1073848713 instance=ExtResource("18_5thlr")]
+[node name="BagClose" type="Button" parent="Hud/Ui/BagOverlay/Panel/Rows/Actions" unique_id=1073848713 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 focus_mode = 0
 text = "關閉"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1182,22 +1392,24 @@ script = ExtResource("13_a4v7f")
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="PlusStr" parent="Hud/Ui/StatsOverlay/Panel/Rows/Manual" unique_id=463123277 instance=ExtResource("18_5thlr")]
+[node name="PlusStr" type="Button" parent="Hud/Ui/StatsOverlay/Panel/Rows/Manual" unique_id=463123277 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 focus_mode = 0
 text = "＋力量"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="PlusDex" parent="Hud/Ui/StatsOverlay/Panel/Rows/Manual" unique_id=1575232364 instance=ExtResource("18_5thlr")]
+[node name="PlusDex" type="Button" parent="Hud/Ui/StatsOverlay/Panel/Rows/Manual" unique_id=1575232364 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 focus_mode = 0
 text = "＋敏捷"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1208,7 +1420,7 @@ theme_type_variation = &"PanelHeader"
 theme_override_font_sizes/font_size = 20
 text = "自動配點（升級時與離線都會套用）"
 
-[node name="PlanAuto" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=1985156911 instance=ExtResource("18_5thlr")]
+[node name="PlanAuto" type="Button" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=1985156911 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
@@ -1216,6 +1428,7 @@ focus_mode = 0
 toggle_mode = true
 button_pressed = true
 text = "自動配點：開"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1229,12 +1442,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "先把敏捷補到"
 
-[node name="DexDown" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=423072947 instance=ExtResource("18_5thlr")]
+[node name="DexDown" type="Button" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=423072947 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 56)
 layout_mode = 2
 focus_mode = 0
 text = "−5"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1248,33 +1462,36 @@ text = "15"
 horizontal_alignment = 1
 script = ExtResource("13_a4v7f")
 
-[node name="DexUp" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=1850716968 instance=ExtResource("18_5thlr")]
+[node name="DexUp" type="Button" parent="Hud/Ui/StatsOverlay/Panel/Rows/DexRow" unique_id=1850716968 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 56)
 layout_mode = 2
 focus_mode = 0
 text = "+5"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="RestButton" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=1532111155 instance=ExtResource("18_5thlr")]
+[node name="RestButton" type="Button" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=1532111155 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 focus_mode = 0
 text = "其餘點數：力量"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="StatsClose" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=797246912 instance=ExtResource("18_5thlr")]
+[node name="StatsClose" type="Button" parent="Hud/Ui/StatsOverlay/Panel/Rows" unique_id=797246912 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "關閉"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1329,13 +1546,14 @@ theme_override_constants/separation = 10
 script = ExtResource("23_g6wmp")
 trigger = 2
 
-[node name="MapClose" parent="Hud/Ui/MapOverlay/Panel/Rows" unique_id=1049668264 instance=ExtResource("18_5thlr")]
+[node name="MapClose" type="Button" parent="Hud/Ui/MapOverlay/Panel/Rows" unique_id=1049668264 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "關閉"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1389,7 +1607,7 @@ theme_override_font_sizes/font_size = 22
 text = "SP 0"
 script = ExtResource("13_a4v7f")
 
-[node name="SkillAuto" parent="Hud/Ui/SkillOverlay/Panel/Rows/Head" unique_id=1456081491 instance=ExtResource("18_5thlr")]
+[node name="SkillAuto" type="Button" parent="Hud/Ui/SkillOverlay/Panel/Rows/Head" unique_id=1456081491 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 64)
 layout_mode = 2
@@ -1397,6 +1615,7 @@ focus_mode = 0
 toggle_mode = true
 button_pressed = true
 text = "自動學習：開"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1414,13 +1633,14 @@ theme_override_constants/separation = 10
 script = ExtResource("23_g6wmp")
 trigger = 2
 
-[node name="SkillClose" parent="Hud/Ui/SkillOverlay/Panel/Rows" unique_id=2100105295 instance=ExtResource("18_5thlr")]
+[node name="SkillClose" type="Button" parent="Hud/Ui/SkillOverlay/Panel/Rows" unique_id=2100105295 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "關閉"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1482,13 +1702,14 @@ theme_override_constants/separation = 10
 script = ExtResource("23_g6wmp")
 trigger = 2
 
-[node name="ShopClose" parent="Hud/Ui/ShopOverlay/Panel/Rows" unique_id=791726830 instance=ExtResource("18_5thlr")]
+[node name="ShopClose" type="Button" parent="Hud/Ui/ShopOverlay/Panel/Rows" unique_id=791726830 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "關閉"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1549,13 +1770,14 @@ theme_override_constants/separation = 10
 script = ExtResource("23_g6wmp")
 trigger = 2
 
-[node name="EnhanceClose" parent="Hud/Ui/EnhanceOverlay/Panel/Rows" unique_id=1999840087 instance=ExtResource("18_5thlr")]
+[node name="EnhanceClose" type="Button" parent="Hud/Ui/EnhanceOverlay/Panel/Rows" unique_id=1999840087 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "關閉"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1610,43 +1832,47 @@ layout_mode = 2
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="JobA" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=176045227 instance=ExtResource("18_5thlr")]
+[node name="JobA" type="Button" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=176045227 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2
 focus_mode = 0
 text = "轉職"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="JobB" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=1097095838 instance=ExtResource("18_5thlr")]
+[node name="JobB" type="Button" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=1097095838 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2
 focus_mode = 0
 text = "轉職"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="JobC" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" instance=ExtResource("18_5thlr")]
+[node name="JobC" type="Button" parent="Hud/Ui/JobOverlay/Panel/Rows/Options" unique_id=1029054927 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2
 focus_mode = 0
 text = "轉職"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="JobClose" parent="Hud/Ui/JobOverlay/Panel/Rows" unique_id=442698978 instance=ExtResource("18_5thlr")]
+[node name="JobClose" type="Button" parent="Hud/Ui/JobOverlay/Panel/Rows" unique_id=442698978 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "關閉"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
@@ -1693,15 +1919,33 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "離開了 0 小時 0 分"
 
-[node name="ReportClaim" parent="Hud/Ui/ReportOverlay/Panel/Rows" unique_id=1409864648 instance=ExtResource("18_5thlr")]
+[node name="ReportClaim" type="Button" parent="Hud/Ui/ReportOverlay/Panel/Rows" unique_id=1409864648 instance=ExtResource("18_5thlr")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "領取"
+script = ExtResource("20_a4v7f")
 hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
-[node name="OrientationGuard" parent="." unique_id=1261527693 instance=ExtResource("25_ndgme")]
+[node name="FieldGuide" type="Control" parent="Hud/Ui" unique_id=1560088608 instance=ExtResource("31_qln20")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="OrientationGuard" type="CanvasLayer" parent="." unique_id=1261527693 instance=ExtResource("25_ndgme")]
+process_mode = 3
+layer = 100
+script = ExtResource("33_iqqo4")
+
+[node name="DevPanel" type="CanvasLayer" parent="." unique_id=197682717 instance=ExtResource("34_ygcbx")]
+unique_name_in_owner = true
+process_mode = 3
+layer = 100
+script = ExtResource("35_jwtuh")

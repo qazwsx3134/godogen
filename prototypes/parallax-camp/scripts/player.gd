@@ -17,6 +17,10 @@ const PLATFORM_LAYER := 2
 @export var coyote_time := 0.0
 @export var jump_buffer_time := 0.0
 @export_range(0.1, 1.0) var jump_release_multiplier := 1.0
+@export var dash_speed := 360.0
+@export var dash_duration := 0.16
+@export var dash_cooldown := 1.25
+@export var air_stall_vy := -75.0
 
 @onready var _art: AnimatedSprite2D = %Art
 @onready var _art_origin := _art.position
@@ -39,6 +43,11 @@ var _air_jump_available := false
 var _coyote_remaining := 0.0
 var _jump_buffer_remaining := 0.0
 var _run_distance := 0.0
+var _dash_remaining := 0.0
+var _dash_cd := 0.0
+var _dash_dir := 1.0
+var _invuln_remaining := 0.0
+var _lunge_vx := 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -53,15 +62,27 @@ func _physics_process(delta: float) -> void:
 		_drop_remaining -= delta
 		if _drop_remaining <= 0.0:
 			set_collision_mask_value(PLATFORM_LAYER, true)
+	_dash_cd = maxf(0.0, _dash_cd - delta)
+	_invuln_remaining = maxf(0.0, _invuln_remaining - delta)
+	_lunge_vx = move_toward(_lunge_vx, 0.0, 950.0 * delta)
 	var direction := drive if auto_drive else Input.get_axis(&"walk_left", &"walk_right")
 	if downed:
 		direction = 0.0
 		_jump_requested = false
-	var target_speed := direction * run_speed
-	var acceleration := run_brake if is_zero_approx(direction) else run_acceleration
-	velocity.x = move_toward(velocity.x, target_speed, acceleration * delta) if acceleration > 0.0 else target_speed
-	velocity.y += gravity * delta * (fall_gravity_multiplier if velocity.y > 0.0 else 1.0)
-	if not downed:
+		_dash_remaining = 0.0
+		_lunge_vx = 0.0
+	if _dash_remaining > 0.0:
+		_dash_remaining = maxf(0.0, _dash_remaining - delta)
+		velocity.x = _dash_dir * dash_speed
+		velocity.y = 0.0
+		if _dash_remaining <= 0.0:
+			_art.modulate = Color.WHITE
+	else:
+		var target_speed := direction * run_speed + _lunge_vx
+		var acceleration := run_brake if is_zero_approx(direction) else run_acceleration
+		velocity.x = move_toward(velocity.x, target_speed, acceleration * delta) if (acceleration > 0.0 and is_zero_approx(_lunge_vx)) else target_speed
+		velocity.y += gravity * delta * (fall_gravity_multiplier if velocity.y > 0.0 else 1.0)
+	if not downed and _dash_remaining <= 0.0:
 		_update_jump(was_grounded, delta)
 	var impact_speed := velocity.y
 	move_and_slide()
@@ -145,6 +166,36 @@ func request_jump() -> void:
 
 func can_air_jump() -> bool:
 	return _air_jump_available and not is_on_floor()
+
+
+## High-speed horizontal dash (ground or air) with brief invulnerability frames.
+func request_dash(dir := 0.0) -> bool:
+	if downed or _dash_cd > 0.0 or _dash_remaining > 0.0:
+		return false
+	_dash_dir = signf(dir) if not is_zero_approx(dir) else (-1.0 if _art.flip_h else 1.0)
+	_dash_remaining = dash_duration
+	_dash_cd = dash_cooldown
+	_invuln_remaining = dash_duration + 0.05
+	_art.flip_h = _dash_dir < 0.0
+	_art.modulate = Color(0.75, 0.92, 1.35, 0.85)
+	sound_requested.emit(&"dash")
+	return true
+
+
+func is_invulnerable() -> bool:
+	return _invuln_remaining > 0.0
+
+
+## Brief upward hover impulse when landing an aerial slash so the player can chain air attacks.
+func apply_air_stall() -> void:
+	if not is_on_floor() and _dash_remaining <= 0.0:
+		velocity.y = minf(velocity.y, air_stall_vy)
+
+
+## Step-in forward impulse during melee attacks so knocking enemies back doesn't cause whiffs.
+func apply_step_lunge(dir_x: float, strength := 90.0) -> void:
+	if not downed and _dash_remaining <= 0.0:
+		_lunge_vx = signf(dir_x) * strength
 
 
 ## Falls through the one-way platform underfoot (Maple's down + jump).

@@ -1,5 +1,40 @@
 # parallax-camp 進度
 
+## 2026-12-10（四）｜master｜M0 止血接線、M1 現代化 HD 視口與紙娃娃研究室、M2 打擊感 2.0 與楓之谷漸層白框跳字（未 commit）
+
+- **開發日記（可發文整理版）**：`docs/parallex/devlog-2026-12-10.md`
+- **已完成**：
+  - **M0（止血修復與 5 組孤兒資產接線）**：
+    1. 修復 `scripts/idle_sim.gd:733` `gain()` 漏初始化 `"sold_overflow": {}` 導致滿格折售與 `settle()` 離線結算 Crash Bug；修正初心者（tier 0）離線 `to_job` 分段邊界與轉職／自動學技自動升級高階主攻技（`s.main`）。
+    2. 接通 5 組原本未掛載的場景與模組：`scenes/loot_drop.tscn`（地面拋物線噴寶與磁吸拾取）、`scenes/ui/field_guide.tscn`（三分頁首領召喚／怪物圖鑑／營地委託領獎）、`scenes/town_fire.tscn`（城鎮營火暖光）、`scenes/waystone.tscn`（六張地圖邊界傳送碑）與 `addons/godot_dev_panel/dev_panel.tscn`（F1 開發者測試面板）。
+  - **競品研究與跨 Repo AI 規格**：
+    1. 完成《小蘑菇World》與原廠楓之谷 WZ 七大子系統解包分析（`docs/research/maple-idle/mgrpgworld-research-2026-12-10.md`），定案「取其精華、不照抄 2003 點陣時代 95 幀烘焙與自幹物理包袱」的 Godot 4.7 現代化架構。
+    2. 撰寫跨 Repo 可複用的《楓之谷等級 2D 紙娃娃角色、動作、裝備與 AI 結合製作規格書》（`docs/character-pipeline/maple-2d-paperdoll-ai-spec.md`）。
+  - **M1（HD 視口升級、自動烘焙跨平台尋路與雙模式紙娃娃研究室）**：
+    1. **1440×810 Linear HD 2D 視口升級**：`scenes/hunt_field.tscn` 改用 `stretch_shrink = 1` + `Linear` + `size_2d_override = Vector2i(480, 270)` + `size_2d_override_stretch = true`，原生高清渲染且 `Camera2D.zoom` 維持 `1.0`（`Parallax2D` 零錯位），並抽離 `scripts/field/loot_spawner.gd`。
+    2. **自動烘焙 1D 跨平台尋路圖（`scripts/field/platform_graph.gd`）**：地圖載入自動掃描 `Ground` 與 `Platforms` 碰撞體建構 `jump_up / drop_down / walk_off` 有向圖並接入 `hunt_field.gd::_steer()`，原生支援三層以上立體關卡與未來跟隨寵物。
+    3. **現代化 `Skeleton2D` 紙娃娃骨架 ＋ WZ283 實圖並列研究室**：
+       - 建立 `scenes/paper_doll_rig.tscn`（`FeetOrigin (0,0)`、16 層語意 Z-Slot、`MaskTags` 全罩帽壓頂髮／套服互斥／背向藏臉、2.0～3.8 頭身比滑桿、Shader HSV 染色、披風與後髮彈簧骨、`MountBack/Front` 坐騎三明治掛點、12 組動作）。
+       - 建立 `tools/wz283_unpack.py` 解包 82 件楓之谷實圖（0.82 MB，去憑證存於 gitignored `art/wz283_local/`）與 `scripts/paper_doll/wz283_preview.gd`（10 輪錨點鏈＋183 層 Z-Order），於 `scenes/paper_doll_lab.tscn` 支援「WZ283 實圖 vs Skeleton2D 白模並列對比」；另附兩台電腦本地素材雲端同步腳本 `tools/sync_local_assets.sh`。
+  - **M2（打擊感 2.0、立體機動與參考圖級楓之谷漸層白框跳字）**：
+    1. **角色機動與立體平台**：`hunt_field.tscn` 啟用 `coyote_time(0.10)` / `jump_buffer(0.12)` / 可變跳高(`0.55`)；`scripts/player.gd` 新增 `Shift` 空中衝刺（Air Dash＋無敵閃避 `DODGE`）、空中跳砍滯空（Air Stall）與近戰出刀踏步前衝（Step-in Lunge）；`scenes/maps/mushwood.tscn` 新增第三層高台 `PlatformTop`（並校準 `idle_sim.gd` `mushwood.walk = 0.48`）。
+    2. **真實物理擊退、鏡頭脈衝與三層音效**：`scripts/mob.gd` 淘汰原地 3px 假晃動改為真實速度擊退＋微浮空＋平台邊界夾取（首領維持霸體）；`scripts/camera_rig.gd` 新增 `play_zoom_punch()`；`scripts/sfx.gd` 新增三層疊加打擊音效 `play_impact()`。
+    3. **物件池 `_draw()` 楓之谷／街機浮誇跳字**：引入開源超粗圓體 **Lilita One**（SIL OFL 1.1，`assets/fonts/LilitaOne-Regular.ttf`），搭配 `shaders/maple_damage_digit.gdshader`（哨兵頂點色三段垂直漸層＋頂部光澤）與 `scripts/damage_number.gd`：一般傷害橘紅→金黃漸層＋純白邊框＋深褐外框；暴擊採電光桃紅／緋紅粉紫漸層＋厚白框＋2.15× 爆發砸入＋0.14s 撞擊微震＋12 角放射星芒＋平滑上飄漸隱；`×20` 浮誇顯示與 `K/M` 進位，且全物件池回收零 Layout 開銷。
+- **未完成／後續里程碑**：M3（普攻三連段＋後搖取消接技、手操／掛機共用連段排程、`WeaponStyleResource` GPU Shader 刀光、`godot-vfx` 接入、獵弓／法杖與二轉）～ M5（詳見 `REVIEW.md`）。
+- **驗證命令與結果（本次最終程式碼新跑）**：
+  - `HOME=/tmp/godot_home /Applications/Godot.app/Contents/MacOS/Godot --headless --path prototypes/parallax-camp --editor --import --quit`：**PASS**（exit 0，新字型／Shader／場景類別全數匯入無誤）。
+  - `python3 -m unittest tests/test_repo_rules.py`：**PASS**（9/9 `OK`）。
+  - `... --script res://tests/test_platform_graph.gd`：**PASS**（5 張實景地圖＋三層立體兩段跳尋路通過）。
+  - `... --script res://tests/test_paper_doll.gd`：**PASS**（`Skeleton2D` 遮罩／翻面／坐騎／Shader＋`Wz283Preview` 四錨點實圖解析通過）。
+  - `... --script res://tests/test_idle_sim.gd`：**PASS**（單獨跑 24h 結算 `15.85 ms`）。
+  - `... --fixed-fps 60 --script res://tests/test_hunt_field.gd`：**PASS**（0 缺字；五張狩獵場在線 vs 閉式誤差 `trail 1%`、`ridge 3%`、`mushwood 6%`、`ruins 0%`、`starfall 0%`）。
+  - `... --fixed-fps 60` & `144 --script res://tests/test_ridge_run.gd`：**PASS**（24 checks，雙向腳底最大漂移 `1.00 px`）。
+  - `... --fixed-fps 60` & `144 --script res://tests/test_camp.gd`：**PASS**（142 checks）。
+- **未重跑／未驗證範圍**：網頁匯出 `build_web.sh` 沿用 2026-12-01 證據；M3～M5 尚未實作。
+- **重要檔案**：`REVIEW.md`、`TODO.md`、`README.md`、`scripts/{idle_sim,hunt_field,player,mob,damage_number,camera_rig,sfx}.gd`、`scripts/field/{platform_graph,loot_spawner,loot_drop}.gd`、`scripts/paper_doll/{paper_doll_rig,wz283_preview,paper_doll_lab}.gd`、`shaders/{paper_doll_tint,maple_damage_digit}.gdshader`、`scenes/{hunt_field,damage_number,paper_doll_rig,paper_doll_lab}.tscn`、`assets/fonts/LilitaOne-Regular.ttf`、`tools/{build_paper_doll_scenes.gd,wz283_unpack.py,sync_local_assets.sh}`、`../../docs/parallex/{spec,devlog-2026-12-10}.md`、`../../docs/character-pipeline/maple-2d-paperdoll-ai-spec.md`、`../LESSONS.md`。
+- **下一步**：進入 **M3**（技能連段排程器、普攻三連段＋後搖取消視窗、`WeaponStyleResource` GPU Shader 刀光與 `godot-vfx` 招式特效接入、補齊獵弓／法杖與二轉）。
+- **工作區狀態**：全部修改未 commit、未 push（`har/`、`art/wz283_local/` 已於 `.gitignore` 忽略）。
+
 ## 2026-12-01（二）深夜｜master｜商店補貨、背包＋裝備欄、浮動數值、怪物攻擊方式（未 commit）
 
 - 使用者要求：自動補貨與自動賣素材**只在商店能按、掛機不支援**；背包和裝備欄做在一起；商店裝備固定數值、怪物掉落浮動；做怪物攻擊方式。已寫進 spec §1、§4.4、§4.8、§4.9、§7、§11。

@@ -135,7 +135,7 @@ const MAPS := {
 	"trail": {"name": "營地外林道", "min_lv": 1, "walk": 0.84, "mobs": {"green_snail": 4, "blue_snail": 3, "sprout": 2},
 		"tint": "ffffff"},
 	"ridge": {"name": "高台草原", "min_lv": 5, "walk": 1.29, "mobs": {"red_snail": 4, "piglet": 4}, "tint": "fff0d8"},
-	"mushwood": {"name": "菇菇深林", "min_lv": 10, "walk": 0.78, "mobs": {"water_spirit": 5, "spike_shroom": 4},
+	"mushwood": {"name": "菇菇深林", "min_lv": 10, "walk": 0.48, "mobs": {"water_spirit": 5, "spike_shroom": 4},
 		"tint": "c8e8c8"},
 	"ruins": {"name": "枯木遺跡", "min_lv": 15, "walk": 0.86, "mobs": {"axe_stump": 3, "rot_shroom": 3, "dark_boar": 3},
 		"tint": "d8d0c8"},
@@ -287,7 +287,7 @@ static func learn(s: Dictionary, id: String) -> bool:
 		return false
 	s.skills[id] = skill_level(s, id) + 1
 	s.sp -= 1
-	if s.main == "" and SKILLS[id].kind == "attack":
+	if SKILLS[id].kind == "attack" and (s.main == "" or JOBS[SKILLS[id].job].tier > JOBS[SKILLS[s.main].job].tier):
 		s.main = id
 	return true
 
@@ -730,7 +730,7 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 			s.sp += SP_PER_LEVEL
 	apply_plan(s)
 	apply_skill_plan(s)
-	var out := {"levels": s.lv - before, "job_levels": s.job_lv - old_job_lv, "equipped": "", "lost": {}, "sale_meso": 0}
+	var out := {"levels": s.lv - before, "job_levels": s.job_lv - old_job_lv, "equipped": "", "lost": {}, "sold_overflow": {}, "sale_meso": 0}
 	if out.levels > 0:
 		out.equipped = auto_equip(s)
 	var pieces: Array = r.get("gear", [])
@@ -1072,7 +1072,7 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 			job_xp_per_kill += k.shares[id] * mob_job_xp(id)
 		# Run until the next level-up (stats change there) or until time runs out.
 		var to_level: float = (xp_to_next(s.lv) - s.xp) / (k.rate * xp_per_kill)
-		var to_job: float = (job_xp_to_next(s.job_lv) - s.job_xp) / (k.rate * job_xp_per_kill)
+		var to_job: float = (job_xp_to_next(s.job_lv) - s.job_xp) / (k.rate * job_xp_per_kill) if JOBS[s.job].tier >= 1 else INF
 		var dt := minf(left, maxf(1.0, minf(to_level, to_job)))
 		# Blue potions: stop where they run out (skills fall back to MP regen after that).
 		var blues: int = s.bag.get("blue_potion", 0)

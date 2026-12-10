@@ -13,7 +13,6 @@ This repository is not a published game repo. It is the source that `publish.sh`
 ## 踩過的坑
 
 - 所有原型踩過的坑統一列在 `prototypes/LESSONS.md`，依主題分類、每條附做法與來源。開工前，以及遇到不合理的失敗（測試連環失敗、匯出版行為不同、工具卡住）時，先搜尋這份檔案。
-- 新的坑寫進 `prototypes/LESSONS.md` 對應主題的最後一行，格式與重複時的標記方式見該檔開頭；只屬於單一原型的調校寫在該原型的文件，再到「各原型專屬」表登記。
 
 ## Codex model preferences
 
@@ -56,11 +55,11 @@ This repository is not a published game repo. It is the source that `publish.sh`
 
 ## Godot 開發：畫面用 scene 與 node 組成
 
-`prototypes/` 裡的 Godot 專案，畫面與遊戲物件做成 `.tscn` scene，node 放在 scene 裡，讓人能在 2D 編輯器打開、直接拖曳調整位置、大小、文字與顏色。不要在程式裡用 `.new()` 一個個建立整個畫面。
+`prototypes/` 裡的 Godot 專案，畫面與遊戲物件做成 `.tscn` scene，node 放在 scene 裡，讓人能在 2D 編輯器打開、直接拖曳調整位置、大小、文字與顏色（`Control.new()` 拼畫面由 `tests/test_repo_rules.py` 擋下）。
 
 - **版面交給 node**：位置與大小用 anchor、offset 和 Container（VBox／HBox／Grid／Margin）表達，程式不要每幀或每次縮放時改寫 `position`／`size`；否則編輯器裡的調整一執行就被蓋掉。
 - **行為交給腳本**：scene 的根 node 掛腳本，用 `%唯一名稱`（Scene Unique Name）取得子 node，在 `_ready` 連接 signal。
-- **跨節點事件優先用 Signal**：UI 操作、狀態變更、動畫完成等事件，優先使用節點內建 signal。自訂事件由狀態擁有者宣告帶型別的 signal，例如 `signal health_changed(current: int)`，更新狀態後用 `health_changed.emit(current)` 通知。由場景根節點或組裝端集中接線，GDScript 優先使用 Godot 4 的 Signal 型別語法，例如 `player.health_changed.connect(_on_health_changed)`。明確命令、讀取資料或需要回傳值時，直接呼叫方法。詳見 [Godot 官方 Signal 教學](https://docs.godotengine.org/en/stable/getting_started/step_by_step/signals.html)。
+- **跨節點事件用 Signal**：自訂事件由狀態擁有者宣告帶型別的 signal，由場景根節點或組裝端集中接線；明確命令、讀取資料或需要回傳值時直接呼叫方法。
 - **重複的東西做成小 scene 再實例化**：選項按鈕、素材卡片、熱區、存檔欄位各做一個 item scene，程式依資料 `instantiate()`。
 - **只有必須在執行時決定的才留在程式**：依劇本資料換的內容（哪個角色、哪張背景）、依畫面比例與 Safe Area 的整體縮放、`ui_styles.gd` 依 node 的 `ui_style_role` metadata 套上的和紙配色、特效與動畫。
 - **新建或大改 scene 時**，用 Godot 存檔（編輯器，或 headless 腳本以 `PackedScene.pack()` + `ResourceSaver.save()`），不要手寫大型 `.tscn` 文字；存完用 headless 匯入確認沒有錯誤。
@@ -68,7 +67,7 @@ This repository is not a published game repo. It is the source that `publish.sh`
 - **交付物包含可編輯的場景樹**：每個主要畫面、戰鬥區與重複物件都有實際的 `.tscn`，不能只交付空的根 node，再由 `_ready()` 建出所有內容。主要 scene 在編輯器未執行時就能看到版面與代表性物件；Theme、StyleBox、靜態文字、顏色與間距留在 scene／resource。
 - **產生器只作為製作工具**：scene 儲存後就是可維護的來源檔。正常開啟、執行、匯入與測試不得自動重建它；重新產生前先檢查 diff，保留人工編輯。序列化時驗證 owner、子 scene instance 關係與 pack 前後 node 數量。
 - **編輯器驗收**：README 列出主要 scene、可調整的 node／export 欄位。驗證直接修改一個 UI 間距或靜態文字後執行仍然保留，且戰鬥移動、生命值等執行狀態不會反向污染原始 scene。
-- **共用模組優先**：新增功能先查 `prototypes/godot-kit/README.md`。適用時用 `sync.sh <project>` 同步並引用現成模組，副本不可直接改；外部套件只在確有需要時引入，記錄來源、版本、授權與匯出限制。
+- **共用模組優先**：新增功能先查 `prototypes/godot-kit/README.md`。適用時用 `sync.sh <project>` 同步並引用現成模組；外部套件只在確有需要時引入，記錄來源、版本、授權與匯出限制。
 - **強烈建議每個 Godot 原型接入開發面板**。用 [godot-dev-panel](prototypes/godot-dev-panel/README.md) 共用模組提供開發者專用 F1 入口，並註冊本遊戲的調參、除錯與壓力測試。發布版維持關閉。
 - **共用鏡頭優先**：新增 2D／3D 跟隨、死區、群組取景或鏡頭轉場時，先評估 [Godot Kit 的 Phantom Camera](prototypes/godot-kit/docs/PHANTOM-CAMERA.md)。
 - **共用 UI 素材**：製作像素介面、道具圖示或操作提示前，查 [共用素材索引](prototypes/godot-assets/README.md) 與 [Godot UI 素材使用指南](prototypes/godot-assets/AGENTS.md)。把實際用到的素材與授權複製進該遊戲的 `res://`。
@@ -90,47 +89,3 @@ This repository is not a published game repo. It is the source that `publish.sh`
   4. 畫在對話裡就好，不要為了畫圖去開 Artifact。
   5. 圖是輔助：結論先行那一句不能省，圖擺在結論後面。
   6. 一句話就能答完的問題不用硬畫圖。
-
-<!-- GODOGEN-STUDIO:BEGIN -->
-## Game Studios
-
-Read `studio/runtime/codex/CATALOG.md` for the 74 workflows and 49 roles.
-Read `studio/runtime/codex/docs/config-resolution.md` before resolving Studio settings.
-`project.yaml` controls rigor and automation; start at minimal unless the user specifies otherwise.
-Use `studio/runtime/codex/docs/workflow-catalog.yaml` to choose the next workflow.
-Read `studio/runtime/codex/rules/*.md` only for the paths in each rule's frontmatter.
-Resume from `production/session-state/active.md` when it exists.
-
-## Godogen Studio integration policy
-
-The user's current request and existing project instructions govern this workflow.
-Authorization persists across phases: an instruction to implement, fix, or port
-authorizes necessary reversible file edits. Resolve routine choices and finish
-authorized work before requesting approval for an external or irreversible action.
-Apply the project's delegation cost gate before any Agent/team/review dispatch;
-when the gate does not justify a worker, perform that role in the main session.
-An engine/version/code-root pinned by this project takes precedence over template
-examples. Game screens and reusable objects in this repo use editable saved scenes.
-Before AI image generation, describe the batch and wait for the user's choice of
-direct generation or ready-to-use prompts for opt image. An approved batch needs
-no repeated approval. Keep session instructions and final responses in the user's
-language. These integration rules take precedence over upstream workflow defaults.
-
-## Codex execution mapping
-
-Use Codex's available file, shell and user-input tools for upstream Read/Glob/Grep/
-Write/Edit/Bash/AskUserQuestion steps. Use native custom agents only after the
-delegation cost gate; otherwise perform the role locally. Claude tool allowlists,
-`@file` imports, model names and `!` inline shell substitutions are not executed
-by Codex. Read referenced files explicitly. Run each configuration bootstrap
-explicitly with the shell before following the workflow. Use `$skill-name` to
-invoke a discovered Codex skill, or read its SKILL.md when using the source catalog.
-No workflow changes the active model by editing a rules file.
-
-This is the Godogen generator source. Studio workflow sources live in
-`studio/upstream/`; `studio/runtime/` is generated. Source workflows are
-loaded by their paths in the catalog. Native skill directories are generated
-only for destination game repos. Run game-specific workflows from that game's
-root; do not treat all prototypes as one game or pin one engine for this source repo.
-For Studio workflows, the catalog is authoritative over legacy `.agents/` copies.
-<!-- GODOGEN-STUDIO:END -->

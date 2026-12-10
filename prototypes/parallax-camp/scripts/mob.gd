@@ -15,6 +15,8 @@ const DIE_STRIPS := {100100: [53, 0.12], 100101: [67, 0.18]}
 @onready var _shadow: Polygon2D = %Shadow
 
 var mob_id := ""
+var is_boss := false
+var boss_name := ""
 var hp := 0
 var max_hp := 1
 var alive := false
@@ -26,14 +28,24 @@ var _die_strip := []
 var _heading := 1.0
 var _hit_until := 0.0
 var _freeze := 0.0
+var _knock_vx := 0.0
+var _knock_vy := 0.0
+var _air_y := 0.0
+var _bound_min_x := 24.0
+var _bound_max_x := 1576.0
 var _tween: Tween
 
 
-func setup(id: String, data: Dictionary, at: Vector2) -> void:
+func setup(id: String, data: Dictionary, at: Vector2, boss := false, title := "", min_x := 24.0, max_x := 1576.0) -> void:
 	mob_id = id
-	max_hp = data.hp
+	is_boss = boss
+	boss_name = title
+	max_hp = int(data.hp) * (4 if boss else 1)
 	home_x = at.x
+	_bound_min_x = min_x
+	_bound_max_x = max_x
 	position = at
+	scale = Vector2(1.4, 1.4) if boss else Vector2.ONE
 	var art: int = data.art
 	_stand = _texture("mob_%d.png" % art)
 	_hit = _texture("%d-hit.png" % art, false)
@@ -47,9 +59,15 @@ func respawn() -> void:
 	hp = max_hp
 	alive = true
 	visible = true
-	modulate = Color(1, 1, 1, 0)
+	_knock_vx = 0.0
+	_knock_vy = 0.0
+	_air_y = 0.0
+	_art.position = Vector2.ZERO
+	position.x = clampf(home_x, _bound_min_x, _bound_max_x)
+	var tint := Color(1.15, 1.0, 0.72, 0.0) if is_boss else Color(1, 1, 1, 0)
+	modulate = tint
 	_show(_stand)
-	_hp_bar.visible = false
+	_hp_bar.visible = is_boss
 	_hp_bar.max_value = max_hp
 	_hp_bar.value = hp
 	_kill_tween()
@@ -57,27 +75,34 @@ func respawn() -> void:
 	_tween.tween_property(self, "modulate:a", 1.0, 0.35)
 
 
-## A hit lands: white flash, knocked back `knock` px, frozen for `hitstop` seconds (spec §8.2), then eases back.
-func take_hit(damage: int, from_x: float, hitstop := 0.0, knock := 3.0) -> void:
+## A hit lands: white flash, real physical knockback velocity + micro-launch (bosses resist pushback).
+func take_hit(damage: int, from_x: float, hitstop := 0.0, knock := 10.0) -> void:
 	if not alive:
 		return
 	hp = maxi(0, hp - damage)
 	_hp_bar.visible = true
 	_hp_bar.value = hp
 	var dir := signf(position.x - from_x)
+	if is_zero_approx(dir):
+		dir = 1.0
 	_art.flip_h = from_x > position.x
-	_hit_until = 0.45 + hitstop
+	_hit_until = 0.42 + hitstop
 	_freeze = maxf(_freeze, hitstop)
 	if _hit:
 		_show(_hit)
 	_kill_tween()
-	_art.modulate = Color(2.4, 2.4, 2.4)
-	_art.position.x = dir * knock
-	_art.scale = Vector2(0.86, 1.12)
+	_art.modulate = Color(2.5, 2.5, 2.5)
+	_art.scale = Vector2(0.82, 1.16)
+	if not is_boss:
+		_knock_vx = dir * knock * 14.0
+		if knock >= 14.0:
+			_knock_vy = -52.0
+	else:
+		_art.position.x = dir * 3.0
 	_tween = create_tween()
 	_tween.tween_interval(hitstop)
 	_tween.tween_property(_art, "modulate", Color.WHITE, 0.14)
-	_tween.parallel().tween_property(_art, "position:x", 0.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(_art, "position:x", 0.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.parallel().tween_property(_art, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if hp == 0:
 		_die_now(hitstop)
@@ -143,6 +168,15 @@ func _process(delta: float) -> void:
 	if _freeze > 0.0:
 		_freeze -= delta
 		return
+	if absf(_knock_vx) > 1.0 or _air_y < 0.0 or _knock_vy < 0.0:
+		position.x = clampf(position.x + _knock_vx * delta, _bound_min_x, _bound_max_x)
+		_knock_vx = move_toward(_knock_vx, 0.0, 760.0 * delta)
+		_knock_vy += 420.0 * delta
+		_air_y = minf(0.0, _air_y + _knock_vy * delta)
+		if _air_y >= 0.0:
+			_air_y = 0.0
+			_knock_vy = 0.0
+		_art.position.y = _air_y
 	if _hit_until > 0.0:
 		_hit_until -= delta
 		if _hit_until <= 0.0:
