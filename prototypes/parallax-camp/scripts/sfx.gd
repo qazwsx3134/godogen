@@ -6,11 +6,14 @@ const Synth = preload("res://addons/proto_kit/synth.gd")
 func _ready() -> void:
 	_streams = {
 		&"jump": Synth.ramp(205.0, 485.0, 0.15, 0.30, 0.0, 0.65),
+		&"dash": Synth.ramp(720.0, 260.0, 0.11, 0.24, 0.0, 0.45),
 		&"land": Synth.click(0.17, 0.52, 25.0),
 		&"stoke": Synth.click(0.35, 0.60, 8.0),
 		&"inspect": Synth.notes([330.0, 440.0, 587.0], 0.065, true),
 		&"cook": Synth.click(0.52, 0.45, 6.0),
 		&"hit": Synth.click(0.07, 0.45, 34.0),
+		&"punch_low": Synth.ramp(150.0, 48.0, 0.11, 0.38, 0.0, 0.55),
+		&"crit_ring": Synth.notes([1175.0, 1568.0], 0.045, true),
 		&"kill": Synth.ramp(520.0, 170.0, 0.18, 0.28, 0.0, 0.6),
 		&"coin": Synth.notes([988.0, 1319.0], 0.05, true),
 		&"levelup": Synth.notes([523.0, 659.0, 784.0, 1047.0], 0.08, true),
@@ -23,3 +26,14 @@ func _ready() -> void:
 		&"job": Synth.notes([392.0, 523.0, 659.0, 784.0, 1047.0], 0.09, true),
 	}
 	super()
+
+
+## Layered combat impact SFX: crisp hit + low body punch (+ metallic crit chime on crit/skill).
+func play_impact(crit: bool, skill: bool) -> void:
+	play(&"hit")
+	play(&"punch_low")
+	if crit:
+		play(&"crit")
+		play(&"crit_ring")
+	elif skill:
+		play(&"crit_ring")

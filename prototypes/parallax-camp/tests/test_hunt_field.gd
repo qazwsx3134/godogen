@@ -87,6 +87,21 @@ func _test_start_and_trail() -> Node2D:
 
 	await _physics(6.0)
 	_expect(f.save.kills >= 1, "auto hunt kills without input (kills %d)" % f.save.kills)
+	# Verify field guide opens and summons a boss when charged, and loot drops spawn on kill.
+	f.save.journal = f.save.get("journal", {"kills": {}, "cards": {}, "charge": {}, "wins": {}, "quests": {}, "claimed": {}})
+	f.save.journal.charge["trail"] = 100
+	await _press(f.get_node("%GuideButton"))
+	await _physics(0.3)
+	_expect(f.get_node("%FieldGuide").visible, "field guide overlay opens")
+	var mobs_before: int = f.get_node("%Mobs").get_child_count()
+	await _press(f.get_node("%FieldGuide").get_node("%GuideRows").get_child(0).get_node("%Action"))
+	await _physics(0.3)
+	_expect(f.get_node("%Mobs").get_child_count() == mobs_before + 1 and not f.get_node("%FieldGuide").visible, "summoning a boss spawns it on the field")
+	var spawned_boss: Node2D = f._boss_mob
+	f._on_kill(spawned_boss)
+	_expect(f.get_node("%Drops").get_child_count() >= 1, "killing a monster spawns physical loot drops")
+	spawned_boss.queue_free()
+	f._boss_mob = null
 	await _shot("hunt-field.png")
 	var on_platform := false
 	var back_down := false
@@ -138,7 +153,9 @@ func _test_town(f: Node2D) -> void:
 	await _press(_row_action("MapList", Sim.MAPS.keys().find("town"), f))
 	await _physics(0.4)
 	_expect(f.in_town() and f.get_node("%Mobs").get_child_count() == 0 and f.get_node("%ShopButton").visible, "town: no monsters, shop and job buttons")
-	_expect(f.get_node("%Tags").get_child_count() == 2, "town NPCs get name tags")
+	_expect(f.get_node("%Tags").get_child_count() == 3, "town NPCs and waystone get name tags")
+	_expect(f.get_node("%MapSlot").get_child(0).has_node("TownFire"), "town has animated campfire")
+	_expect(f.get_node("%DevPanel") != null, "F1 dev panel is mounted")
 	await _shot("hunt-town.png")
 
 	f.save.meso = 5000
@@ -293,8 +310,14 @@ func _test_attack_patterns(f: Node2D) -> void:
 	f._go("ridge")
 	await _physics(0.3)
 	var piglet := _mob_with(f, "heavy")
+	player.respawn_at(Vector2(piglet.position.x - 16.0, piglet.position.y))
+	await _physics(0.1)
 	f.save.hp = float(Sim.max_hp(f.save))
 	f.set_physics_process(false)  # the test drives the engagement; manual play would drop it every frame
+	var prev_dex: int = int(f.save.dex)
+	var prev_wander: float = piglet.wander_speed
+	f.save.dex = 0  # prevent random DEX dodge from flaking the heavy windup assertion
+	piglet.wander_speed = 0.0  # keep piglet in melee reach during isolated windup test
 	f._engage(piglet, 0.0)
 	f._next_heavy = true
 	f._mob_cooldown = Sim.MOBS.piglet.atk  # a full beat before the heavy blow
@@ -308,8 +331,14 @@ func _test_attack_patterns(f: Node2D) -> void:
 		if f.save.hp < hp:
 			landed = true
 			break
+	piglet.wander_speed = prev_wander
+	f.save.dex = prev_dex
 	f.set_physics_process(true)
 	_expect(wound and landed, "a heavy attack winds up (the piglet swells) before it lands")
+	_expect(f.get_node("%View").stretch_shrink == 1 and f.get_node("%World").size_2d_override == Vector2i(480, 270),
+		"World SubViewport runs at native 1440x810 HD with 480x270 virtual override")
+	_expect(f._platform_graph != null and f._platform_graph.nodes.size() >= 2,
+		"PlatformGraph is auto-baked on map load")
 	f.save.hp = float(Sim.max_hp(f.save))
 	f.save.bag.potion = 50
 	f.auto = true
@@ -337,6 +366,8 @@ func _test_bag_stats_death(f: Node2D) -> void:
 	await _press(f.get_node("%AutoBlue"))
 
 	# Enhance: a 100% scroll on the worn weapon.
+	f.save.bag.erase("wscroll_10")
+	f.save.bag.erase("wscroll_60")
 	f.save.bag.wscroll_100 = 1
 	var watk := Sim.watk(f.save)
 	await _press(f.get_node("%EnhanceButton"))
@@ -347,15 +378,22 @@ func _test_bag_stats_death(f: Node2D) -> void:
 	_expect(Sim.watk(f.save) == watk + 1 and f.save.equip.weapon.slots == 6 and not f.save.bag.has("wscroll_100"), "the scroll adds +1 attack and uses a slot")
 	await _press(f.get_node("%EnhanceClose"))
 	await _physics(0.3)
-	# Tap gear in the bag to wear it: a dropped sword with a +2 roll.
+	# Tap gear in the bag to inspect and wear it: a dropped sword with a +2 roll.
 	var dropped: Dictionary = Sim.new_gear("iron_sword")
 	dropped.stat = 26
 	f.save.gear.append(dropped)
 	f._fill_bag()
 	await _frames(3)
-	var cell: int = f._bag_cells.find(["gear", f.save.gear.size() - 1])
+	var cell: int = -1
+	for i in f._bag_cells.size():
+		if f._bag_cells[i][0] == "gear" and is_same(f._bag_cells[i][1], dropped):
+			cell = i
+			break
 	await _press(f.get_node("%BagGrid").get_child(cell))
-	_expect(f.save.equip.weapon.stat == 26 and "+2" in f.get_node("%WornWeaponText").text, "tapping a dropped sword wears it and shows its roll")
+	await _physics(0.3)
+	await _press(_row_action("EnhanceList", 0, f))
+	await _physics(0.3)
+	_expect(f.save.equip.weapon.stat == 26 and "+2" in f.get_node("%WornWeaponText").text, "tapping a dropped sword opens compare and wears it with its roll")
 	await _shot("hunt-bag.png")
 	await _press(f.get_node("%BagClose"))
 	await _physics(0.3)

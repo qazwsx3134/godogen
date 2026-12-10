@@ -53,3 +53,42 @@ static func bonus_hp(s: Dictionary) -> int:
 	for rank in s.get("journal", {}).get("cards", {}).values():
 		count += int(rank)
 	return floori(count / 3.0) * 2
+
+
+static func can_summon_boss(s: Dictionary, map_id: String) -> bool:
+	if not BOSSES.has(map_id):
+		return false
+	return int(book(s).charge.get(map_id, 0)) >= CHARGE
+
+
+static func spend_boss_charge(s: Dictionary, map_id: String) -> bool:
+	if not can_summon_boss(s, map_id):
+		return false
+	var b := book(s)
+	b.charge[map_id] = int(b.charge.get(map_id, 0)) - CHARGE
+	return true
+
+
+static func record_boss_win(s: Dictionary, map_id: String) -> Dictionary:
+	var b := book(s)
+	var first: bool = int(b.wins.get(map_id, 0)) == 0
+	b.wins[map_id] = int(b.wins.get(map_id, 0)) + 1
+	return {"first": first, "wins": b.wins[map_id]}
+
+
+static func quest_ready(s: Dictionary, id: String) -> bool:
+	if not QUESTS.has(id):
+		return false
+	var b := book(s)
+	if b.claimed.get(id, false):
+		return false
+	return int(b.quests.get(id, 0)) >= int(QUESTS[id][1])
+
+
+static func claim_quest(s: Dictionary, id: String) -> Dictionary:
+	if not quest_ready(s, id):
+		return {}
+	var b := book(s)
+	b.claimed[id] = true
+	var q: Array = QUESTS[id]
+	return {"meso": int(q[2]), "item": String(q[3])}

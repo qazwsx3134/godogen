@@ -1,0 +1,237 @@
+[gd_scene format=3 uid="uid://csxcb276n5pn7"]
+
+[ext_resource type="Theme" path="res://scenes/fantasy_theme.tres" id="1_42kwh"]
+[ext_resource type="Script" path="res://scripts/paper_doll/paper_doll_lab.gd" id="2_gajrw"]
+[ext_resource type="PackedScene" path="res://scenes/paper_doll_rig.tscn" id="3_sdv03"]
+[ext_resource type="Script" path="res://scripts/paper_doll/paper_doll_rig.gd" id="4_823pt"]
+[ext_resource type="Script" path="res://scripts/paper_doll/wz283_preview.gd" id="5_lauma"]
+
+[node name="PaperDollLab" type="Control" unique_id=1474189849]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_42kwh")
+script = ExtResource("2_gajrw")
+
+[node name="Bg" type="ColorRect" parent="." unique_id=1674451180]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.11, 0.14, 0.2, 1)
+
+[node name="Stage" type="Node2D" parent="." unique_id=1434120103]
+unique_name_in_owner = true
+position = Vector2(480, 580)
+scale = Vector2(5, 5)
+
+[node name="Rig" type="Node2D" parent="Stage" unique_id=1878980533 instance=ExtResource("3_sdv03")]
+unique_name_in_owner = true
+position = Vector2(32, 0)
+script = ExtResource("4_823pt")
+
+[node name="WzPreview" type="Node2D" parent="Stage" unique_id=1604925972]
+unique_name_in_owner = true
+texture_filter = 1
+position = Vector2(-32, 0)
+script = ExtResource("5_lauma")
+
+[node name="InspectorPanel" type="PanelContainer" parent="." unique_id=1429690251]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -430.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+
+[node name="Margin" type="MarginContainer" parent="InspectorPanel" unique_id=555801240]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="Scroll" type="ScrollContainer" parent="InspectorPanel/Margin" unique_id=441780624]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Controls" type="VBoxContainer" parent="InspectorPanel/Margin/Scroll" unique_id=1399100472]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1047017240]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "紙娃娃研究室：WZ283 實圖 vs 白模"
+
+[node name="ModeLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=2067564811]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "檢視模式 (View Mode)"
+
+[node name="ViewModeOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=814931507]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WzHeader" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1292759274]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "-- 楓之谷 WZ283 實圖控制 --"
+
+[node name="WzPoseLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=241862018]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "WZ 姿勢 (95 幀)"
+
+[node name="WzPoseOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1163979832]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WzHairLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=195641784]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "WZ 髮型"
+
+[node name="WzHairOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1393420864]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WzFaceLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=2024330782]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "WZ 臉型"
+
+[node name="WzFaceOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=913873878]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WzHatLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=2059298504]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "WZ 帽子 (含 H1 壓頂髮)"
+
+[node name="WzHatOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=698126253]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WzOverallLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=2091463641]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "WZ 套服 (覆蓋上下衣)"
+
+[node name="WzOverallOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=822406787]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WzWeaponLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1339591060]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "WZ 武器"
+
+[node name="WzWeaponOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1122352649]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RigHeader" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=2022396611]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "-- Skeleton2D 現代白模控制 --"
+
+[node name="PoseLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=2029032542]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "白模動作姿勢 (Animation)"
+
+[node name="PoseOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1404489439]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HatLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=47609757]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "帽子與遮罩規則 (MaskTags)"
+
+[node name="HatOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1912171572]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WeaponLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=64554628]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "主手武器掛點 (WeaponSocket)"
+
+[node name="WeaponOption" type="OptionButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=685613521]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RatioRow" type="HBoxContainer" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=760095299]
+layout_mode = 2
+
+[node name="RatioTitle" type="Label" parent="InspectorPanel/Margin/Scroll/Controls/RatioRow" unique_id=98828417]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "頭身比例"
+
+[node name="RatioValue" type="Label" parent="InspectorPanel/Margin/Scroll/Controls/RatioRow" unique_id=1755961672]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "2.60 頭身"
+
+[node name="RatioSlider" type="HSlider" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1401780238]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 2.0
+max_value = 3.8
+step = 0.05
+value = 2.6
+
+[node name="HueLbl" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1097698272]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "髮色 Shader HSV 染色"
+
+[node name="HueSlider" type="HSlider" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=894679057]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = -0.5
+max_value = 0.5
+step = 0.02
+
+[node name="OverallCheck" type="CheckButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=2115682178]
+unique_name_in_owner = true
+layout_mode = 2
+text = "穿戴套服 (EXCLUSIVE_OVERALL)"
+
+[node name="MountCheck" type="CheckButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=435652682]
+unique_name_in_owner = true
+layout_mode = 2
+text = "騎乘坐騎 (MountBack + MountFront)"
+
+[node name="FlipCheck" type="CheckButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=648209938]
+unique_name_in_owner = true
+layout_mode = 2
+text = "水平翻面 (scale.x = -1)"
+
+[node name="BackCheck" type="CheckButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1804647023]
+unique_name_in_owner = true
+layout_mode = 2
+text = "背向動作 (BACK_FACING 藏臉)"
+
+[node name="AnchorCheck" type="CheckButton" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1815790612]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "顯示骨架與腳底錨點十字線"
+
+[node name="InfoLabel" type="Label" parent="InspectorPanel/Margin/Scroll/Controls" unique_id=1906813042]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "FeetY: 0.0"

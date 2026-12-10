@@ -1,3 +1,7 @@
 # 含 art/placeholder_har 的楓之谷素材，只留本機
 captures/hunt-*.png
 build/
+# HAR 內含登入 cookie／token 與線上素材，絕不提交
+har/
+*.har
+art/wz283_local/

@@ -6,10 +6,16 @@ extends Node2D
 ## rules as offline settlement (idle_sim.gd); away time is paid on load.
 
 const Sim = preload("res://scripts/idle_sim.gd")
+const Journal = preload("res://scripts/sim/field_journal.gd")
+const PlatformGraphScript = preload("res://scripts/field/platform_graph.gd")
+const LootSpawner = preload("res://scripts/field/loot_spawner.gd")
+const DevPanel = preload("res://addons/godot_dev_panel/dev_panel.gd")
 const AtomicFile = preload("res://addons/proto_kit/atomic_file.gd")
 const Haptics = preload("res://addons/proto_kit/haptics.gd")
 const CameraRig = preload("res://scripts/camera_rig.gd")
 const MOB_SCENE := preload("res://scenes/mob.tscn")
+const LOOT_SCENE := preload("res://scenes/loot_drop.tscn")
+const COIN_ICON := preload("res://assets/items/gold-coin_pile-S_01.png")
 const NUMBER_SCENE := preload("res://scenes/damage_number.tscn")
 const ROW_SCENE := preload("res://scenes/list_row.tscn")
 const TAG_SCENE := preload("res://scenes/name_tag.tscn")
@@ -25,6 +31,7 @@ const AUTOSAVE_SECONDS := 10.0
 const MIN_AWAY_SECONDS := 30.0
 const STACK_SECONDS := 0.5
 const STACK_STEP := 14.0
+const VISUAL_DMG_SCALE := 20  # M2 exaggerated Maple-style damage display magnitude (1x sim core -> 20x popups)
 const LAYERS := ["Sky", "Far", "Mid", "Near", "Closest"]
 const REST_NAMES := {"str": "力量", "dex": "敏捷", "keep": "保留（手動分配）"}
 const WINDUP := 0.45  # seconds a heavy attack is telegraphed (spec §4.4)
@@ -55,6 +62,7 @@ const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1,
 @onready var _rig: CameraRig = %CameraRig
 @onready var _sfx = %Sfx
 @onready var _mobs: Node2D = %Mobs
+@onready var _drops: Node2D = %Drops
 @onready var _map_slot: Node2D = %MapSlot
 @onready var _numbers: Control = %Numbers
 @onready var _tags: Control = %Tags
@@ -79,6 +87,7 @@ const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1,
 @onready var _blue_slot: Button = %BlueSlot
 @onready var _auto_button: Button = %AutoButton
 @onready var _map_button: Button = %MapButton
+@onready var _guide_button: Button = %GuideButton
 @onready var _skill_button: Button = %SkillButton
 @onready var _bag_button: Button = %BagButton
 @onready var _shop_button: Button = %ShopButton
@@ -129,6 +138,8 @@ var _inspected_piece: Dictionary = {}
 @onready var _death_overlay: Control = %DeathOverlay
 @onready var _death_text: Label = %DeathText
 @onready var _revive_button: Button = %ReviveButton
+@onready var _guide_overlay: Control = %FieldGuide
+@onready var _dev_panel = %DevPanel
 
 var save := {}
 var auto := true
@@ -145,7 +156,9 @@ var _autosave := AUTOSAVE_SECONDS
 var _overlay_tweens := {}
 var _toast_tween: Tween
 var _stacks := {}  # mob -> [last pop time, layer]
+var _num_pool: Array[Control] = []
 var _plat_rects: Array[Rect2] = []
+var _platform_graph = null
 var _npc_tags := []  # [Label, npc Node2D]
 var _atk_frame := -1  # -1: not attacking; else frames since the swing started
 var _atk_target: Node2D
@@ -156,6 +169,8 @@ var _winding := false
 var _poison_shown := 0.0
 var _poison_clock := 0.0
 var _bag_cells := []  # per bag grid cell: ["stack", key] or ["gear", index into save.gear]
+var _guide_tab := "boss"
+var _boss_mob: Node2D
 
 
 ## Nodes outside the fantasy theme (the kit OrientationGuard) would use Godot's default font, which has no CJK
@@ -178,6 +193,7 @@ func _ready() -> void:
 	_rig.follow(_player)
 	_auto_button.toggled.connect(_on_auto_toggled)
 	_map_button.pressed.connect(_open_maps)
+	_guide_button.pressed.connect(_open_guide)
 	_skill_button.pressed.connect(_open_skills)
 	_shop_button.pressed.connect(_open_shop)
 	_job_button.pressed.connect(_open_job)
@@ -212,12 +228,17 @@ func _ready() -> void:
 	_jump_button.button_down.connect(_manual_jump)
 	_report_claim.pressed.connect(_claim_report)
 	_revive_button.pressed.connect(_revive)
+	_guide_overlay.get_node("%Boss").pressed.connect(_set_guide_tab.bind("boss"))
+	_guide_overlay.get_node("%Book").pressed.connect(_set_guide_tab.bind("book"))
+	_guide_overlay.get_node("%Quests").pressed.connect(_set_guide_tab.bind("quests"))
+	_guide_overlay.get_node("%Close").pressed.connect(_close.bind(_guide_overlay))
 	for o in [_bag_overlay, _stats_overlay, _map_overlay, _skill_overlay, _shop_overlay, _job_overlay, _enhance_overlay,
-			_report_overlay, _death_overlay]:
+			_guide_overlay, _report_overlay, _death_overlay]:
 		o.hide()
 	_load()
 	_rng.seed = save.seed
 	_load_map()
+	_setup_dev_panel()
 	_refresh_hud(true)
 	if save.dead:
 		_player.set_downed(true)
@@ -275,6 +296,7 @@ func _load_map() -> void:
 	for body in _map.get_node("Platforms").get_children():
 		var shape: RectangleShape2D = body.get_node("CollisionShape2D").shape
 		_plat_rects.append(Rect2(body.position, Vector2(shape.size.x, 0)))
+	_platform_graph = PlatformGraphScript.bake_from_map(_map)
 	_start = _map.get_node("Start").position
 	_rig.limits = Rect2(0, -80, float(_map.get_meta("width")), 413)
 	for layer in LAYERS:
@@ -285,6 +307,7 @@ func _load_map() -> void:
 	_npc_tags.clear()
 	for n in _numbers.get_children():
 		n.queue_free()  # numbers are anchored to the old map's coordinates
+	_num_pool.clear()
 	for npc in _map.get_node("Npcs").get_children():
 		if npc.get_meta("tag", "") != "":
 			var tag: Label = TAG_SCENE.instantiate()
@@ -309,6 +332,9 @@ func _go(map_id: String) -> void:
 
 func _spawn_map() -> void:
 	_stacks.clear()
+	_boss_mob = null
+	for drop in _drops.get_children():
+		drop.free()
 	for mob in _mobs.get_children():
 		mob.free()
 	var ids := []
@@ -317,17 +343,32 @@ func _spawn_map() -> void:
 		for i in spawns[id]:
 			ids.append(id)
 	var markers := _map.get_node("Spawns").get_children()
+	var map_w := float(_map.get_meta("width", 1600.0))
 	for i in mini(ids.size(), markers.size()):
 		var id: String = ids[(i * 5) % ids.size()]
 		var mob := MOB_SCENE.instantiate()
 		_mobs.add_child(mob)
-		mob.setup(id, Sim.MOBS[id], markers[i].position)
+		var pos: Vector2 = markers[i].position
+		var min_x := 24.0
+		var max_x := map_w - 24.0
+		if _platform_graph != null:
+			var pid: int = _platform_graph.platform_at(pos, 16.0)
+			if pid >= 0:
+				var pn: Dictionary = _platform_graph.nodes[pid]
+				min_x = maxf(min_x, float(pn.x_min) + 12.0)
+				max_x = minf(max_x, float(pn.x_max) - 12.0)
+		mob.setup(id, Sim.MOBS[id], pos, false, "", min_x, max_x)
 		mob.died.connect(_on_mob_died)
 	_target = null
 	_engaged = null
 
 
 func _on_mob_died(mob: Node2D) -> void:
+	if mob.is_boss:
+		if _boss_mob == mob:
+			_boss_mob = null
+		mob.queue_free()
+		return
 	await get_tree().create_timer(Sim.RESPAWN_SECONDS - 1.0, false).timeout
 	if is_instance_valid(mob):
 		mob.respawn()
@@ -405,6 +446,8 @@ func _manual_play(delta: float) -> void:
 		_manual_attack()
 	if Input.is_action_just_pressed(&"drop"):
 		_player.drop_down()
+	if Input.is_physical_key_pressed(KEY_SHIFT):
+		_player.request_dash(axis)
 	if _winding and is_instance_valid(_engaged) and _engaged.alive:
 		_engage(_engaged, delta)
 		return
@@ -544,37 +587,19 @@ func _platform_at(at: Vector2) -> Rect2:
 	return Rect2()
 
 
-## Walks, jumps (double jump onto platforms) or drops through a platform toward the target. No ladders.
+## Walks, jumps (double jump onto platforms) or drops through a platform via auto-baked PlatformGraph.
 func _steer(mob: Node2D) -> void:
-	var p := _player.global_position
-	var t := mob.position
-	var dx := t.x - p.x
-	var dy := t.y - p.y
-	if absf(dy) < SAME_LEVEL:
-		_player.drive = signf(dx)
+	if _platform_graph == null:
+		_player.drive = signf(mob.position.x - _player.global_position.x)
 		return
-	var plat := _platform_at(t)
-	if dy < 0.0 and plat.size.x > 0.0:
-		var lo := plat.position.x + 14.0
-		var hi := plat.end.x - 14.0
-		if _player.is_on_floor():
-			var gx := clampf(p.x, lo, hi)
-			if absf(gx - p.x) > 3.0:
-				_player.drive = signf(gx - p.x)
-			else:
-				_player.drive = 0.0
-				_player.request_jump()
-		else:
-			_player.drive = signf(dx) if absf(dx) > 6.0 else 0.0
-			if _player.velocity.y > -40.0 and _player.can_air_jump() and p.y > plat.position.y - 2.0:
-				_player.request_jump()
-		return
-	var mine := _platform_at(p)
-	if dy > 0.0 and _player.is_on_floor() and mine.size.x > 0.0 and t.x > mine.position.x and t.x < mine.end.x:
-		_player.drive = 0.0
+	var cmd: Dictionary = _platform_graph.compute_steer(
+		_player.global_position, _player.velocity, _player.is_on_floor(), _player.can_air_jump(), mob.position
+	)
+	_player.drive = float(cmd.drive)
+	if bool(cmd.want_jump):
+		_player.request_jump()
+	if bool(cmd.want_drop):
 		_player.drop_down()
-	else:
-		_player.drive = signf(dx) if absf(dx) > 4.0 else 0.0
 
 
 # --- attack frames (spec §8.2) -------------------------------------------------------------------------------
@@ -672,16 +697,24 @@ func _impact() -> void:
 	_swing(_atk_left, res.skill != "")
 	if res.skill != "":
 		_pop(Sim.SKILLS[res.skill].name, _player.global_position + Vector2(-10, -78), "skillname")
-	_sfx.play(&"crit" if crit else &"hit")
+	_sfx.play_impact(crit, res.skill != "")
+	# Step-in melee lunge & aerial hit stall so consecutive slashes press forward instead of whiffing.
+	if Sim.attack_reach(save) <= 45.0:
+		_player.apply_step_lunge(-1.0 if _atk_left else 1.0, 95.0 if res.skill != "" else 68.0)
+		_player.apply_air_stall()
 	_hitstop = stop
 	_player_art.speed_scale = 0.0
 	_player_art.scale = Vector2(1.12, 0.9)
 	if killed:
-		_rig.shake(Vector2.RIGHT, 2.5, 0.16, 26.0)
+		_rig.shake(Vector2.RIGHT, 2.8, 0.16, 26.0)
+		_rig.play_zoom_punch(0.036)
 		_haptics.buzz(1)
 	elif crit:
-		_rig.shake(Vector2.RIGHT, 1.8, 0.1, 30.0)
+		_rig.shake(Vector2.RIGHT, 2.0, 0.11, 30.0)
+		_rig.play_zoom_punch(0.028)
 		_haptics.buzz(0)
+	elif res.skill != "":
+		_rig.play_zoom_punch(0.016)
 
 
 func _land_hits(mob: Node2D, hits: Array, skill: String) -> Dictionary:
@@ -690,7 +723,8 @@ func _land_hits(mob: Node2D, hits: Array, skill: String) -> Dictionary:
 		var h: Dictionary = hits[i]
 		crit = crit or h.crit
 		var style := "crit" if h.crit else ("skill" if skill != "" and i == 0 else "dmg")
-		_pop_stacked(mob, str(h.dmg) if h.dmg else "MISS", style)
+		var shown: String = _format_dmg(int(h.dmg) * VISUAL_DMG_SCALE) if h.dmg else "MISS"
+		_pop_stacked(mob, shown, style, float(i) * 0.055)
 	var killed := false
 	var total := 0
 	for h in hits:
@@ -702,10 +736,30 @@ func _land_hits(mob: Node2D, hits: Array, skill: String) -> Dictionary:
 		stop = HITSTOP.kill
 		killed = true
 	if total > 0:
-		mob.take_hit(total, _player.global_position.x, stop / 60.0, 5.0 if skill != "" else 3.0)
+		var knock := 16.0 if (skill != "" or crit) else 10.0
+		mob.take_hit(total, _player.global_position.x, stop / 60.0, knock)
 	if killed:
 		_on_kill(mob)
 	return {"crit": crit, "killed": killed, "stop": stop}
+
+
+static func _format_dmg(v: int) -> String:
+	if v >= 1000000:
+		return "%.2fM" % (float(v) / 1000000.0)
+	if v >= 100000:
+		return "%.1fK" % (float(v) / 1000.0)
+	var s := str(v)
+	if s.length() <= 3:
+		return s
+	var out := ""
+	var rem := s.length() % 3
+	if rem > 0:
+		out = s.substr(0, rem)
+	for idx in range(rem, s.length(), 3):
+		if out != "":
+			out += ","
+		out += s.substr(idx, 3)
+	return out
 
 
 func _on_buff_cast(id: String) -> void:
@@ -715,6 +769,9 @@ func _on_buff_cast(id: String) -> void:
 
 
 func _mob_hits_player(mob: Node2D, heavy := false, lunge := true) -> void:
+	if _player.is_invulnerable():
+		_pop("DODGE", _player.global_position + Vector2(0, -52), "skillname")
+		return
 	var dmg := Sim.mob_damage(save, mob.mob_id, _rng, heavy)
 	if dmg <= 0:
 		_pop("MISS", _player.global_position + Vector2(0, -52), "skillname")
@@ -745,6 +802,7 @@ func _on_kill(mob: Node2D) -> void:
 	_sfx.play(&"kill")
 	var r := Sim.kill_rewards(mob.mob_id, _rng)
 	var g := Sim.gain(save, r)
+	_spawn_drops(mob.position, r, g)
 	_pop("+%d EXP" % r.xp, mob.position + Vector2(0, -52), "exp", 0.15)
 	if r.meso > 0:
 		_pop("+%d 楓幣" % r.meso, mob.position + Vector2(0, -62), "meso", 0.25)
@@ -760,6 +818,8 @@ func _on_kill(mob: Node2D) -> void:
 	if g.equipped:
 		_show_toast("裝備了 %s！" % Sim.ITEMS[g.equipped].name)
 		UiAnim.burst(_toast)
+	if mob.is_boss:
+		_on_boss_defeated(mob)
 	if g.levels > 0:
 		_sfx.play(&"levelup")
 		_pop("LEVEL UP!", _player.global_position + Vector2(0, -66), "level", 0.1)
@@ -773,6 +833,27 @@ func _on_kill(mob: Node2D) -> void:
 	_target = null
 	_engaged = null
 	_refresh_hud()
+
+
+func _spawn_drops(at: Vector2, r: Dictionary, g: Dictionary) -> void:
+	LootSpawner.spawn_kill_drops(_drops, at, r, g, _player, _rng, _icon, func(): _sfx.play(&"coin"))
+
+
+func _on_boss_defeated(mob: Node2D) -> void:
+	var win := Journal.record_boss_win(save, save.map)
+	var bonus_meso: int = int(Sim.MOBS[mob.mob_id].lv) * 300
+	var bonus_items := {"wscroll_10": 1}
+	var bonus_gear := [Sim.new_gear("warden_crown", _rng)] if win.first else []
+	if win.first:
+		bonus_items["warden_crown"] = 1
+	var br := {"kills": 0, "xp": Sim.MOBS[mob.mob_id].xp * 5, "job_xp": Sim.mob_job_xp(mob.mob_id) * 5,
+		"meso": bonus_meso, "items": bonus_items, "gear": bonus_gear}
+	var bg := Sim.gain(save, br)
+	_spawn_drops(mob.position, br, bg)
+	_sfx.play(&"levelup")
+	_show_toast("擊敗 %s！楓幣 +%d" % [mob.boss_name, bonus_meso])
+	UiAnim.burst(_toast)
+	write_save()
 
 
 # --- HP, potions, death ------------------------------------------------------------------------------------
@@ -934,6 +1015,129 @@ func _fill_maps() -> void:
 func _pick_map(id: String) -> void:
 	_close(_map_overlay)
 	_go(id)
+
+
+# --- field guide (bosses, monster book, quests) -------------------------------------------------------------
+
+func _open_guide() -> void:
+	_fill_guide()
+	_open(_guide_overlay, bag_dim)
+
+
+func _set_guide_tab(tab: String) -> void:
+	_guide_tab = tab
+	_fill_guide()
+
+
+func _fill_guide() -> void:
+	var list: VBoxContainer = _guide_overlay.get_node("%GuideRows")
+	_clear(list)
+	var book := Journal.book(save)
+	match _guide_tab:
+		"boss":
+			for map_id in Journal.BOSSES:
+				var info: Array = Journal.BOSSES[map_id]
+				var charge: int = int(book.charge.get(map_id, 0))
+				var wins: int = int(book.wins.get(map_id, 0))
+				var on_map: bool = save.map == map_id
+				var alive_boss: bool = is_instance_valid(_boss_mob) and _boss_mob.alive
+				var ready: bool = on_map and not alive_boss and Journal.can_summon_boss(save, map_id)
+				var action := "戰鬥中" if (on_map and alive_boss) else ("召喚" if on_map else "需在該圖")
+				_row(list, "%s（%s）" % [info[1], Sim.MAPS[map_id].name],
+					"充能 %d / %d・已擊敗 %d 次" % [charge, Journal.CHARGE, wins],
+					action, ready, _summon_boss.bind(map_id))
+		"book":
+			_row(list, "圖鑑總加成", "收集怪物卡提升最大 HP：+%d" % Journal.bonus_hp(save), "", false, func(): pass)
+			for mob_id in Sim.MOBS:
+				var kills: int = int(book.kills.get(mob_id, 0))
+				var rank: int = int(book.cards.get(mob_id, 0))
+				_row(list, "%s　Lv.%d" % [Sim.MOBS[mob_id].name, Sim.MOBS[mob_id].lv],
+					"擊殺 %d・卡片 %d / %d" % [kills, rank, Journal.CARD_CAP], "", false, func(): pass)
+		"quests":
+			for qid in Journal.QUESTS:
+				var q: Array = Journal.QUESTS[qid]
+				var cur: int = int(book.quests.get(qid, 0))
+				var done: bool = book.claimed.get(qid, false)
+				var ready := Journal.quest_ready(save, qid)
+				var action := "已領取" if done else ("領取" if ready else "進行中")
+				_row(list, q[0], "進度 %d / %d・獎勵 %d 楓幣＋%s" % [cur, q[1], q[2], Sim.ITEMS[q[3]].name],
+					action, ready, _claim_quest.bind(qid))
+
+
+func _summon_boss(map_id: String) -> void:
+	if save.map != map_id or (is_instance_valid(_boss_mob) and _boss_mob.alive):
+		return
+	if not Journal.spend_boss_charge(save, map_id):
+		return
+	var info: Array = Journal.BOSSES[map_id]
+	var mob := MOB_SCENE.instantiate()
+	_mobs.add_child(mob)
+	var width := float(_map.get_meta("width", 720.0))
+	var spawn_x := clampf(_player.global_position.x + 80.0, 80.0, width - 80.0)
+	mob.setup(info[0], Sim.MOBS[info[0]], Vector2(spawn_x, 214.0), true, info[1])
+	mob.died.connect(_on_mob_died)
+	_boss_mob = mob
+	_close(_guide_overlay)
+	_sfx.play(&"job")
+	_show_toast("%s 出現了！" % info[1])
+	_refresh_hud()
+	write_save()
+
+
+func _claim_quest(qid: String) -> void:
+	var reward := Journal.claim_quest(save, qid)
+	if reward.is_empty():
+		return
+	Sim.gain(save, {"kills": 0, "xp": 0, "job_xp": 0, "meso": reward.meso, "items": {reward.item: 1}, "gear": []})
+	_sfx.play(&"levelup")
+	_show_toast("領取委託獎勵：+%d 楓幣、%s" % [reward.meso, Sim.ITEMS[reward.item].name])
+	UiAnim.burst(_toast)
+	_fill_guide()
+	_refresh_hud()
+	write_save()
+
+
+func _setup_dev_panel() -> void:
+	if not DevPanel.available() or not is_instance_valid(_dev_panel):
+		return
+	_dev_panel.add_action("Hero", "等級 +1", func(): _dev_gain_levels(1))
+	_dev_panel.add_action("Hero", "等級 +5", func(): _dev_gain_levels(5))
+	_dev_panel.add_action("Hero", "楓幣 +100000", func():
+		save.meso += 100000
+		_refresh_hud()
+		write_save())
+	_dev_panel.add_action("Hero", "補滿紅藍水 +100", func():
+		save.bag["potion"] = save.bag.get("potion", 0) + 100
+		save.bag["blue_potion"] = save.bag.get("blue_potion", 0) + 100
+		_refresh_hud()
+		write_save())
+	_dev_panel.add_action("Rewards", "發放頂標星紋劍", func():
+		var g := Sim.new_gear("star_sword")
+		g.stat = Sim.gear_base("star_sword") + maxi(1, roundi(Sim.gear_base("star_sword") * Sim.DROP_SPREAD))
+		save.gear.append(g)
+		_show_toast("發放 %s" % _roll_text(g))
+		write_save())
+	_dev_panel.add_action("Rewards", "目前地圖首領充能 +100", func():
+		if Journal.BOSSES.has(save.map):
+			var b := Journal.book(save)
+			b.charge[save.map] = mini(3 * Journal.CHARGE, int(b.charge.get(save.map, 0)) + Journal.CHARGE)
+			_refresh_hud()
+			write_save())
+	_dev_panel.add_action("Run", "模擬離線 2 小時", func():
+		var rep := Sim.settle(save, 7200.0, now())
+		_dev_panel.close()
+		_refresh_hud()
+		_show_report(rep)
+		write_save())
+
+
+func _dev_gain_levels(n: int) -> void:
+	for i in n:
+		Sim.gain(save, {"kills": 0, "xp": Sim.xp_to_next(save.lv), "job_xp": Sim.job_xp_to_next(save.job_lv), "meso": 0, "items": {}, "gear": []})
+	save.hp = float(Sim.max_hp(save))
+	save.mp = float(Sim.max_mp(save))
+	_refresh_hud()
+	write_save()
 
 
 func _open_skills() -> void:
@@ -1471,11 +1675,15 @@ func _claim_report() -> void:
 	_close(_report_overlay)
 
 
+func _overlay_panel(overlay: Control) -> Control:
+	return overlay.get_node("Panel") if overlay.has_node("Panel") else overlay.get_node("Center/Panel")
+
+
 ## Opens an overlay: dim fades in, the panel grows from its center (TRANS_BACK), children follow in order
 ## (ContainerTween on the panel's rows), with a lower-pitched open sound. UI standard §6.
 func _open(overlay: Control, dim_alpha: float) -> void:
 	var dim: ColorRect = overlay.get_node("Dim")
-	var panel: Control = overlay.get_node("Panel")
+	var panel := _overlay_panel(overlay)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.show()
@@ -1491,7 +1699,7 @@ func _open(overlay: Control, dim_alpha: float) -> void:
 ## Closes an overlay: shrinks to the center and fades; clicks pass through while it animates.
 func _close(overlay: Control) -> void:
 	var dim: ColorRect = overlay.get_node("Dim")
-	var panel: Control = overlay.get_node("Panel")
+	var panel := _overlay_panel(overlay)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t := _overlay_transition(overlay)
@@ -1532,6 +1740,8 @@ func _refresh_hud(snap := false) -> void:
 	_skill_button.text = "技能" + (" +%d" % save.sp if save.sp > 0 else "")
 	var can_advance := Sim.job_options(save).any(func(o): return o.ok)
 	_job_button.text = "轉職！" if can_advance else "轉職"
+	var guide_ready := Journal.can_summon_boss(save, save.map) or Journal.QUESTS.keys().any(func(q): return Journal.quest_ready(save, q))
+	_guide_button.text = "手冊！" if guide_ready else "手冊"
 	_potion_slot.get_node("%Count").text = str(save.bag.get("potion", 0))
 	_blue_slot.get_node("%Count").text = str(save.bag.get("blue_potion", 0))
 	_map_name.text = Sim.MAPS[save.map].name
@@ -1555,23 +1765,40 @@ func _icon(key: String) -> Texture2D:
 	return load("res://assets/items/%s.png" % Sim.ITEMS[key].icon)
 
 
-## Damage number stacked above the same monster for STACK_SECONDS, with a little sideways jitter (spec §8).
-func _pop_stacked(mob: Node2D, value: String, style: String) -> void:
+## Damage number stacked above the same monster for STACK_SECONDS, with diagonal cascade (spec §8).
+func _pop_stacked(mob: Node2D, value: String, style: String, delay := 0.0) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	var s: Array = _stacks.get(mob, [-INF, -1])
 	var layer: int = s[1] + 1 if t - s[0] < STACK_SECONDS else 0
 	_stacks[mob] = [t, layer]
-	_pop(value, mob.position + Vector2(randf_range(-4.0, 4.0), -38.0 - layer * STACK_STEP), style)
+	_pop(value, mob.position + Vector2(randf_range(-4.0, 4.0) + layer * 2.5, -38.0 - layer * STACK_STEP), style, delay)
 
 
 func _pop(value: String, at: Vector2, style := "dmg", delay := 0.0) -> void:
-	var n := NUMBER_SCENE.instantiate()
-	_numbers.add_child(n)
-	n.pop(value, at, style, delay, to_ui)
+	var n: Control
+	while not _num_pool.is_empty():
+		var cand: Control = _num_pool.pop_back()
+		if is_instance_valid(cand):
+			n = cand
+			break
+	if n == null:
+		n = NUMBER_SCENE.instantiate()
+		_numbers.add_child(n)
+	n.pop(value, at, style, delay, to_ui, _recycle_num)
+
+
+func _recycle_num(n: Control) -> void:
+	if is_instance_valid(n) and _num_pool.size() < 48:
+		_num_pool.append(n)
+	elif is_instance_valid(n):
+		n.queue_free()
 
 
 ## World position (inside %World) -> UI canvas position.
 func to_ui(world: Vector2) -> Vector2:
+	if _world.size_2d_override_stretch and _world.size_2d_override != Vector2i.ZERO:
+		var s := Vector2(_view.size) / Vector2(_world.size_2d_override)
+		return _view.position + (_world.get_canvas_transform() * world) * s
 	return _view.position + (_world.get_canvas_transform() * world) * _view.stretch_shrink
 
 

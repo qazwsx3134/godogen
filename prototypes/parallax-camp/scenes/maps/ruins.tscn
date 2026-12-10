@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://art/final/ground.png" id="1_vi6u0"]
+[ext_resource type="PackedScene" path="res://scenes/waystone.tscn" id="2_5qy28"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5qy28"]
 size = Vector2(1600, 115)
@@ -133,3 +134,7 @@ position = Vector2(880, 152)
 position = Vector2(1000, 214)
 
 [node name="Npcs" type="Node2D" parent="." unique_id=402566738]
+
+[node name="Waystone" type="Node2D" parent="Npcs" unique_id=292959813 instance=ExtResource("2_5qy28")]
+position = Vector2(1530, 214)
+metadata/tag = "傳送石碑"

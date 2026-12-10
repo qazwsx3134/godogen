@@ -1,16 +1,16 @@
 # 森林營地 · Parallax Camp
 
-楓之谷式的橫向放置打怪原型，手機橫拿優先。**完整規格、研究結論、UI 標準與待辦清單在 [docs/parallex/spec.md](../../docs/parallex/spec.md)**；本檔只寫怎麼跑與怎麼改。
+楓之谷式的橫向動作打寶與放置養成原型，手機橫拿優先。**完整規格見 [docs/parallex/spec.md](../../docs/parallex/spec.md)，現代化改版藍圖與稽核見 [REVIEW.md](REVIEW.md)**；本檔只寫怎麼跑與怎麼改。
 
-F5 進**狩獵場**，玩法如下：
-- 營地（城鎮）加上五張狩獵場；從「地圖」選單前往，等級不足的地圖會鎖住。
-- 旅人自動走向最近的怪，必要時二段跳上平台或往下穿過平台，自動攻擊；怪物會反擊。也可以切到手動，用搖桿、跳、攻擊自己打。
+F5 進**狩獵場**，目前（`SAVE_VERSION = 7` ＋ M0 接線完成）玩法如下：
+- 營地（城鎮，含 `TownFire` 營火動態暖光）加上五張狩獵場，每張地圖邊界設有 `Waystone` 傳送碑；可從「地圖」選單或邊界石碑前往，等級不足的地圖會鎖住。
+- 旅人隨時可切換「自動中 ↔ 手動」：自動時走向最近的怪，必要時二段跳上平台或往下穿過平台攻擊；手動時支援搖桿／鍵盤跑跳、穿平台、空中揮刀與跳躍閃避怪物重擊（跳躲顯示 `MISS`）。
 - 攻擊分 frame：前搖、命中（hitstop、火花、閃白、擊退、震動）、後搖。
-- 打倒後拿到經驗、楓幣和掉落（每隻怪有自己的素材，可賣錢）。升級時自動配點、自動學技能；撿到或買到更強、等級夠的裝備（武器、帽、衣、鞋）自動穿上。
-- 怪物分雜魚、標準、坦克、打手四種定位，攻擊方式分近戰、重擊（有預兆）、毒（持續扣血）、遠程（飛行彈，較遠就開打）（研究：`docs/research/maple-idle/monster-design-2026-12-01.md`）。
-- 商店賣的裝備數值固定；怪物掉的裝備數值浮動（±12%），背包會顯示和商店值的差。
-- 楓幣不太夠用：藥水、裝備、卷軸強化（失敗會扣強化次數）、背包擴充（每次 ×3）都要花錢。背包滿了就撿不到東西。
-- Lv.10、力量 35 在營地找轉職教官成為劍士，Lv.30 再選狂戰士或騎士。主攻技能在 MP 夠時取代普攻，增益自動施放。
+- 打倒怪物後，楓幣、素材、藥水、卷軸與裝備會以**拋物線實體噴落地面（`loot_drop.tscn`，稀有掉落帶光柱）並自動磁吸飛入角色**；同時累積**區域首領充能、怪物圖鑑與營地委託進度**（點「手冊」開啟三分頁 `FieldGuide`，充能滿可召喚區域首領、達成條件可領委託獎勵）。
+- 採 RO 式 **Base 等級 ＋ Job 職業等級雙軌制**，含 DEX 命中／閃避／暴擊率公式。Lv.10（Job Lv.10）可在營地轉職為**劍士、弓箭手或法師**，Lv.30 劍士可二轉**狂戰士或騎士**；升級時自動配點、自動學技並自動切換最新高階主攻技。
+- 怪物分雜魚、標準、坦克、打手四種定位，攻擊方式分近戰、重擊（有預兆，可跳躲）、毒（持續扣血）、遠程（飛行彈，較遠就開打）（研究：`docs/research/maple-idle/monster-design-2026-12-01.md`）。
+- 商店賣的裝備數值固定；怪物掉的裝備數值浮動（±12%），點擊背包裝備可開啟比較面板（穿戴、鎖定防賣、直接對備用裝強化），亦支援滿格半價自動折售素材開關。
+- 開發模式下按 **F1** 可開啟 `godot-dev-panel` 開發者面板（快轉離線結算、+5 等、+楓幣、補滿首領充能、強制在身邊噴寶測試）。
 - HP 低於 40% 自動喝紅藥水；MP 不夠放技能時自動喝藍藥水（可在背包關掉）。HP 歸零就倒下：扣經驗、停止打怪，按「回營地復活」。
 - 每位玩家的怪只屬於自己，不會被搶怪。
 - 關掉再打開時，用同一套規則一次結算離開期間的收益，最多 24 小時，包含喝水和陣亡。
@@ -27,7 +27,9 @@ F5 進**狩獵場**，玩法如下：
 |---|---|
 | 左下紅、藍藥水格 | 手動喝一瓶（數字為剩餘瓶數） |
 | 自動中／手動 | 切換自動打怪。手動時左半邊是浮動搖桿，右下有「跳」「攻擊」；鍵盤 A／D、Space、J 或 Ctrl 攻擊、S 或 ↓ 穿過平台 |
-| 地圖 | 地圖選單：解鎖等級、怪物、以目前配置估算的每小時經驗與藥水 |
+| 地圖 | 地圖選單：解鎖等級、怪物、以目前配置估算的每小時經驗與藥水（亦可在地圖左右邊界點 `Waystone` 傳送碑過圖） |
+| 手冊 | 開啟 `FieldGuide` 三分頁：區域首領（擊殺小怪充能滿可召喚首領討伐）、怪物圖鑑（累積擊殺解鎖永久 +HP）、營地委託（達標領楓幣與藥水獎勵） |
+| F1（開發版） | 開啟 `DevPanel` 開發者調試面板（+5 級、+50,000 楓幣、首領充能全滿、模擬 1 小時離線結算、測試噴寶） |
 | 技能 | 職業與 SP、自動學習開關、每個技能 +1、設定主攻技能；有 SP 時按鈕顯示「技能 +N」 |
 | 商店／轉職（只在營地） | 道具商：一鍵整備（賣素材＋補藥水）、賣出全部素材、紅／藍水補貨（可改目標）、背包擴充、藥水、卷軸、各階武器與防具（未達等級鎖住）、賣回多的裝備。補貨與賣素材只能在這裡按，掛機不會自動做；轉職教官：條件與轉職按鈕（可以轉職時顯示「轉職！」） |
 | 能力 | 手動 +力量／+敏捷，設定自動配點（先把敏捷補到目標，其餘加力量、敏捷或保留）；有未分配 AP 時按鈕顯示「能力 +N」 |
@@ -70,7 +72,7 @@ scenes/maps/<id>.tscn：Ground、Platforms、Walls、Start、Spawns、Npcs（城
 | UI 面板、按鈕、道具格 | 取自 `prototypes/godot-ui`：Kenney Fantasy UI Borders（CC0，`assets/kenney/`）、`fantasy_theme.tres`、`fantasy_button.tscn`、`fantasy_slot.tscn`、`scripts/juicy_button.gd` |
 | UI 音效 | Kenney UI Audio／Interface Sounds／Impact Sounds（CC0，`assets/sfx/`） |
 | 道具圖 | MorbidEmber Pixel RPG Starter Pack v1.1（MIT，`assets/items/`） |
-| 字型 | Noto Sans CJK TC Medium（OFL，原檔 `art_src/fonts/`，授權 `assets/fonts/Noto-LICENSE`）。遊戲用的是子集 `assets/fonts/NotoSansTC.otf`（3.6 MB，已開 MSDF）；新增文字後重裁：`uv run --with fonttools python3 ../godot-kit/tools/subset_font.py --project . --source art_src/fonts/NotoSansCJKtc-Medium.otf --out assets/fonts/NotoSansTC.otf`，L2 測試會檢查缺字 |
+| 字型 | Noto Sans CJK TC Medium（OFL，原檔 `art_src/fonts/`，授權 `assets/fonts/Noto-LICENSE`）＋ 傷害跳字粗體 **Lilita One**（SIL OFL 1.1，`assets/fonts/LilitaOne-Regular.ttf`，授權 `assets/fonts/LilitaOne-OFL.txt`）。遊戲中文子集 `assets/fonts/NotoSansTC.otf`（3.6 MB，已開 MSDF）；新增文字後重裁：`uv run --with fonttools python3 ../godot-kit/tools/subset_font.py --project . --source art_src/fonts/NotoSansCJKtc-Medium.otf --out assets/fonts/NotoSansTC.otf`，L2 測試會檢查缺字 |
 | 戰鬥音效 | `sfx.gd` 用 kit `synth.gd` 合成的佔位音 |
 
 ### 網頁版
@@ -89,7 +91,10 @@ bash ../godot-kit/tools/web/build_web.sh .      # build/web/ 與 build/parallax-
 |---|---|
 | [hunt_field.tscn](scenes/hunt_field.tscn) | `World` 裡的視差層、`Weapon`（武器圖示的縮放與握點 offset）、`Spark`（火花數量、速度、顏色）、`CameraRig`；`Hud/Ui` 的面板、按鈕大小、邊距、`ManualControls`（搖桿範圍、按鈕大小）；根節點 export：`bag_dim`、`modal_dim`、`open_time`、`close_time` |
 | [maps/*.tscn](scenes/maps) | 每張地圖的 `Ground`、`Platforms`（位置、寬度、one-way）、`Walls`、`Start`、`Spawns`、城鎮的 `Npcs`（道具外觀、metadata `tag` 名牌）；根節點 metadata `width` |
-| [mob.tscn](scenes/mob.tscn) | `wander_range`、`wander_speed`、`HpBar` 樣式、`Shadow` |
+| [mob.tscn](scenes/mob.tscn) | `wander_range`、`wander_speed`、`HpBar` 樣式、`Shadow`；腳本支援 `is_boss` 首領倍率、金色外框與禁止一般重生 |
+| [loot_drop.tscn](scenes/loot_drop.tscn) | 地面掉落物拋物線初速、彈跳高度、`$Beam` 稀有垂直光柱與磁吸飛入角色的時序 |
+| [ui/field_guide.tscn](scenes/ui/field_guide.tscn) | 「區域首領／怪物圖鑑／營地委託」三分頁版面與清單容器 |
+| [town_fire.tscn](scenes/town_fire.tscn)、[waystone.tscn](scenes/waystone.tscn) | 城鎮 6 格營火＋`PointLight2D` 暖光；各地圖邊界發光符文傳送石碑 |
 | [damage_number.tscn](scenes/damage_number.tscn) | 字型大小與外框；export：`punch`、`pop_height`、`settle_drop`、`hold`、`rise`、`fade`；顏色在腳本的 `STYLES` |
 | [list_row.tscn](scenes/list_row.tscn)、[name_tag.tscn](scenes/name_tag.tscn) | 清單列（標題、說明、兩顆按鈕）、NPC 名牌樣式 |
 | [fantasy_theme.tres](scenes/fantasy_theme.tres) | 面板、按鈕、道具格與標題樣式 |

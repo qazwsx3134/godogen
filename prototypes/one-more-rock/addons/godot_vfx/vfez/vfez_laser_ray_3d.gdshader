@@ -37,3 +37,4 @@ void fragment() {
 	ALBEDO = final_rgb * intensity;
 	ALPHA = clamp(alpha_val, 0.0, 1.0);
 }
+
