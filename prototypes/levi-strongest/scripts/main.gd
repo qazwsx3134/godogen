@@ -75,6 +75,13 @@ func _ready() -> void:
 	armory.load_save()
 	profile.load_save(int(Time.get_unix_time_from_system()))
 	rng.seed = run_seed if run_seed != 0 else randi()
+	var layout: PackedScene = Chapters.CHAPTERS[chapter].get("arena")
+	if layout:
+		var arena := layout.instantiate()
+		%View3D.add_child(arena)
+		for i in bumpers.get_child_count():
+			var anchor: Marker3D = arena.get_node("Anchor%d" % (i + 1))
+			bumpers.get_child(i).position = playfield.get_center() + Vector2(anchor.position.x, anchor.position.z) * Look.PX_PER_M
 	_spawn_point = player.global_position
 	wave.cfg = config
 	wave.field = playfield
@@ -116,13 +123,27 @@ func _setup_view() -> void:
 		view.queue_free()
 		iso.setup(self)
 		player.press_hits = iso.press_hits
+		hud.set_view_mode(false, false)
 		return
 	iso.queue_free()
 	view.setup(self)
-	player.screen_to_world = view.screen_to_world
+	view.set_top_down(profile.view == "top")
+	hud.set_view_mode(view.top_down)
+	hud.view_pressed.connect(_toggle_view)
+	player.screen_to_world = view.drag_to_world
 	player.press_hits = view.press_hits
+	feedback.socket_screen = view.socket_screen
 	feedback.project = view.world_to_screen
 	feedback.screen_layer = view.screen_fx
+
+
+## HUD camera button (3D view): over the shoulder <-> straight down. The player's choice stays in the profile.
+func _toggle_view() -> void:
+	player.cancel_aim()
+	profile.view = "third" if profile.view == "top" else "top"
+	profile.save()
+	%View3D.set_top_down(profile.view == "top")
+	hud.set_view_mode(profile.view == "top")
 
 
 func _physics_process(delta: float) -> void:
@@ -199,6 +220,7 @@ func _start_stage(number: int) -> void:
 		boss.queue_free()
 		boss = null
 	player.reset_to(_spawn_point)
+	feedback.clear_cables()
 	wave.start(Chapters.stage(chapter, number), rng.randi(), _spawn_point)
 	var is_boss := Chapters.is_boss(chapter, number)
 	if is_boss:
@@ -209,6 +231,7 @@ func _start_stage(number: int) -> void:
 		boss.setup(config, wave)
 		boss.attack_struck.connect(_on_boss_attack)
 		boss.phase_changed.connect(func(_phase: int) -> void:
+			feedback.big_moment(boss.global_position)
 			hud.show_banner("弱點全破！斬後頸！", 1.6))
 	state = Run.STAGE_ACTIVE
 	player.set_enabled(true)
@@ -373,6 +396,8 @@ func _finish(result: Run, headline: String) -> void:
 	clock.paused = false
 	var won := result == Run.VICTORY
 	if won:
+		if boss:
+			feedback.big_moment(boss.global_position)
 		_collect_pickups(true)
 		_gain_gear(Armory.roll(rng), boss.global_position if boss else player.global_position)  # boss reward
 	feedback.sfx.play(&"clear" if won else &"defeat")

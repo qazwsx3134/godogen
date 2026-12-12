@@ -65,6 +65,7 @@ func _run() -> void:
 	await _test_attack_patterns(f)
 	await _test_bag_stats_death(f)
 	await _test_offline(f)
+	await _test_combo_tracks()
 	await _test_map_pace()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	_finish("HUNT FIELD L2")
@@ -233,6 +234,9 @@ func _test_manual_and_frames(f: Node2D) -> void:
 	await _physics(0.2)
 	var player: CharacterBody2D = f.get_node("%Player")
 	_expect(not f.auto and f.get_node("%ManualControls").visible, "manual mode shows the stick, jump and attack")
+	var attack_button: Button = f.get_node("%AttackButton")
+	var bag_button: Button = f.get_node("%BagButton")
+	_expect(attack_button.get_global_rect().end.y < bag_button.get_global_rect().position.y, "attack pad clears the navigation row")
 	var kills: int = f.save.kills
 	await _physics(2.0)
 	_expect(f.save.kills == kills, "manual mode does not hunt by itself")
@@ -247,8 +251,8 @@ func _test_manual_and_frames(f: Node2D) -> void:
 	player.face(false)
 	await _physics(0.1)
 	var hp_before: int = mob.hp
-	await _press(f.get_node("%AttackButton"))
-	_expect(f._atk_frame >= 0 or f._cooldown > 0.0, "attack starts the swing")
+	await _press(attack_button)
+	_expect(f._combo.move != null, "attack starts the swing")
 	var saw_weapon := false
 	var saw_hitstop := false
 	for i in 40:
@@ -256,20 +260,23 @@ func _test_manual_and_frames(f: Node2D) -> void:
 		saw_weapon = saw_weapon or f.get_node("%Weapon").visible
 		saw_hitstop = saw_hitstop or f._hitstop > 0
 	_expect(saw_weapon and saw_hitstop and (mob.hp < hp_before or not mob.alive), "the impact frame lands damage with the weapon out and a hitstop")
-	_expect(f._atk_frame == -1 and not f.get_node("%Weapon").visible, "recovery ends the swing")
+	_expect(f._combo.move == null and not f.get_node("%Weapon").visible, "recovery ends the swing")
 	await _shot("hunt-manual.png")
 	await _press(f.get_node("%AutoButton"))
 	await _physics(0.2)
 	_expect(f.auto and not f.get_node("%ManualControls").visible, "auto mode hides the manual controls")
 
 	# Blue potions: out of MP for power strike, one is drunk automatically; the slot drinks one by hand.
+	f.save.combo = [Sim.MAIN_SLOT, Sim.MAIN_SLOT, Sim.MAIN_SLOT]
 	f.save.bag.blue_potion = 5
 	f.save.mp = 0.0
 	await _physics(0.1)
-	_expect(f.save.bag.blue_potion == 4 and f.save.mp >= Sim.BLUE_HEAL - 1, "auto blue drinks when skills run dry")
+	_expect(f.save.bag.blue_potion == 4 and f.save.mp >= Sim.BLUE_HEAL - 6, "auto blue drinks when skills run dry")
+	f.save.auto_blue = false
 	f.save.mp = 0.0
 	await _press(f.get_node("%BlueSlot"))
 	_expect(f.save.bag.blue_potion <= 3 and f.get_node("%BlueSlot").get_node("%Count").text == str(f.save.bag.blue_potion), "blue slot drinks one and shows the count")
+	f.save.auto_blue = true
 
 
 func _mob_with(f: Node2D, pattern: String) -> Node2D:
@@ -291,7 +298,7 @@ func _test_attack_patterns(f: Node2D) -> void:
 	var spirit := _mob_with(f, "ranged")
 	player.respawn_at(Vector2(spirit.position.x - 70.0, spirit.position.y - 4.0))
 	await _physics(0.1)
-	_expect(f._in_reach(spirit) and not f._in_range(spirit), "a water spirit 70 px away is in shooting reach, not melee")
+	_expect(f._can_mob_attack(spirit) and not f._in_range(spirit), "the water spirit 70 px away outranges a sword")
 	var hp: float = f.save.hp
 	f._mob_attack(spirit, false)
 	_expect(f.get_node("%Shot").visible and f.save.hp == hp, "a ranged attack fires a shot first")
@@ -465,6 +472,72 @@ func _test_offline(f: Node2D) -> void:
 	await _physics(0.4)
 	_expect(t.in_town() and t.save.hp == Sim.max_hp(t.save) and "營地休息" in t.get_node("%ReportText").text, "time away in town refills HP")
 	t.queue_free()
+	await _frames(2)
+
+
+func _test_combo_tracks() -> void:
+	var build := Sim.new_save(47, T0)
+	build.lv = 30
+	build.dex = 20
+	Sim.advance(build, "archer")
+	Sim.advance(build, "wind_hunter")
+	build.combo = ["", "wind_volley", ""]
+	build.hp = float(Sim.max_hp(build))
+	build.mp = float(Sim.max_mp(build))
+	var f := _spawn(T0 + 1.0, build)
+	await _press(f.get_node("%AutoButton"))
+	f._reset_combat()
+	await _press(f.get_node("%SkillButton"))
+	await _frames(4)
+	var first_slot: Button = f.get_node("%ComboSlots").get_node("Actions/Slot1")
+	await _press(first_slot)
+	_expect(f.save.combo[0] == Sim.MAIN_SLOT and "逐風連矢" in first_slot.text, "skill UI writes a slot to the shared plan")
+	var persisted: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	_expect(persisted.combo == f.save.combo, "editing a slot writes the current save")
+	await _press(f.get_node("%SkillClose"))
+	f.save.combo[0] = ""
+
+	var player: CharacterBody2D = f.get_node("%Player")
+	var mob: Node2D = f.get_node("%Mobs").get_child(0)
+	for other in f.get_node("%Mobs").get_children():
+		other.wander_speed = 0.0
+		if other != mob:
+			other.alive = false
+	mob.hp = 4000
+	player.respawn_at(mob.global_position - Vector2(68.0, 0))
+	player.face(false)
+	await _physics(0.1)
+	var effect: Node2D = f.get_node("%CastEffect")
+	var flight: MeshInstance2D = effect.get_node("%Flight")
+	var hp: int = mob.hp
+	f._manual_attack()
+	await _physics(5.0 / 60.0)
+	_expect(flight.visible and mob.hp == hp, "a bow projectile travels before it damages the target")
+	f._manual_attack()
+	await _physics(5.0 / 60.0)
+	_expect(mob.hp < hp and f._combo.buffered and f._combo.next_slot == 1, "presses during the first attack buffer the second slot")
+	await _until(func(): return f._combo.next_slot == 2, "cancel to the second slot", 1.0)
+	_expect(f._cast_skill == "wind_volley" and f._combo.frame < 8, "the buffered slot opens its configured skill")
+	hp = mob.hp
+	await _until(func(): return f._combo.frame >= 9, "first volley strike", 1.0)
+	var after_first: int = mob.hp
+	await _until(func(): return f._combo.frame >= 16, "second volley strike", 1.0)
+	_expect(after_first < hp and mob.hp < after_first, "the two volley strikes apply damage at separate frames")
+	_expect(f._combo_hits == 3 and f.get_node("%ComboCount").text == "3 HIT COMBO!" and f.get_node("%ComboCount").visible,
+		"the HUD counts confirmed hits across the two casts")
+	await _shot("hunt-combo.png")
+	f._on_auto_toggled(true)
+	await _until(func(): return f._combo.next_slot == 0, "auto consumes the third slot", 1.0)
+	_expect(f._cast_serial == 3 and f._cast_skill == "", "auto resumes on the next slot of the same rotation")
+	var tracks: AnimationPlayer = effect.get_node("%Tracks")
+	f._go("town")
+	_expect(not flight.visible and not effect.get_node("%Back").visible and not effect.get_node("%Front").visible
+		and not tracks.is_playing() and not f.get_node("%ComboCount").visible and f._combo.frame == -1,
+		"changing map clears the pooled effect, queued attack and combo HUD")
+	await _physics(1.1)
+	_expect(f.get_node("%Numbers").get_child_count() == 0 and f._num_pool.is_empty(),
+		"old damage number tweens cannot repopulate the pool after changing map")
+	f.queue_free()
 	await _frames(2)
 
 

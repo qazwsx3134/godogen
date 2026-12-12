@@ -5,3 +5,7 @@
 build/
 
 
+
+# Hunyuan3D + Mixamo Levi (hunyuan3d-colab/levi): a likeness of an existing character, kept out of this public repo.
+# The game falls back to the Kenney mini Levi when these files are missing (scripts/view3d.gd).
+assets/models/levi_h3d/

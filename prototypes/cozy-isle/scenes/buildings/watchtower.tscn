@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_acvyd"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_stone.png" id="2_4ey0h"]
+[ext_resource type="PackedScene" path="res://assets/models/retro/tower-base.glb" id="3_l4oot"]
+[ext_resource type="PackedScene" path="res://assets/models/retro/tower.glb" id="4_wya35"]
+[ext_resource type="PackedScene" path="res://assets/models/retro/tower-paint.glb" id="5_fg814"]
+[ext_resource type="PackedScene" path="res://assets/models/retro/tower-top.glb" id="6_t1h3o"]
+[ext_resource type="PackedScene" path="res://assets/models/retro/detail-barrel.glb" id="7_gt8d3"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1kfaf"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_u6fvr"]
+size = Vector2(1.75, 1.75)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aek8t"]
+albedo_color = Color(0.92, 0.9, 0.86, 1)
+albedo_texture = ExtResource("2_4ey0h")
+roughness = 0.92
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_dfa2w"]
+size = Vector3(1.56, 1.15, 1.56)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mb62x"]
+albedo_color = Color(0.95, 0.88, 0.72, 0.92)
+roughness = 0.65
+emission = Color(1, 0.74, 0.34, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_rws7m"]
+size = Vector3(0.34, 0.34, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v6rxv"]
+albedo_color = Color(0.95, 0.88, 0.72, 0.92)
+roughness = 0.65
+emission = Color(1, 0.74, 0.34, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_gskcp"]
+size = Vector3(0.34, 0.34, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o7sdh"]
+albedo_color = Color(0.95, 0.88, 0.72, 0.92)
+roughness = 0.65
+emission = Color(1, 0.74, 0.34, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_7clf4"]
+size = Vector3(0.06, 0.34, 0.34)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l1rsj"]
+albedo_color = Color(0.95, 0.88, 0.72, 0.92)
+roughness = 0.65
+emission = Color(1, 0.74, 0.34, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_ogmeh"]
+size = Vector3(0.06, 0.34, 0.34)
+
+[node name="Watchtower" type="Node3D" unique_id=244110167]
+script = ExtResource("1_acvyd")
+item_id = "watchtower"
+
+[node name="Visual" type="Node3D" parent="." unique_id=484431443]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=197481687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_1kfaf")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_u6fvr")
+
+[node name="FoundationSkirt" type="MeshInstance3D" parent="Visual" unique_id=185203658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.575, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_aek8t")
+mesh = SubResource("BoxMesh_dfa2w")
+
+[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=264539769]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0, 0)
+
+[node name="tower_base_00" type="Node3D" parent="Visual/KitAssembly" unique_id=1867998688 instance=ExtResource("3_l4oot")]
+
+[node name="tower_01" type="Node3D" parent="Visual/KitAssembly" unique_id=302856386 instance=ExtResource("4_wya35")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+
+[node name="tower_paint_02" type="Node3D" parent="Visual/KitAssembly" unique_id=816258578 instance=ExtResource("5_fg814")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.94, 0)
+
+[node name="tower_top_03" type="Node3D" parent="Visual/KitAssembly" unique_id=1347668513 instance=ExtResource("6_t1h3o")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.86, 0)
+
+[node name="detail_barrel_04" type="Node3D" parent="Visual/KitAssembly" unique_id=56134987 instance=ExtResource("7_gt8d3")]
+transform = Transform3D(0.6278518, 0, 0.16823237, 0, 0.65, 0, -0.16823237, 0, 0.6278518, 0.6, 0, 0.55)
+
+[node name="NightWin_00" type="MeshInstance3D" parent="Visual" unique_id=1779883327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0.65)
+material_override = SubResource("StandardMaterial3D_mb62x")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_rws7m")
+metadata/night_glow = true
+
+[node name="NightWin_01" type="MeshInstance3D" parent="Visual" unique_id=110231818]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, -0.65)
+material_override = SubResource("StandardMaterial3D_v6rxv")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_gskcp")
+metadata/night_glow = true
+
+[node name="NightWin_02" type="MeshInstance3D" parent="Visual" unique_id=1525839836]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 2.85, 0)
+material_override = SubResource("StandardMaterial3D_o7sdh")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_7clf4")
+metadata/night_glow = true
+
+[node name="NightWin_03" type="MeshInstance3D" parent="Visual" unique_id=1096067825]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 2.85, 0)
+material_override = SubResource("StandardMaterial3D_l1rsj")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ogmeh")
+metadata/night_glow = true

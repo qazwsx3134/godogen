@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/castle/tower-square.glb" id="1_605ug"]
+[ext_resource type="PackedScene" path="res://assets/models/castle/tower-square-top-roof-high-windows.glb" id="2_8erqo"]
+[ext_resource type="PackedScene" path="res://assets/models/mini-forest/rocks-high.glb" id="3_8pa6y"]
+[ext_resource type="PackedScene" path="res://assets/models/castle/flag-wide.glb" id="4_7mgpg"]
+
+[node name="Maria" type="Node3D" unique_id=1804237637]
+
+[node name="Anchor1" type="Marker3D" parent="." unique_id=1804961380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, 0, -37.5)
+
+[node name="Anchor2" type="Marker3D" parent="." unique_id=1072605570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.25, 0, -37.5)
+
+[node name="Anchor3" type="Marker3D" parent="." unique_id=615551536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.125, 0, -2.75)
+
+[node name="Anchor4" type="Marker3D" parent="." unique_id=1797248604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.125, 0, -2.75)
+
+[node name="Anchor5" type="Marker3D" parent="." unique_id=1614675819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 23.625)
+
+[node name="tower-square2" type="Node3D" parent="." unique_id=159143388 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, -55)
+
+[node name="tower-square-top-roof-high-windows2" type="Node3D" parent="." unique_id=1193958748 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, -55)
+
+[node name="tower-square3" type="Node3D" parent="." unique_id=1056908147 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, -24)
+
+[node name="tower-square-top-roof-high-windows3" type="Node3D" parent="." unique_id=1849066396 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, -24)
+
+[node name="tower-square4" type="Node3D" parent="." unique_id=906212116 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, 7)
+
+[node name="tower-square-top-roof-high-windows4" type="Node3D" parent="." unique_id=848859162 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, 7)
+
+[node name="tower-square5" type="Node3D" parent="." unique_id=486764879 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, 38)
+
+[node name="tower-square-top-roof-high-windows5" type="Node3D" parent="." unique_id=570937278 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, 38)
+
+[node name="rocks-high2" type="Node3D" parent="." unique_id=425282270 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(-0.6519631, 0, -3.9465103, 0, 4, 0, 3.9465103, 0, -0.6519631, -20, 0, -52)
+
+[node name="rocks-high3" type="Node3D" parent="." unique_id=1129541117 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(-1.7287117, 0, -3.6071534, 0, 4, 0, 3.6071534, 0, -1.7287117, -21, 0, -46)
+
+[node name="rocks-high4" type="Node3D" parent="." unique_id=1107722145 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(1.0665717, 0, -3.8551815, 0, 4, 0, 3.8551815, 0, 1.0665717, -18, 0, -39)
+
+[node name="rocks-high5" type="Node3D" parent="." unique_id=555157227 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(3.3368936, 0, -2.2057068, 0, 4, 0, 2.2057068, 0, 3.3368936, -20, 0, -32)
+
+[node name="tower-square6" type="Node3D" parent="." unique_id=453952475 instance=ExtResource("1_605ug")]
+transform = Transform3D(11, 0, 0, 0, 35, 0, 0, 0, 11, -13, 0, -57)
+
+[node name="flag-wide2" type="Node3D" parent="." unique_id=102161062 instance=ExtResource("4_7mgpg")]
+transform = Transform3D(0.007962743, 0, -9.999997, 0, 10, 0, 9.999997, 0, 0.007962743, -13, 45.85, -57)
+
+[node name="tower-square7" type="Node3D" parent="." unique_id=267157034 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, -55)
+
+[node name="tower-square-top-roof-high-windows6" type="Node3D" parent="." unique_id=1208399373 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, -55)
+
+[node name="tower-square8" type="Node3D" parent="." unique_id=1629231795 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, -24)
+
+[node name="tower-square-top-roof-high-windows7" type="Node3D" parent="." unique_id=567064976 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, -24)
+
+[node name="tower-square9" type="Node3D" parent="." unique_id=1174077779 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, 7)
+
+[node name="tower-square-top-roof-high-windows8" type="Node3D" parent="." unique_id=1502882495 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, 7)
+
+[node name="tower-square10" type="Node3D" parent="." unique_id=1384900360 instance=ExtResource("1_605ug")]
+transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, 38)
+
+[node name="tower-square-top-roof-high-windows9" type="Node3D" parent="." unique_id=1308366485 instance=ExtResource("2_8erqo")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, 38)
+
+[node name="rocks-high6" type="Node3D" parent="." unique_id=1951551270 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(-0.6519631, 0, -3.9465103, 0, 4, 0, 3.9465103, 0, -0.6519631, 20, 0, -52)
+
+[node name="rocks-high7" type="Node3D" parent="." unique_id=1216674553 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(-1.7287117, 0, -3.6071534, 0, 4, 0, 3.6071534, 0, -1.7287117, 21, 0, -46)
+
+[node name="rocks-high8" type="Node3D" parent="." unique_id=2090541013 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(1.0665717, 0, -3.8551815, 0, 4, 0, 3.8551815, 0, 1.0665717, 18, 0, -39)
+
+[node name="rocks-high9" type="Node3D" parent="." unique_id=1380197256 instance=ExtResource("3_8pa6y")]
+transform = Transform3D(3.3368936, 0, -2.2057068, 0, 4, 0, 2.2057068, 0, 3.3368936, 20, 0, -32)
+
+[node name="tower-square11" type="Node3D" parent="." unique_id=2039607314 instance=ExtResource("1_605ug")]
+transform = Transform3D(11, 0, 0, 0, 35, 0, 0, 0, 11, 13, 0, -57)
+
+[node name="flag-wide3" type="Node3D" parent="." unique_id=1914273115 instance=ExtResource("4_7mgpg")]
+transform = Transform3D(0.007962743, 0, 9.999997, 0, 10, 0, -9.999997, 0, 0.007962743, 13, 45.85, -57)

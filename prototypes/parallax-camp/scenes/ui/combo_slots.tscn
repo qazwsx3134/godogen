@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fantasy_button.tscn" id="1_y35ex"]
+[ext_resource type="Script" path="res://scripts/juicy_button.gd" id="2_dcvca"]
+[ext_resource type="AudioStream" path="res://assets/sfx/hover.ogg" id="3_p63nl"]
+[ext_resource type="AudioStream" path="res://assets/sfx/unhover.ogg" id="4_5d6qu"]
+[ext_resource type="AudioStream" path="res://assets/sfx/press.ogg" id="5_hneq3"]
+
+[node name="ComboSlots" type="VBoxContainer" unique_id=884798384]
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="." unique_id=830894928]
+layout_mode = 2
+theme_type_variation = &"PanelHeader"
+theme_override_font_sizes/font_size = 20
+text = "連段順序（點擊切換）"
+
+[node name="Actions" type="HBoxContainer" parent="." unique_id=1365529007]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Slot1" type="Button" parent="Actions" unique_id=1455128973 instance=ExtResource("1_y35ex")]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "第 1 段　普攻"
+script = ExtResource("2_dcvca")
+hover_sound = ExtResource("3_p63nl")
+unhover_sound = ExtResource("4_5d6qu")
+press_sound = ExtResource("5_hneq3")
+
+[node name="Slot2" type="Button" parent="Actions" unique_id=1614231489 instance=ExtResource("1_y35ex")]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "第 2 段　普攻"
+script = ExtResource("2_dcvca")
+hover_sound = ExtResource("3_p63nl")
+unhover_sound = ExtResource("4_5d6qu")
+press_sound = ExtResource("5_hneq3")
+
+[node name="Slot3" type="Button" parent="Actions" unique_id=588001500 instance=ExtResource("1_y35ex")]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "第 3 段　普攻"
+script = ExtResource("2_dcvca")
+hover_sound = ExtResource("3_p63nl")
+unhover_sound = ExtResource("4_5d6qu")
+press_sound = ExtResource("5_hneq3")

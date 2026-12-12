@@ -2286,5 +2286,37 @@
     "status": "Walker TPS 已接入",
     "constraints": "節點設定與生命週期見來源註解。",
     "example": "$HitReact.react(direction, 1.0)"
+  },
+  "anim_check3d": {
+    "purpose": "骨架動畫唯讀檢查：單幀跳動、腳穿地、root motion、兩段接縫",
+    "use_when": "驗 Mixamo／Kenney 等骨架動作、寫動作測試",
+    "kind": "inspection",
+    "status": "新增 2026-12-11；godot-kit test_proto_kit 有測試；levi-strongest 已複製未引用；不代表本輪已做遊戲／真人驗收",
+    "constraints": "位置由骨頭 pose 連乘算出，不等畫面更新。腳以骨名含 foot／toe 判斷，量的是關節不是鞋底。report() 會 play＋seek 該 clip，結束停在片尾，呼叫端要自己 seek 回去。remap_clip 只認骨名完全相同（不做 BoneMap 重定向），非骨頭軌道會丟掉。",
+    "example": "const AnimCheck = preload(\"res://addons/proto_kit/anim_check3d.gd\")\nvar r := AnimCheck.report(player, skeleton, model_root, &\"run\", 1.0)\nfor pop in r.pops:\n    print(pop.t, pop.bone, pop.deg)",
+    "adoption_evidence": {
+      "as_of": "2026-12-11",
+      "static_references": [],
+      "copy_projects": [
+        "levi-strongest"
+      ],
+      "runtime_acceptance": "godot-kit test_proto_kit；levi-strongest 以 xvfb 截圖看過"
+    }
+  },
+  "anim_inspector3d": {
+    "purpose": "可互動 3D 骨架動作預覽頁：播放、逐格、轉鏡頭、串接、自動檢查",
+    "use_when": "看 Mixamo／Hunyuan3D／Kenney 角色動作是否合理，不必錄影片",
+    "kind": "inspection",
+    "status": "新增 2026-12-11；godot-kit test_proto_kit 有測試；levi-strongest 已複製",
+    "constraints": "唯讀開發場景。啟動時把專案內所有 glb/gltf/fbx 都載入一次（略過 addons/、build/、.gdignore），檔案多時開啟會慢。專案外的檔案用 FBXDocument／GLTFDocument 執行期載入，不套專案的匯入設定。高度 < 0.2 m 或 > 20 m 的模型以 10 的次方放大縮小顯示並警告。同骨名才共用動作，不做重定向。串接是硬切（不混合），用來看接縫。",
+    "example": "godot --path prototypes/<game> res://addons/proto_kit/anim_inspector3d.tscn\ngodot --path prototypes/<game> res://addons/proto_kit/anim_inspector3d.tscn -- --dir \"D:/models/hero\"",
+    "adoption_evidence": {
+      "as_of": "2026-12-11",
+      "static_references": [],
+      "copy_projects": [
+        "levi-strongest"
+      ],
+      "runtime_acceptance": "levi-strongest 以 xvfb 截圖看過 Hunyuan3D＋Mixamo 的兵長三段動作"
+    }
   }
 }

@@ -1,0 +1,538 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://art/final/ground.png" id="1_1uxq6"]
+[ext_resource type="Texture2D" path="res://art/final/props/item_rack.png" id="2_41pb6"]
+[ext_resource type="SpriteFrames" path="res://scenes/maps/resident.tres" id="3_41pb6"]
+[ext_resource type="Texture2D" path="res://art/traveler/traveler.png" id="3_cs7wn"]
+[ext_resource type="Texture2D" path="res://art/final/props/tent.png" id="4_et56r"]
+[ext_resource type="Texture2D" path="res://art/final/props/cook_rack.png" id="5_y7by6"]
+[ext_resource type="PackedScene" path="res://scenes/waystone.tscn" id="6_maxim"]
+[ext_resource type="PackedScene" path="res://scenes/town_fire.tscn" id="7_mkls0"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6xgci"]
+size = Vector2(720, 115)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r73tn"]
+size = Vector2(20, 500)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cgcdf"]
+size = Vector2(20, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8wiuk"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(320, 320, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bmlf2"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(384, 320, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c1k7x"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(0, 320, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_miwm4"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(64, 320, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kgrgq"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(128, 320, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s37io"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(192, 320, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lyv3d"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(256, 320, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_drbgt"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(0, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ywn44"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(64, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bjqcg"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(128, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ybbcw"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(192, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ry3ba"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(256, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0hy66"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(320, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ekroi"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(384, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ds48t"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(448, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x7vmb"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(0, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hhxp7"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(64, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cbsws"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(128, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5lhwk"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(192, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pcjoy"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(256, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vfxql"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(320, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hiv05"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(384, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v6w8c"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(448, 64, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_88edj"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(0, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ttg81"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(64, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r04u6"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(128, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r80ci"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(192, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f1j0t"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(256, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uasrv"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(320, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ts3x3"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(384, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lbhul"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(448, 128, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h4jgc"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(0, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b2pnr"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(64, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nlbs5"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(128, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w6hdf"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(192, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c1a45"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(256, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u3gmp"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(320, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1xt2d"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(384, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_81bmr"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(448, 192, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_82qpb"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(0, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ddibj"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(64, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y5efh"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(128, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gqifw"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(192, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r8bbo"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(256, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sye18"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(320, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ss1h8"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(384, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w7kr8"]
+atlas = ExtResource("3_cs7wn")
+region = Rect2(448, 256, 64, 64)
+filter_clip = true
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_k000g"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8wiuk")
+}],
+"loop": 0,
+"name": &"apex",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bmlf2")
+}],
+"loop": 0,
+"name": &"fall",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c1k7x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_miwm4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kgrgq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s37io")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 3.6
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lyv3d")
+}],
+"loop": 0,
+"name": &"rise",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_drbgt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ywn44")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bjqcg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ybbcw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ry3ba")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0hy66")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ekroi")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ds48t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x7vmb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hhxp7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cbsws")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5lhwk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pcjoy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vfxql")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hiv05")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v6w8c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_88edj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ttg81")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r04u6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r80ci")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f1j0t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uasrv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ts3x3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lbhul")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h4jgc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b2pnr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nlbs5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w6hdf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c1a45")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u3gmp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1xt2d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_81bmr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_82qpb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ddibj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y5efh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gqifw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r8bbo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sye18")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ss1h8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w7kr8")
+}],
+"loop": 1,
+"name": &"run",
+"speed": 81.0
+}]
+
+[node name="Map" type="Node2D" unique_id=1404103755]
+metadata/width = 720.0
+
+[node name="Ground" type="StaticBody2D" parent="." unique_id=974894665]
+position = Vector2(0, 214)
+
+[node name="Surface" type="Sprite2D" parent="Ground" unique_id=1059921947]
+texture_repeat = 2
+texture = ExtResource("1_1uxq6")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 720, 120)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=198661380]
+position = Vector2(360, 57.5)
+shape = SubResource("RectangleShape2D_6xgci")
+
+[node name="Platforms" type="Node2D" parent="." unique_id=274491808]
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1280970163]
+
+[node name="West" type="CollisionShape2D" parent="Walls" unique_id=70483571]
+position = Vector2(-10, 0)
+shape = SubResource("RectangleShape2D_r73tn")
+
+[node name="East" type="CollisionShape2D" parent="Walls" unique_id=333726022]
+position = Vector2(730, 0)
+shape = SubResource("RectangleShape2D_cgcdf")
+
+[node name="Start" type="Marker2D" parent="." unique_id=1606994955]
+position = Vector2(350, 214)
+
+[node name="Spawns" type="Node2D" parent="." unique_id=1645722517]
+
+[node name="Npcs" type="Node2D" parent="." unique_id=1099735118]
+
+[node name="Shop" type="Node2D" parent="Npcs" unique_id=1415718478]
+position = Vector2(490, 214)
+metadata/tag = "夏梨・商店"
+
+[node name="Art" type="Sprite2D" parent="Npcs/Shop" unique_id=1242894349]
+position = Vector2(0, -27)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("2_41pb6")
+
+[node name="Resident" type="AnimatedSprite2D" parent="Npcs/Shop" unique_id=1077487128]
+modulate = Color(1, 0.7882353, 0.5372549, 1)
+light_mask = 64
+z_index = 2
+position = Vector2(-32, 0)
+sprite_frames = ExtResource("3_41pb6")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+offset = Vector2(-32, -57)
+
+[node name="@AnimatedSprite2D@2" type="AnimatedSprite2D" parent="Npcs/Shop" unique_id=1684557269]
+modulate = Color(1, 0.6431373, 0.7764706, 1)
+light_mask = 64
+z_index = 2
+position = Vector2(-32, 0)
+sprite_frames = SubResource("SpriteFrames_k000g")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+offset = Vector2(-32, -57)
+
+[node name="Instructor" type="Node2D" parent="Npcs" unique_id=1909123040]
+position = Vector2(165, 214)
+metadata/tag = "洛恩・轉職"
+
+[node name="Art" type="Sprite2D" parent="Npcs/Instructor" unique_id=1385142165]
+position = Vector2(0, -34)
+texture = ExtResource("4_et56r")
+
+[node name="Resident" type="AnimatedSprite2D" parent="Npcs/Instructor" unique_id=791370720]
+modulate = Color(0.5882353, 0.8627451, 1, 1)
+light_mask = 64
+z_index = 2
+position = Vector2(34, 0)
+sprite_frames = ExtResource("3_41pb6")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+offset = Vector2(-32, -57)
+flip_h = true
+
+[node name="@AnimatedSprite2D@3" type="AnimatedSprite2D" parent="Npcs/Instructor" unique_id=760030642]
+modulate = Color(0.7254902, 1, 0.7294118, 1)
+light_mask = 64
+z_index = 2
+position = Vector2(34, 0)
+sprite_frames = SubResource("SpriteFrames_k000g")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+offset = Vector2(-32, -57)
+flip_h = true
+
+[node name="Cook" type="Node2D" parent="Npcs" unique_id=1969365954]
+position = Vector2(590, 214)
+metadata/tag = ""
+
+[node name="Art" type="Sprite2D" parent="Npcs/Cook" unique_id=625581178]
+position = Vector2(0, -21)
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("5_y7by6")
+
+[node name="Waystone" type="Node2D" parent="Npcs" unique_id=292959813 instance=ExtResource("6_maxim")]
+position = Vector2(650, 214)
+metadata/tag = "傳送石碑"
+
+[node name="TownFire" type="Node2D" parent="." unique_id=2049311520 instance=ExtResource("7_mkls0")]
+position = Vector2(268, 214)

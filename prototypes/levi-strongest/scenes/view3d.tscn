@@ -4,7 +4,6 @@
 [ext_resource type="Shader" path="res://shaders/ground.gdshader" id="2_eixot"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/grass.png" id="3_jysoh"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/wall.glb" id="4_anrxj"]
-[ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/banner.glb" id="5_aunsd"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/wall-opening.glb" id="6_jcdh1"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/gate.glb" id="7_8yifm"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/column.glb" id="8_0gcco"]
@@ -32,45 +31,95 @@
 [ext_resource type="Texture2D" path="res://assets/art/iso/woodenPile.png" id="30_nqn33"]
 [ext_resource type="Texture2D" path="res://assets/art/iso/chestClosed.png" id="31_75ly1"]
 [ext_resource type="Texture2D" path="res://assets/art/iso/sack.png" id="32_5s4yf"]
+[ext_resource type="Shader" path="res://shaders/stone_wall.gdshader" id="33_stone"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_day"]
+sky_top_color = Color(0.36, 0.47, 0.6, 1)
+sky_horizon_color = Color(0.7, 0.72, 0.72, 1)
+ground_bottom_color = Color(0.3, 0.31, 0.28, 1)
+ground_horizon_color = Color(0.7, 0.72, 0.72, 1)
+
+[sub_resource type="Sky" id="Sky_day"]
+sky_material = SubResource("ProceduralSkyMaterial_day")
 
 [sub_resource type="Environment" id="Environment_wvssd"]
-background_mode = 1
+background_mode = 2
+sky = SubResource("Sky_day")
 background_color = Color(0.42, 0.62, 0.36, 1)
 ambient_light_source = 2
 ambient_light_color = Color(1, 0.97, 0.92, 1)
 ambient_light_energy = 0.12
 tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.66, 0.69, 0.7, 1)
+fog_density = 0.004
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 0.78
+
+[sub_resource type="Gradient" id="Gradient_puff"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_puff"]
+gradient = SubResource("Gradient_puff")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gas"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_puff")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_gas"]
+material = SubResource("StandardMaterial3D_gas")
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_gas"]
+colors = PackedColorArray(0.95, 0.97, 1, 0.4, 0.9, 0.92, 0.95, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stone"]
+render_priority = 0
+shader = ExtResource("33_stone")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_y0vp8"]
 render_priority = 0
 shader = ExtResource("2_eixot")
 shader_parameter/grass = ExtResource("3_jysoh")
-shader_parameter/tiles = null
-shader_parameter/grass_tint = Color(0.55, 0.65, 0.45, 1)
+shader_parameter/tiles = Vector2(11.25, 20)
+shader_parameter/grass_tint = Color(0.5, 0.58, 0.42, 1)
 shader_parameter/mark_glow = null
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_p3if6"]
-size = Vector2(13.5, 24)
+size = Vector2(67.5, 120)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_361i1"]
-albedo_color = Color(0.62, 0.72, 0.55, 1)
+albedo_color = Color(0.42, 0.5, 0.36, 1)
 albedo_texture = ExtResource("3_jysoh")
-uv1_scale = Vector3(10, 10, 1)
+uv1_scale = Vector3(50, 50, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_465xx"]
-size = Vector2(60, 60)
+size = Vector2(300, 300)
 
 [node name="View3D" type="Node3D" unique_id=9782997]
 script = ExtResource("1_krder")
+wall_material = SubResource("ShaderMaterial_stone")
 
 [node name="Camera" type="Camera3D" parent="." unique_id=28908409]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 0.49999997, 0.86602545, 0, -0.86602545, 0.49999997, 0, 32, 17.5)
 current = true
-fov = 40.0
+fov = 62.0
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=606173790]
-transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+transform = Transform3D(0.309017, -0.8937008, 0.3252805, 0, 0.3420202, 0.9396926, -0.9510565, -0.290381, 0.10569, 0, 0, 0)
+directional_shadow_max_distance = 160.0
 light_energy = 0.5
 shadow_enabled = true
 
@@ -88,13 +137,11 @@ material_override = SubResource("StandardMaterial3D_361i1")
 mesh = SubResource("PlaneMesh_465xx")
 
 [node name="Walls" type="Node3D" parent="." unique_id=926205933]
+transform = Transform3D(5, 0, 0, 0, 30.303, 0, 0, 0, 5, 0, 0, 0)
 unique_name_in_owner = true
 
 [node name="Wall1" type="Node3D" parent="Walls" unique_id=2023391550 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, -11.25)
-
-[node name="Banner1" type="Node3D" parent="Walls" unique_id=334883740 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, -1.5, 0, 1.5, 0, 1.5, 0, -6.556708e-08, -7.5, 0, -11.25)
 
 [node name="Wall2" type="Node3D" parent="Walls" unique_id=1891537648 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, -11.25)
@@ -117,14 +164,8 @@ transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, -6.75)
 [node name="Wall8" type="Node3D" parent="Walls" unique_id=971795083 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, -6.75)
 
-[node name="Banner8" type="Node3D" parent="Walls" unique_id=1722588128 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, 1.5, 0, 1.5, 0, -1.5, 0, -6.556708e-08, 7.5, 0, -6.75)
-
 [node name="Wall9" type="Node3D" parent="Walls" unique_id=1646690607 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, -5.25)
-
-[node name="Banner9" type="Node3D" parent="Walls" unique_id=1449427894 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, -1.5, 0, 1.5, 0, 1.5, 0, -6.556708e-08, -7.5, 0, -5.25)
 
 [node name="Wall10" type="Node3D" parent="Walls" unique_id=399358968 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, -5.25)
@@ -147,14 +188,8 @@ transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, -0.75)
 [node name="Wall16" type="Node3D" parent="Walls" unique_id=202652729 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, -0.75)
 
-[node name="Banner16" type="Node3D" parent="Walls" unique_id=2057647961 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, 1.5, 0, 1.5, 0, -1.5, 0, -6.556708e-08, 7.5, 0, -0.75)
-
 [node name="Wall17" type="Node3D" parent="Walls" unique_id=1240860524 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, 0.75)
-
-[node name="Banner17" type="Node3D" parent="Walls" unique_id=308980442 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, -1.5, 0, 1.5, 0, 1.5, 0, -6.556708e-08, -7.5, 0, 0.75)
 
 [node name="Wall18" type="Node3D" parent="Walls" unique_id=2077545915 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, 0.75)
@@ -177,14 +212,8 @@ transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, 5.25)
 [node name="Wall24" type="Node3D" parent="Walls" unique_id=525707660 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, 5.25)
 
-[node name="Banner24" type="Node3D" parent="Walls" unique_id=736387972 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, 1.5, 0, 1.5, 0, -1.5, 0, -6.556708e-08, 7.5, 0, 5.25)
-
 [node name="Wall25" type="Node3D" parent="Walls" unique_id=1325760001 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, 6.75)
-
-[node name="Banner25" type="Node3D" parent="Walls" unique_id=1906462581 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, -1.5, 0, 1.5, 0, 1.5, 0, -6.556708e-08, -7.5, 0, 6.75)
 
 [node name="Wall26" type="Node3D" parent="Walls" unique_id=183790666 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, 6.75)
@@ -206,9 +235,6 @@ transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, 11.25)
 
 [node name="Wall32" type="Node3D" parent="Walls" unique_id=441349789 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, 11.25)
-
-[node name="Banner32" type="Node3D" parent="Walls" unique_id=1513957936 instance=ExtResource("5_aunsd")]
-transform = Transform3D(-6.556708e-08, 0, 1.5, 0, 1.5, 0, -1.5, 0, -6.556708e-08, 7.5, 0, 11.25)
 
 [node name="Wall33" type="Node3D" parent="Walls" unique_id=1498450198 instance=ExtResource("4_anrxj")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, -12.75)
@@ -252,7 +278,41 @@ transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -0.93, 0, -11.8)
 [node name="GateColumn2" type="Node3D" parent="Walls" unique_id=1626233216 instance=ExtResource("8_0gcco")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0.93, 0, -11.8)
 
+[node name="WallSouth1" type="Node3D" parent="Walls" unique_id=727019178 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -7.5, 0, 12.75)
+
+[node name="WallSouth2" type="Node3D" parent="Walls" unique_id=1471497064 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -6, 0, 12.75)
+
+[node name="WallSouth3" type="Node3D" parent="Walls" unique_id=1144665803 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -4.5, 0, 12.75)
+
+[node name="WallSouth4" type="Node3D" parent="Walls" unique_id=1105035169 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -3, 0, 12.75)
+
+[node name="WallSouth5" type="Node3D" parent="Walls" unique_id=1347077484 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -1.5, 0, 12.75)
+
+[node name="WallSouth6" type="Node3D" parent="Walls" unique_id=650941070 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 12.75)
+
+[node name="WallSouth7" type="Node3D" parent="Walls" unique_id=798608808 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 1.5, 0, 12.75)
+
+[node name="WallSouth8" type="Node3D" parent="Walls" unique_id=1605074971 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 3, 0, 12.75)
+
+[node name="WallSouth9" type="Node3D" parent="Walls" unique_id=302701937 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 4.5, 0, 12.75)
+
+[node name="WallSouth10" type="Node3D" parent="Walls" unique_id=364039018 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 6, 0, 12.75)
+
+[node name="WallSouth11" type="Node3D" parent="Walls" unique_id=1283208098 instance=ExtResource("4_anrxj")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 7.5, 0, 12.75)
+
 [node name="GroundDeco" type="Node3D" parent="." unique_id=1884985612]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0)
 
 [node name="PatchGrass1" type="Node3D" parent="GroundDeco" unique_id=1007794512 instance=ExtResource("9_tbmig")]
 transform = Transform3D(0.4104242, 0, 1.1276312, 0, 1.2, 0, -1.1276312, 0, 0.4104242, 4.5, 0, -8.5)
@@ -291,6 +351,7 @@ transform = Transform3D(0.7794228, 0, 0.45, 0, 0.9, 0, -0.45, 0, 0.7794228, -6, 
 transform = Transform3D(-0.84572333, 0, -0.30781814, 0, 0.9, 0, 0.30781814, 0, -0.84572333, 6, 0, 1)
 
 [node name="OutsideDeco" type="Node3D" parent="." unique_id=476711389]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0)
 
 [node name="Tent1" type="Node3D" parent="OutsideDeco" unique_id=1118295671 instance=ExtResource("13_tfgku")]
 transform = Transform3D(1.8793852, 0, 0.68404025, 0, 2, 0, -0.68404025, 0, 1.8793852, -4.6, 0, -15.6)
@@ -441,6 +502,38 @@ unique_name_in_owner = true
 
 [node name="Actors" type="Node3D" parent="." unique_id=867970624]
 unique_name_in_owner = true
+
+[node name="GasJet" type="CPUParticles3D" parent="." unique_id=1734502911]
+unique_name_in_owner = true
+emitting = false
+amount = 24
+lifetime = 0.4
+local_coords = false
+mesh = SubResource("QuadMesh_gas")
+direction = Vector3(0, 0, 1)
+spread = 12.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 6.0
+initial_velocity_max = 10.0
+scale_amount_min = 0.6
+scale_amount_max = 1.4
+color_ramp = SubResource("Gradient_gas")
+
+[node name="GasJetRight" type="CPUParticles3D" parent="."]
+unique_name_in_owner = true
+emitting = false
+amount = 24
+lifetime = 0.4
+local_coords = false
+mesh = SubResource("QuadMesh_gas")
+direction = Vector3(0, 0, 1)
+spread = 12.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 6.0
+initial_velocity_max = 10.0
+scale_amount_min = 0.6
+scale_amount_max = 1.4
+color_ramp = SubResource("Gradient_gas")
 
 [node name="Decals" type="SubViewport" parent="." unique_id=1998701609]
 unique_name_in_owner = true

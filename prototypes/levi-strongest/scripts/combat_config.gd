@@ -19,6 +19,13 @@ extends Resource
 @export var recovery_time := 0.12
 @export var max_impacts_per_tick := 4
 
+@export_group("Grapple")
+## ODM gear (user 2026-12-11): every launch, bounce and air turn first fires a hook straight ahead to the first solid
+## (wall, tree, titan body). Levi creeps at `hook_creep` of his speed for `hook_fire_time` while it flies out, then the
+## reel and the waist gas pull him at full speed. 0 time = no creep.
+@export var hook_fire_time := 0.08
+@export var hook_creep := 0.3
+
 @export_group("Surfaces")
 @export var wall_restitution := 0.92
 ## Giant tree = speed bumper: bounce at max(speed * restitution, tree_min_speed), paid with gas. No boost when gas is out.

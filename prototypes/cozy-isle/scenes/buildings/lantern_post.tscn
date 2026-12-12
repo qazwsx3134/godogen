@@ -1,0 +1,162 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_fy7yr"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_stone.png" id="2_3s2uw"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_timber.png" id="3_sy1dr"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t0tom"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_kflr5"]
+size = Vector2(0.58, 0.58)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jqxui"]
+albedo_color = Color(0.9, 0.9, 0.92, 1)
+albedo_texture = ExtResource("2_3s2uw")
+roughness = 0.9
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_hydjc"]
+size = Vector3(0.34, 0.16, 0.34)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4jmq7"]
+albedo_color = Color(0.84, 0.72, 0.58, 1)
+albedo_texture = ExtResource("3_sy1dr")
+roughness = 0.9
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_fhtya"]
+size = Vector3(0.11, 1.06, 0.11)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kwnw3"]
+size = Vector3(0.36, 0.08, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cqs3f"]
+albedo_color = Color(0.22, 0.24, 0.28, 1)
+roughness = 0.75
+
+[sub_resource type="BoxMesh" id="BoxMesh_1topv"]
+size = Vector3(0.24, 0.08, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jwefa"]
+albedo_color = Color(1, 0.92, 0.72, 1)
+roughness = 0.5
+emission = Color(1, 0.72, 0.28, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_3tcan"]
+size = Vector3(0.18, 0.24, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qamlr"]
+size = Vector3(0.2, 0.05, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_df41i"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.76, 0.36, 0.22)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_5nhms"]
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Gradient" id="Gradient_d2kaf"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.96, 0.62, 1, 0.85, 0.18, 0.06, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_38iti"]
+gradient = SubResource("Gradient_d2kaf")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_otnmc"]
+emission_shape = 1
+emission_sphere_radius = 0.055
+direction = Vector3(0, 1, 0)
+spread = 22.0
+initial_velocity_min = 0.22
+initial_velocity_max = 0.55
+gravity = Vector3(0, 0.35, 0)
+scale_min = 0.75
+scale_max = 1.25
+color_ramp = SubResource("GradientTexture1D_38iti")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wo8hc"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.4, 1.1, 0.7, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3vovt"]
+material = SubResource("StandardMaterial3D_wo8hc")
+size = Vector3(0.07, 0.07, 0.07)
+
+[node name="LanternPost" type="Node3D" unique_id=1406188360]
+script = ExtResource("1_fy7yr")
+item_id = "lantern_post"
+is_lantern = true
+
+[node name="Visual" type="Node3D" parent="." unique_id=1135859125]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=1751398126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_t0tom")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_kflr5")
+
+[node name="StoneBase" type="MeshInstance3D" parent="Visual" unique_id=1277949666]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+material_override = SubResource("StandardMaterial3D_jqxui")
+mesh = SubResource("BoxMesh_hydjc")
+
+[node name="Pole" type="MeshInstance3D" parent="Visual" unique_id=943416495]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, 0.66, 0)
+material_override = SubResource("StandardMaterial3D_4jmq7")
+mesh = SubResource("BoxMesh_fhtya")
+
+[node name="CrossArm" type="MeshInstance3D" parent="Visual" unique_id=903754148]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 1.14, 0)
+material_override = SubResource("StandardMaterial3D_4jmq7")
+mesh = SubResource("BoxMesh_kwnw3")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Visual" unique_id=362528241]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.04, 0)
+material_override = SubResource("StandardMaterial3D_cqs3f")
+mesh = SubResource("BoxMesh_1topv")
+
+[node name="LanternCore" type="MeshInstance3D" parent="Visual" unique_id=281806419]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.89, 0)
+material_override = SubResource("StandardMaterial3D_jwefa")
+mesh = SubResource("BoxMesh_3tcan")
+metadata/night_glow = true
+
+[node name="LanternBot" type="MeshInstance3D" parent="Visual" unique_id=1110917248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.75, 0)
+material_override = SubResource("StandardMaterial3D_cqs3f")
+mesh = SubResource("BoxMesh_qamlr")
+
+[node name="LampLight" type="OmniLight3D" parent="." unique_id=2054061636]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.92, 0)
+visible = false
+light_color = Color(1, 0.74, 0.38, 1)
+light_energy = 2.8
+omni_range = 3.6
+omni_attenuation = 1.45
+
+[node name="LampHalo" type="MeshInstance3D" parent="." unique_id=665767118]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.018, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_df41i")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_5nhms")
+
+[node name="FlameParticles" type="GPUParticles3D" parent="." unique_id=1291470778]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.9, 0)
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.72
+randomness = 0.45
+process_material = SubResource("ParticleProcessMaterial_otnmc")
+draw_pass_1 = SubResource("BoxMesh_3vovt")

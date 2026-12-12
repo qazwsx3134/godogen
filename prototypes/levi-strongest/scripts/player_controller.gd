@@ -17,6 +17,7 @@ signal surface_hit(at: Vector2, normal: Vector2, speed: float, tree: Node2D)
 signal blade_swapped(spares_left: int)
 signal spin_started
 signal air_turned(velocity: Vector2)
+signal hook_fired(anchor: Vector2)  ## launch, bounce and air turn: the grapple shoots straight ahead
 
 enum State { READY, AIMING, FLYING, RECOVERING, DISABLED, REAIM }
 
@@ -54,6 +55,11 @@ var air_turns_left := 0
 var preview: PackedVector2Array = []
 ## Pursuit grapple: the titan Levi is reeling toward (steers him until hit, lost, or `pursuit_hook_time` runs out).
 var hook_target: Node2D = null
+## Grapple anchor fired straight ahead at each launch, bounce and air turn (cfg Grapple). Let go once Levi hits
+## something, passes it, lands or a pursuit hooks a titan.
+var anchor := Vector2.ZERO
+var anchored := false
+var hook_wait := 0.0  ## > 0 while the hook is still flying out (Levi creeps)
 
 var _pointer := NO_POINTER
 var _anchor := Vector2.ZERO
@@ -146,6 +152,11 @@ func set_enabled(enabled: bool) -> void:
 ## Between waves only: back to a safe spot, no motion.
 func reset_to(at: Vector2) -> void:
 	global_position = at
+	anchored = false
+	anchor = at
+	hook_target = null
+	hook_wait = 0.0
+	_hook_left = 0.0
 	velocity = Vector2.ZERO
 	_trail = PackedVector2Array()
 	if state != State.DISABLED:
@@ -257,6 +268,7 @@ func _on_pointer(id: int, pressed: bool, screen: Vector2) -> void:
 			state = State.FLYING
 			_release_pointer()
 			air_turned.emit(turn)
+			_fire_hook()
 		get_viewport().set_input_as_handled()
 	elif id == _pointer:
 		_aim_point = world
@@ -275,6 +287,7 @@ func _begin_air_turn(id: int, world: Vector2) -> void:
 	_aim_point = world
 	_incoming = velocity
 	velocity = Vector2.ZERO
+	anchored = false
 	state = State.REAIM
 	clock.aiming = true
 	_update_preview()
@@ -325,6 +338,25 @@ func launch(v: Vector2) -> void:
 	velocity = v
 	state = State.FLYING
 	shot_started.emit(shot_id, v)
+	_fire_hook()
+
+
+## Shoots the grapple straight along the velocity onto the first solid Levi's body would hit (the walls always stop
+## it). A body sweep, not a thin ray, so the anchor is where he will really strike, even on a glancing tree.
+func _fire_hook() -> void:
+	var reach := velocity.normalized() * (bounds.size.length() + 100.0)
+	anchor = _probe.get_position() if test_move(global_transform, reach, _probe) else global_position + reach
+	anchored = true
+	hook_wait = cfg.hook_fire_time
+	hook_fired.emit(anchor)
+
+
+## Share of the velocity Levi moves at: he creeps while the hook flies out, the reel then pulls at full speed.
+const REEL_RAMP := 0.16
+
+
+func _pace(wait: float) -> float:
+	return lerpf(cfg.hook_creep, 1.0, clampf(-wait / REEL_RAMP, 0.0, 1.0))
 
 
 func step(dt: float) -> void:
@@ -356,7 +388,7 @@ func _fly(dt: float) -> void:
 	_steer_hook(dt)
 	if not spinning() and hook_target == null:  # the spin and the grapple reel keep their speed
 		velocity = Rules.damp(velocity, cfg.damping, dt)
-	var motion := velocity * dt
+	var motion := velocity * dt * _pace(hook_wait)
 	for i in cfg.max_impacts_per_tick:
 		_update_armor_exceptions()
 		var from := global_position
@@ -366,9 +398,12 @@ func _fly(dt: float) -> void:
 			break
 		var left := hit.get_remainder().length() / maxf(motion.length(), 0.001)
 		_collide(hit)
-		motion = velocity * dt * left
+		motion = velocity * dt * left * _pace(hook_wait)
 		if motion.length() < 0.01:
 			break
+	hook_wait -= dt
+	if anchored and (anchor - global_position).dot(velocity) <= 0.0:  # passed it (a titan that let him through)
+		anchored = false
 	_keep_inside()
 	_trail.append(global_position)
 	if _trail.size() > TRAIL_POINTS:
@@ -396,6 +431,7 @@ func _collide(hit: KinematicCollision2D) -> void:
 			var speed := minf(maxf(velocity.length() * cfg.bumper_restitution, cfg.tree_min_speed + abilities.tree_speed_bonus()), cfg.speed_cap)
 			velocity = Rules.reflect(velocity, hit.get_normal(), 1.0, cfg.speed_cap).normalized() * speed
 			bounced.emit(hit.get_position(), true)
+			_fire_hook()
 			return
 	elif titan != null and titan.kind == &"abnormal":
 		bumper = true
@@ -406,6 +442,7 @@ func _collide(hit: KinematicCollision2D) -> void:
 	velocity = Rules.reflect(velocity, hit.get_normal(), restitution, cfg.speed_cap)
 	if titan == null or titan.kind != &"armored":
 		bounced.emit(hit.get_position(), bumper)
+	_fire_hook()
 
 
 ## Armored titans are solid only while Levi cannot cut them: when he is fast enough or comes from the side or back,
@@ -507,6 +544,7 @@ func _try_pursuit(from: Vector2) -> void:
 	var speed := minf(maxf(velocity.length(), cfg.pursuit_min_speed) * cfg.pursuit_speed_boost, cfg.speed_cap)
 	velocity = dir * speed
 	hook_target = target
+	anchored = false
 	_hook_left = cfg.pursuit_hook_time
 	_pursuits += 1
 	_last_pursuit = flight_time
@@ -553,6 +591,7 @@ func _settle(reason: StringName) -> void:
 	_recover_left = cfg.recovery_time
 	spin_left = 0.0
 	hook_target = null
+	anchored = false
 	_trail = PackedVector2Array()
 	shot_finished.emit(shot_id, combo, reason)
 
@@ -580,11 +619,12 @@ func predict(v: Vector2) -> PackedVector2Array:
 	var pos := global_position
 	var travelled := 0.0
 	var rebounds := 0
+	var wait := cfg.hook_fire_time
 	while travelled < cfg.preview_length and rebounds <= cfg.preview_rebounds:
 		v = Rules.damp(v, cfg.damping, dt)
 		if v.length() < cfg.stop_speed:
 			break
-		var motion := v * dt
+		var motion := v * dt * _pace(wait)
 		for i in cfg.max_impacts_per_tick:
 			var from := Transform2D(0.0, pos)
 			if not test_move(from, motion, _probe):
@@ -602,9 +642,11 @@ func predict(v: Vector2) -> PackedVector2Array:
 				v = Rules.reflect(v, _probe.get_normal(), 1.0, cfg.speed_cap).normalized() * speed
 			else:
 				v = Rules.reflect(v, _probe.get_normal(), cfg.wall_restitution, cfg.speed_cap)
-			motion = v * dt * left
+			wait = cfg.hook_fire_time
+			motion = v * dt * left * _pace(wait)
 			if rebounds > cfg.preview_rebounds:
 				break
+		wait -= dt
 	points.append(pos)
 	return points
 

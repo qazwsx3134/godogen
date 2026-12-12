@@ -60,6 +60,8 @@
 - **測試直接呼叫場景的方法推進狀態，結果每幀被重設**（2026-12-01，parallax-camp）：場景自己的 `_physics_process` 也在跑同一段邏輯（例如手動模式每幀把 `_engaged` 清空），兩邊互相覆蓋 → 由測試驅動的那幾幀先 `set_physics_process(false)`，測完再打開。
 - **測試裡按鈕、點擊都「沒反應」，單獨跑卻正常**（2026-12-08，levi-strongest）→ 前一個案例手動 `root.add_child()` 的全螢幕 UI scene 還在：`change_scene_to_file()` 只釋放 `current_scene`，手動加的節點要自己 `queue_free()`。查法：印 `root.get_children()`。
 - **「出場前是透明的」斷言時好時壞**（2026-12-09，godot-ui）：ContainerTween 第一個元素的淡入只有 0.01 秒，`await process_frame` 後常常已經是 1 → 在 `add_child` 之後、跑任何一幀之前斷言（`_ready` 是同步的）；要等動畫就斷言有延遲的後面元素。
+- **改了移動的時間（例如發射前多一段 0.08 秒的前置），好幾個不相關的測試一起失敗**（2026-12-11，levi-strongest 勾索）：那些測試寫死「發射後等 N 個 tick 就該撞到」→ 改移動手感時先搜 `_ticks(` 的固定等待；新測試盡量等事件（訊號、`_until` 條件），不要寫死 tick 數。
+- **剛建好的場景，等一個 `process_frame` 之後讀某節點 `_process` 的結果，讀到的還是舊的**（2026-12-11，levi-strongest）：`SceneTree.process_frame` 在各節點 `_process` **之前**發出；新場景前幾幀很慢，好幾個物理 tick 可能擠在同一幀，所以中間可能一次 `_process` 都還沒跑 → 要看 `_process` 的結果就等 `_frames(2)`。
 - **`-s` 跑的 SceneTree 腳本在 `_init()` 裡讀 `global_transform` 報 `!is_inside_tree()`、算出錯的位置**（2026-12-10，levi-strongest）：`_init()` 時 root 還沒進樹，加進去的節點也一樣 → 量模型、截圖這類一次性腳本改寫 `_initialize()`（root 已就緒），或 `_run.call_deferred()`。
 - **headless 測試與工具腳本用 `assert()` 會被 `test_repo_rules.py` 擋下，且失敗時卡在 debugger 到逾時**（2026-12-10，parallax-camp）→ 改用 `_expect(cond, msg)` 累計失敗數並呼叫 `push_error()` + `quit(1)`。
 - **重擊預兆隔離測試偶發失敗（約 5%～15%）：怪物隨機走離射程或玩家 DEX 閃避**（2026-12-10，parallax-camp）→ 隔離測重擊前搖時，先暫時設 `mob.wander_speed = 0.0` 與 `save.dex = 0`，測完還原。
@@ -126,7 +128,8 @@
 - **產生器把全螢幕的 UI 子 scene（`inventory.tscn` 這種 anchors 撐滿的根節點）實例化到一般 Control 底下，執行時尺寸是 0×0、點不到**（2026-12-08，levi-strongest）→ `PackedScene.pack()` 在實例上存了 `layout_mode = 0` 覆寫，讀回時把實例自己的 anchors 清掉。存檔前在實例上 `set("layout_mode", 1)` 再 `set_anchors_and_offsets_preset(PRESET_FULL_RECT)`，`.tscn` 裡應看到 `layout_mode = 1`、`anchors_preset = 15`；CanvasLayer 底下不受影響。（[levi-strongest](levi-strongest/tools/build_scenes.gd) `_hub()`）
 - **2D 圖立在 60° 俯角的 3D 鏡頭前，看起來被壓扁**（2026-12-08，levi-strongest）→ 直立看板（`lean` 0）被俯角 cos 縮短一半。AI 生的角色本身已是「略俯視」畫法，看板 `lean` 用 0.7～0.8（往鏡頭仰），skill `sprite-actors-3d` §3 的表。
 - **GL Compatibility 下 3D 草地、Kenney 模型亮到發白、樹變青色**（2026-12-08，levi-strongest）→ 生圖的草地本身很飽和；把方向光降到 0.5、環境光 0.3、filmic tonemap，草地 shader 再乘色調 (0.55, 0.65, 0.45)。調亮度看「沒有半透明遮罩」的截圖，遮罩下的截圖會騙人。
-- **`for t: Node2D in list` 在清單裡有已釋放的節點時，報「Trying to assign invalid previously freed instance」**（2026-12-08，levi-strongest）→ 帶型別的迴圈變數會在賦值當下檢查，迴圈裡的 `is_instance_valid(t)` 來不及擋。可能有已釋放節點的清單，迴圈變數不要寫型別（lambda 的參數也一樣）。回歸測試的做法：先 `free()` 一隻、留在清單裡，再跑一幀；`run_tests.sh` 遇到 SCRIPT ERROR 就會判失敗（[`test_run.gd`](levi-strongest/tests/test_run.gd) 的 `_test_view_3d`）。同一天又遇到一次（×2）：節點在自己的 `_process` 裡 `queue_free()`，可是管清單的人只在 `_physics_process` 的某些狀態下才清（暫停、選卡時不跑），恢復後 `titans[i].dead` 讀到已釋放的節點。清單一律先用 `is_instance_valid` 篩掉；如果別人也拿著同一個陣列，要在原陣列上 `remove_at`，不能換成新陣列。
+- **Compatibility 下 `GeometryInstance3D.transparency` 只讓模型變淡，設 0.9 仍看得到**（2026-12-11，levi-strongest；xvfb 觀察）→ 第三人稱鏡頭前擋住角色的樹，淡出到一半就 `visible = false`（[`view3d.gd`](levi-strongest/scripts/view3d.gd) `_fade_trees`）。
+- **`for t: Node2D in list` 在清單裡有已釋放的節點時，報「Trying to assign invalid previously freed instance」**（2026-12-08，levi-strongest）→ 帶型別的迴圈變數會在賦值當下檢查，迴圈裡的 `is_instance_valid(t)` 來不及擋。可能有已釋放節點的清單，迴圈變數不要寫型別（lambda 的參數也一樣）。回歸測試的做法：先 `free()` 一隻、留在清單裡，再跑一幀；`run_tests.sh` 遇到 SCRIPT ERROR 就會判失敗（[`test_run.gd`](levi-strongest/tests/test_run.gd) 的 `_test_view_3d`）。同一天又遇到一次（×2）：節點在自己的 `_process` 裡 `queue_free()`，可是管清單的人只在 `_physics_process` 的某些狀態下才清（暫停、選卡時不跑），恢復後 `titans[i].dead` 讀到已釋放的節點。清單一律先用 `is_instance_valid` 篩掉；如果別人也拿著同一個陣列，要在原陣列上 `remove_at`，不能換成新陣列。第三次（2026-12-11，Boss 殺不死）：`parts.all(func(p): return p.dead)` 檢查三個弱點是否都破，先破的那個已自行釋放，`all` 出錯、第二階段永遠不開始；測試把三個弱點在同一幀砍完，所以一直沒抓到。判斷「全部死了」時，已釋放也算死；測試要讓前面的目標先過完死亡動畫再砍下一個。
 - **用腳本 `pack()` 重存 scene，`_init` 設預設值的匯出屬性被改壞**（2026-12-09，godot-ui）：子類別在 `_init` 設 `hover_sound` 等預設值時，根節點上刻意的 `unhover_sound = null` 被當成預設值丟掉（變回有聲音），實例上卻多存一份 `_init` 的值（之後改預設值也不會跟著變）→ 重存後 `git diff` 搜尋這類屬性，用文字把 `= null` 補回、刪掉多存的行與沒人引用的 `ext_resource`。
 - **改了子 scene 裡子節點的位置，父 scene 裡的實例還在舊位置**（2026-12-09，godot-ui）：實例是 editable children 時，舊值和舊基底相同不會存；基底一改，重存父 scene 就把舊值寫成覆寫 → 改基底後，在同一支修補腳本裡把各實例的那些屬性也設成新值（或清掉），再重存父 scene。
 - **收樣式進 Theme 後，獨立打開元件 scene 變回 Godot 預設外觀**（2026-12-09，godot-ui）→ 元件根節點也設 `theme = 同一份 .tres`；它和畫面根節點指向同一個檔，仍然只有一個樣式來源。代價是這個元件放進別的 Theme 時不會換裝，要換裝就另做一個不設 theme 的元件 scene（例如 `fantasy_button.tscn`）。
@@ -135,6 +138,9 @@
 - **`Skeleton2D` 末梢 `Bone2D` 沒子骨會狂噴 `Cannot calculate bone length` 警告；`AnimationPlayer.pause()` 後 `current_animation` 會變空字串**（2026-12-10，parallax-camp）→ 產生器建末梢骨時設 `set_autocalculate_length_and_angle(false)` 與 `set_length(...)`；手動 `seek()` 步幅動畫改檢 `assigned_animation`。
 - **`CanvasItem._draw()` 想對字元填色套垂直漸層 Shader，同時保留純白邊框、深色外框與星芒**（2026-12-10，parallax-camp）→ 在 `vertex()` 用哨兵頂點色 `(1, 0, 1)` 標記填色 pass 並傳 `v_local_y = VERTEX.y`，`fragment()` 只對哨兵像素套三段垂直漸層＋光澤，邊框與星芒原色直出；單一池化 `Control` 即可完成四層楓之谷跳字並保留 `modulate.a` 漸隱。
 - **在 `.tscn` 標籤裡用了 Unicode 框線字元 `─` 導致 `font_check` 缺字失敗**（2026-12-10，parallax-camp）→ 子集字型 `NotoSansTC.otf` 不含裝飾框線字，靜態分隔線改用 ASCII `--`（或重裁字型）。
+
+- **用細射線（`intersect_ray`）找「角色會撞到哪裡」，擦邊時對不上**（2026-12-11，levi-strongest 勾索）：射線是角色中心的一條線，角色本身有半徑；擦過樹幹時射線穿過去、身體卻撞上 → 用角色自己的形狀掃（`CharacterBody2D.test_move(global_transform, motion, collision)`，跟拖曳預覽同一套），接觸點就是真正的撞擊點。
+- **畫在螢幕上的 3D 疊加線（用 `Camera3D.unproject_position` 投影的 `Line2D`）在鏡頭急轉時差一幀、起點沒接在角色身上**（2026-12-11，levi-strongest 勾索）：投影的節點比移動鏡頭的節點先跑 `_process`，用的是上一幀的鏡頭 → 投影的節點設較大的 `process_priority`（數字大的後跑）。點在鏡頭後方時 `unproject_position` 會給鏡像的座標，要先 `is_position_behind` 再隱藏。
 
 ## 匯出與網頁版
 
@@ -168,6 +174,10 @@
 - **重複的 `Parallax2D` 要捲走，不要淡出** → 做法見 erwin-run 的 `_ruins_leave()`。（同上）
 - **小 sprite 用有損壓縮，alpha 邊緣出現色邊** → 只有大背景用 Lossy（0.9），小 sprite 維持無損。（[art-pipeline](godot-kit/skills/godot-prototype-to-itch/references/art-pipeline.md#匯入設定import-檔要-commit)）
 - **3D 渲染轉 sprite，站著時角色比影子高**（腳底線取所有幀的最低像素）→ 動作不要甩到腳底以下。（[seal-meadow 3d-to-sprite](seal-meadow/design/pipeline/3d-to-sprite.md#已知問題)）
+- **Mixamo FBX 匯入 Godot 4.7 後只有 1.6 cm 高；骨名 `mixamorig:Hips` 變成 `mixamorig_Hips`；動作帶腰部水平位移（root motion）**（2026-12-11，levi-strongest）→ 依網格 AABB 高度縮放（或匯入設定 root scale 100）；找骨頭用底線名；同一副骨架的動作檔 track 路徑相同，可直接拿來播；切段並拿掉腰部水平位移見 [`levi_h3d.gd`](levi-strongest/scripts/levi_h3d.gd) 的 `cut()`。看動作先用 godot-kit 的 `anim_inspector3d`。
+- **改了 GLB／FBX 的匯入腳本或 `.import` 參數，`godot --headless --import` 卻沒重新匯入**：前一次匯入腳本出錯時已經寫下 `.md5`，之後就當成最新（2026-12-11，levi-strongest）→ 刪掉 `.godot/imported/<檔名>-*.scn` 再匯入。Godot 會把 `_Loop` 結尾的動作改名並自動循環，匯入腳本裡要用去掉後綴的名字。
+- **大動作庫（Quaternius UAL 43 段約 7 MB）整包進匯出檔**（2026-12-11，levi-strongest）→ 用 `EditorScenePostImport` 匯入腳本只留要用的動作並改名，見 [`ual_titans_import.gd`](levi-strongest/tools/ual_titans_import.gd)（匯入結果 1.1 MB → 389 KB）。
+- **想在某個視角藏起網格的一個 surface（例如俯視時的樹冠）**：Compatibility 沒有逐 surface 隱藏，`material_overlay`（受擊閃白）也照樣畫整個網格（2026-12-11，levi-strongest）→ 用 `set_surface_override_material()` 換成只有 `discard` 的材質，同時拿掉 `material_overlay`。
 - **3D 世界裡的像素角色移動會抖** → 不要對世界座標做像素對齊；角色 sampler 用 nearest、不生 mipmap，地面貼圖反而要 mipmap。（[sprite-actors-3d](godot-kit/skills/sprite-actors-3d/SKILL.md#網頁版compatibility的陷阱)）
 - **像素特效的 Bayer 抖動在像素角色旁像破圖** → 用離散輪廓；煙與氣體直接半透明填色。（[pixel-vfx](godot-kit/skills/pixel-vfx/SKILL.md#坑)）
 - **Codex 生出來的原畫可能朝左下並被水平鏡像**、`route_media.py resolve` 不驗 key 和餘額、單筆生成可能卡 3 小時 → 細節與做法見 character-sprite-forge。（[character-sprite-forge](godot-kit/skills/character-sprite-forge/SKILL.md#坑)）
@@ -182,6 +192,10 @@
 - **匯入 Polyfork GLB 後模型只有白色**（2026-11-27，one-more-rock）→ 檢查網格材質是否使用 `COLOR_0`。有頂點色的網格在匯入時啟用 `vertex_color_use_as_albedo`，保留線性色彩，並重新匯出 Web 驗證。（[匯入腳本](one-more-rock/assets/polyfork/vertex_color_import.gd)）
 - **為了讓 UI 用高解析度，把像素世界的 Camera2D 放大 3 倍，結果 `Parallax2D` 各層往上錯位、地面上方露出背景色**（2026-11-30，parallax-camp）→ Parallax2D 用螢幕座標算視差，不跟鏡頭縮放。把世界放進 `SubViewport`（原生 480×270，`SubViewportContainer.stretch_shrink=3`），UI 與傷害數字放在外層高解析度畫布，數字每幀用 `SubViewport.get_canvas_transform()` 換算位置。
 - **Kenney mini 角色的動作只播一次就停在最後一格**（2026-12-08，levi-strongest）→ GLB 匯入後的動畫預設不循環；在 `_ready` 把 idle、walk、sprint 等片段設成 `Animation.LOOP_LINEAR`（[`mini_actor.gd`](levi-strongest/scripts/mini_actor.gd)）。這些動畫資源由同一個模型的所有實例共用，設一次就全部生效。另外 mini-forest 的 `rocks-high` 原點在模型中心，不在底部，放置時要往上抬半個高度。
+- **Godot 4 Mobile 渲染器使用 `hint_normal_roughness_texture` 報 `SHADER ERROR`（僅 Forward+ 支援）**（2026-12-11，cozy-isle）→ Mobile 渲染器的全螢幕輪廓後製改用 `hint_depth_texture` 搭配 `hint_screen_texture` 的鄰域色差偵測，不宣告 `hint_normal_roughness_texture`。
+- **全螢幕後製 Quad 覆寫 `hint_screen_texture` 導致半透明水面與粒子整片隱形**（2026-12-11，cozy-isle）→ `hint_screen_texture` 只擷取不透明階段（Opaque Pass）；後製改為 `blend_mix` 且僅輸出 `ALPHA = edge * strength` 疊加描邊，不覆蓋原畫面，並將需要清晰顯示與描邊的水塘改採不透明渲染。
+- **擴張 3D 島嶼時逐一改子節點 `scale`，四邊木框留在原 `12×12` 位置形成接縫線；且只在 `Y=0` 平面求交導致高台／邊角建築點不到**（2026-12-11，cozy-isle）→ 有固定位移的邊框子節點改縮放共同父節點（`IslandTerrain`）；點選 3D 建築改優先對既有建築做 3D `AABB.intersects_ray()`，地形選格再由最高高程逐層往下求交。
+- **同幀重產動態地形子節點時只呼叫 `queue_free()`，新節點因同名撞車被改名成 `@MeshInstance3D@...`**（2026-12-11，cozy-isle）→ 重建前先 `remove_child(child)` 再 `child.queue_free()`，確保新節點名稱穩定。
 
 ## 音效與手機震動
 
@@ -199,6 +213,7 @@
 
 - **只在啟動檢查存檔版本，開啟後的新檔仍會被自動保存覆寫**（2026-10-31，seal-meadow）→ 寫入前核對現有主檔／備份及待寫快照；恢復備份前比對啟動選定的 bytes，避免把外部新檔換回舊資料；版本不先 int 強轉。這是檢查，不是跨程序檔案鎖。（[存檔保護](seal-meadow/docs/save-protection.md)）
 - **把常數從一個 `.gd` 搬到另一個檔後，網頁編輯器的下拉選單悄悄變回內建清單、`test_core.mjs` 報 `null`**（2026-11-12，debt-commission）→ 有工具用 `fetch`／正規式直接讀 `.gd` 原始碼取常數；搬常數前 `grep -rn "<檔名>.gd" tools/` 找出讀它的工具一起改。
+- **存檔新增欄位後寫 `if data.get("k", {}) is Dictionary: x = data["k"]`，讀到舊檔直接 `Invalid access`**（2026-12-11，cozy-isle）→ 先用 `var raw: Variant = data.get("k", {})` 接住再做型別檢查並賦值，且每加新欄位都補一條缺欄位的舊檔相容測試。
 
 ## 多 agent 協作（Herdr、Codex、子 agent）
 

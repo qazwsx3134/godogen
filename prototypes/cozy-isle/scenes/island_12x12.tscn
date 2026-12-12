@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/cozy_grass.gdshader" id="1_5ik5j"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_timber.png" id="2_4jpi6"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/floor_ground_dirt.png" id="3_d1j7j"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_rock.png" id="4_eq7gb"]
+[ext_resource type="Shader" path="res://shaders/grid_overlay.gdshader" id="5_bpvmg"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_35oht"]
+render_priority = 0
+shader = ExtResource("1_5ik5j")
+shader_parameter/grid_cells = 12.0
+shader_parameter/pixels_per_cell = 24.0
+shader_parameter/grass_a = null
+shader_parameter/grass_b = null
+shader_parameter/grass_light = null
+shader_parameter/grass_dark = null
+shader_parameter/sand_bank = null
+shader_parameter/pond_mud = null
+shader_parameter/rock_cliff = null
+shader_parameter/rock_dark = null
+
+[sub_resource type="BoxMesh" id="BoxMesh_232cg"]
+size = Vector3(12, 0.42, 12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shsul"]
+albedo_color = Color(0.74, 0.64, 0.52, 1)
+albedo_texture = ExtResource("2_4jpi6")
+roughness = 0.9
+uv1_scale = Vector3(6, 1, 1)
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_03i1q"]
+size = Vector3(12.24, 0.24, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dpjfo"]
+size = Vector3(12.24, 0.24, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ks7hx"]
+size = Vector3(0.16, 0.24, 12.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ccsi2"]
+size = Vector3(0.16, 0.24, 12.08)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qitwx"]
+albedo_color = Color(0.86, 0.78, 0.68, 1)
+albedo_texture = ExtResource("3_d1j7j")
+roughness = 0.94
+uv1_scale = Vector3(6, 1.2, 1)
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_i4mgq"]
+size = Vector3(11.3, 0.95, 11.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yhfs7"]
+albedo_color = Color(0.76, 0.78, 0.8, 1)
+albedo_texture = ExtResource("4_eq7gb")
+roughness = 0.92
+uv1_scale = Vector3(4, 2, 1)
+texture_filter = 2
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_u28lq"]
+top_radius = 6.8
+bottom_radius = 1.9
+height = 3.8
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1xbsn"]
+top_radius = 2.0
+bottom_radius = 0.35
+height = 1.8
+radial_segments = 6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fyq18"]
+render_priority = 0
+shader = ExtResource("5_bpvmg")
+shader_parameter/grid_cells = 12.0
+shader_parameter/line_width = 0.032
+shader_parameter/line_color = Color(1, 0.97, 0.88, 0.38)
+shader_parameter/opacity = 0.0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_d7v32"]
+size = Vector2(12, 12)
+
+[node name="Island12x12" type="Node3D" unique_id=699564675]
+
+[node name="GrassTop" type="MeshInstance3D" parent="." unique_id=193911113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
+material_override = SubResource("ShaderMaterial_35oht")
+mesh = SubResource("BoxMesh_232cg")
+
+[node name="RimN" type="MeshInstance3D" parent="." unique_id=1147108379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -6.08)
+material_override = SubResource("StandardMaterial3D_shsul")
+mesh = SubResource("BoxMesh_03i1q")
+
+[node name="RimS" type="MeshInstance3D" parent="." unique_id=1828730959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 6.08)
+material_override = SubResource("StandardMaterial3D_shsul")
+mesh = SubResource("BoxMesh_dpjfo")
+
+[node name="RimE" type="MeshInstance3D" parent="." unique_id=564635175]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.08, -0.1, 0)
+material_override = SubResource("StandardMaterial3D_shsul")
+mesh = SubResource("BoxMesh_ks7hx")
+
+[node name="RimW" type="MeshInstance3D" parent="." unique_id=1531971921]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.08, -0.1, 0)
+material_override = SubResource("StandardMaterial3D_shsul")
+mesh = SubResource("BoxMesh_ccsi2")
+
+[node name="DirtLayer" type="MeshInstance3D" parent="." unique_id=340150418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.88, 0)
+material_override = SubResource("StandardMaterial3D_qitwx")
+mesh = SubResource("BoxMesh_i4mgq")
+
+[node name="RockUnderside" type="MeshInstance3D" parent="." unique_id=1621102193]
+transform = Transform3D(0.9238795, 0, 0.38268346, 0, 1, 0, -0.38268346, 0, 0.9238795, 0, -3.25, 0)
+material_override = SubResource("StandardMaterial3D_yhfs7")
+mesh = SubResource("CylinderMesh_u28lq")
+
+[node name="RockTip" type="MeshInstance3D" parent="." unique_id=1254985501]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.8, 0)
+material_override = SubResource("StandardMaterial3D_yhfs7")
+mesh = SubResource("CylinderMesh_1xbsn")
+
+[node name="GridOverlay" type="MeshInstance3D" parent="." unique_id=1970903733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+material_override = SubResource("ShaderMaterial_fyq18")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_d7v32")

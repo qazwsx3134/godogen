@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_style_resource.gd" id="1_6m0gd"]
+
+[resource]
+script = ExtResource("1_6m0gd")
+delivery = 1
+reach = 96.0
+grip = Vector2(11, -20)
+weapon_height = 29.0
+angles = Vector3(-18, -22, 9)
+effect_color = Color(0.77254903, 0.90588236, 0.627451, 1)

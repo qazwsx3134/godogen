@@ -2,13 +2,18 @@ extends Node2D
 ## Idle hunting field (spec: docs/parallex/spec.md). Loads the current map scene (scenes/maps/<id>.tscn) into
 ## %MapSlot: hunting maps with monsters that belong to this player only (no kill stealing), or the town with its
 ## shop and job instructor. The traveler auto-hunts (or the player drives with the stick and attack button).
-## Attacks run on frame data (startup → impact with hitstop → recovery, spec §8.2). Live play uses the same
-## rules as offline settlement (idle_sim.gd); away time is paid on load.
+## Both input modes run the same three-slot cast timeline as offline settlement (spec §8.2).
 
 const Sim = preload("res://scripts/idle_sim.gd")
 const Journal = preload("res://scripts/sim/field_journal.gd")
 const PlatformGraphScript = preload("res://scripts/field/platform_graph.gd")
 const LootSpawner = preload("res://scripts/field/loot_spawner.gd")
+const Combo := preload("res://scripts/combat/combo_scheduler.gd")
+const Move := preload("res://scripts/combat/skill_resource.gd")
+const Style := preload("res://scripts/combat/weapon_style_resource.gd")
+const CastEffect := preload("res://scripts/field/cast_effect.gd")
+const AttackPath := preload("res://scripts/field/attack_path.gd")
+const Mob := preload("res://scripts/mob.gd")
 const DevPanel = preload("res://addons/godot_dev_panel/dev_panel.gd")
 const AtomicFile = preload("res://addons/proto_kit/atomic_file.gd")
 const Haptics = preload("res://addons/proto_kit/haptics.gd")
@@ -25,7 +30,6 @@ const APPEAR_SFX := preload("res://assets/sfx/appear.ogg")
 const CJK_FONT := preload("res://assets/fonts/NotoSansTC.otf")
 
 const UI_SIZE := Vector2i(1440, 810)
-const ATTACK_RANGE := 30.0
 const SAME_LEVEL := 14.0
 const AUTOSAVE_SECONDS := 10.0
 const MIN_AWAY_SECONDS := 30.0
@@ -36,18 +40,14 @@ const LAYERS := ["Sky", "Far", "Mid", "Near", "Closest"]
 const REST_NAMES := {"str": "力量", "dex": "敏捷", "keep": "保留（手動分配）"}
 const WINDUP := 0.45  # seconds a heavy attack is telegraphed (spec §4.4)
 const SHOT_SECONDS := 0.18
+const SOLID_TERRAIN := 1
+const AIM_HEIGHT := 21.0
 ## Shop rows before the goods: one-tap prep, sell materials, red / blue restock, bag expansion.
 const SHOP_HEAD := 5
 const SLOT_NAMES := {"weapon": "武器", "hat": "帽子", "top": "衣服", "shoes": "鞋子"}
 
-# Attack frame data at 60 physics fps (spec §8.2). Startup: wind-up, weapon raised behind. Impact: damage,
-# numbers, sparks, flash, knockback, then a hitstop that freezes the attacker and the target (visual only, the
-# rules keep running). Recovery: follow-through and settle. The whole swing fits inside ATTACK_INTERVAL.
-const STARTUP_FRAMES := 5
-const RECOVERY_FRAMES := 12
 const HITSTOP := {"hit": 3, "crit": 5, "kill": 7}
-## Weapon angle (degrees, facing right) at frame keys: rest, raised behind, swung through, eased down.
-const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1, 70.0], [STARTUP_FRAMES + RECOVERY_FRAMES, 95.0]]
+const COMBO_SECONDS := 1.8
 
 @export var save_path := "user://hunt.json"
 ## Tests freeze the wall clock through this; 0 means use the system clock.
@@ -68,7 +68,7 @@ const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1,
 @onready var _tags: Control = %Tags
 @onready var _view: SubViewportContainer = %View
 @onready var _world: SubViewport = %World
-@onready var _slash: Polygon2D = %Slash
+@onready var _cast_fx: CastEffect = %CastEffect
 @onready var _weapon: Sprite2D = %Weapon
 @onready var _spark: CPUParticles2D = %Spark
 @onready var _shot: Polygon2D = %Shot
@@ -125,6 +125,8 @@ var _inspected_piece: Dictionary = {}
 @onready var _skill_list: VBoxContainer = %SkillList
 @onready var _sp_label: Label = %SpLabel
 @onready var _skill_auto: Button = %SkillAuto
+@onready var _combo_slots: Control = %ComboSlots
+@onready var _combo_count: Label = %ComboCount
 @onready var _shop_overlay: Control = %ShopOverlay
 @onready var _shop_list: VBoxContainer = %ShopList
 @onready var _shop_meso: Label = %ShopMeso
@@ -150,8 +152,8 @@ var _map: Node2D
 var _start := Vector2.ZERO
 var _target: Node2D
 var _engaged: Node2D
-var _cooldown := 0.0
 var _mob_cooldown := 0.0
+var _shot_tween: Tween
 var _autosave := AUTOSAVE_SECONDS
 var _overlay_tweens := {}
 var _toast_tween: Tween
@@ -160,9 +162,21 @@ var _num_pool: Array[Control] = []
 var _plat_rects: Array[Rect2] = []
 var _platform_graph = null
 var _npc_tags := []  # [Label, npc Node2D]
-var _atk_frame := -1  # -1: not attacking; else frames since the swing started
-var _atk_target: Node2D
+var _combo := Combo.new()
 var _atk_left := false
+var _cast_style: Style
+var _cast_level := 0
+var _cast_skill := ""
+var _cast_serial := 0
+var _flight_from := Vector2.ZERO
+var _flight_tip := Vector2.ZERO
+var _flight_heading := Vector2.RIGHT
+var _flight_active := false
+var _flight_hits: Array[Mob] = []
+var _spell_landed := false
+var _spell_center := Vector2.ZERO
+var _combo_hits := 0
+var _combo_left := 0.0
 var _hitstop := 0
 var _next_heavy := false
 var _winding := false
@@ -180,7 +194,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	# Non-pixel UI at 1440×810; the pixel world renders at 480×270 in %World and is shown 3× (spec §5).
+	# The HD UI and world use the same resolution. The world keeps a 480×270 logical coordinate system.
 	# Wider phones (19.5:9) see more field instead of black bars. Only here: camp and Ridge Run keep 480×270.
 	var win := get_tree().root
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -210,6 +224,8 @@ func _ready() -> void:
 	_dex_up.pressed.connect(_step_dex_target.bind(5))
 	_rest_button.pressed.connect(_cycle_rest)
 	_skill_auto.toggled.connect(_on_skill_auto)
+	for slot in Combo.STEP_COUNT:
+		_combo_button(slot).pressed.connect(_cycle_combo_slot.bind(slot))
 	_job_a.pressed.connect(_take_job.bind(0))
 	_job_b.pressed.connect(_take_job.bind(1))
 	%JobC.pressed.connect(_take_job.bind(2))
@@ -276,6 +292,45 @@ func _notification(what: int) -> void:
 			write_save()
 
 
+const LANDSCAPES := {
+	"town": ["4c410", "7d3cd"], "summit": ["19d8d", "1180b"],
+	"trail": ["bdcac", "b7898"], "ridge": ["46856", "7d3cd"],
+	"mushwood": ["4c410", "1180b"], "ruins": ["e62ef", "5e373"],
+}
+
+
+func _load_landscape() -> void:
+	var layers := ["Peaks", "Hills"]
+	var local: bool = LANDSCAPES.has(save.map)
+	if local:
+		var landscape := preload("res://scenes/maps/landscape.tscn").instantiate()
+		for i in layers.size():
+			var path := "res://art/placeholder_har/land_%s.webp" % LANDSCAPES[save.map][i]
+			if not ResourceLoader.exists(path):
+				local = false
+				break
+			var art: Sprite2D = landscape.get_node(layers[i] + "/Art")
+			art.texture = load(path)
+			art.scale = Vector2.ONE * (680.0 / art.texture.get_width() if i == 0 else 1.36)
+		if local:
+			landscape.modulate = Color(Sim.MAPS[save.map].tint)
+			_map.add_child(landscape)
+		else:
+			landscape.free()
+	_world.get_node("Sky/ForestBackdrop").visible = not local and save.map == "trail"
+	for layer in ["Far", "Mid", "Near", "Closest"]:
+		_world.get_node(layer).visible = not local and (save.map != "trail" or layer in ["Near", "Closest"])
+
+
+func _npc_input(event: InputEvent, role: StringName) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed or event is InputEventScreenTouch and event.pressed:
+		get_viewport().set_input_as_handled()
+		match role:
+			&"Shop": _open_shop()
+			&"Instructor": _open_job()
+			&"Waystone": _open_maps()
+
+
 func in_town() -> bool:
 	return Sim.MAPS[save.map].has("town")
 
@@ -289,9 +344,7 @@ func _load_map() -> void:
 	_map = load("res://scenes/maps/%s.tscn" % save.map).instantiate()
 	_map_slot.add_child(_map)
 	var data: Dictionary = Sim.MAPS[save.map]
-	_world.get_node("Sky/ForestBackdrop").visible = save.map == "trail"
-	for layer in ["Far", "Mid"]:
-		_world.get_node(layer).visible = save.map != "trail"
+	_load_landscape()
 	_plat_rects.clear()
 	for body in _map.get_node("Platforms").get_children():
 		var shape: RectangleShape2D = body.get_node("CollisionShape2D").shape
@@ -305,17 +358,20 @@ func _load_map() -> void:
 	for pair in _npc_tags:
 		pair[0].queue_free()
 	_npc_tags.clear()
-	for n in _numbers.get_children():
-		n.queue_free()  # numbers are anchored to the old map's coordinates
 	_num_pool.clear()
+	for n in _numbers.get_children():
+		n.free()  # Stop the old map's tweens before a completion callback can recycle a number.
 	for npc in _map.get_node("Npcs").get_children():
 		if npc.get_meta("tag", "") != "":
 			var tag: Label = TAG_SCENE.instantiate()
 			tag.text = npc.get_meta("tag")
+			tag.mouse_filter = Control.MOUSE_FILTER_STOP
+			tag.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			tag.gui_input.connect(_npc_input.bind(npc.name))
 			_tags.add_child(tag)
 			_npc_tags.append([tag, npc])
 	_spawn_map()
-	_end_attack()
+	_reset_combat()
 	_player.respawn_at(_start)
 	_rig.reset_to_target()
 	_shop_button.visible = in_town()
@@ -380,7 +436,7 @@ func _process(_delta: float) -> void:
 	for pair in _npc_tags:
 		var tag: Label = pair[0]
 		tag.size = tag.get_minimum_size()
-		tag.position = to_ui(pair[1].position + Vector2(0, -52)) - Vector2(tag.size.x / 2.0, tag.size.y)
+		tag.position = to_ui(pair[1].position + (pair[1].get_node("Resident").position if pair[1].has_node("Resident") else Vector2.ZERO) + Vector2(0, -52)) - Vector2(tag.size.x / 2.0, tag.size.y)
 
 
 func _physics_process(delta: float) -> void:
@@ -400,12 +456,15 @@ func _physics_process(delta: float) -> void:
 		_on_buff_cast(id)
 	if _poison_ticks(delta):
 		return
-	var mana := Sim.auto_mana(save)
+	var mana := Sim.auto_mana(save, _combo.next_slot)
 	if mana > 0:
 		_after_mana(mana)
 	_hp_text.text = "HP %d / %d" % [floori(save.hp), Sim.max_hp(save)]
 	_mp_text.text = "MP %d / %d" % [floori(save.mp), Sim.max_mp(save)]
-	_cooldown = maxf(0.0, _cooldown - delta)
+	if _combo_left > 0.0:
+		_combo_left -= delta
+		if _combo_left <= 0.0:
+			_clear_combo_count()
 	_advance_attack()
 	_player.auto_drive = true
 	if auto:
@@ -415,8 +474,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _auto_hunt(delta: float) -> void:
-	if _atk_frame >= 0:
+	if _combo.move != null and (_combo.frame < _combo.move.strike_frames[-1] or _hitstop > 0):
 		_player.drive = 0.0
+		if is_instance_valid(_engaged) and _engaged.alive and _can_mob_attack(_engaged):
+			_engage(_engaged, delta)
 		return
 	if _player.is_on_floor() or not is_instance_valid(_target) or not _target.alive:
 		_target = _pick_target()
@@ -427,11 +488,14 @@ func _auto_hunt(delta: float) -> void:
 	if _in_range(_target):
 		_player.drive = 0.0
 		_player.face(_target.position.x < _player.global_position.x)
-		_engage(_target, delta)
-		if _cooldown <= 0.0:
-			_start_attack(_target)
+		if _can_mob_attack(_target):
+			_engage(_target, delta)
+		else:
+			_engaged = null
+		if not save.dead and _combo.can_start():
+			_start_attack(_target.position.x < _player.global_position.x)
 	else:
-		if _in_reach(_target):
+		if _can_mob_attack(_target):
 			_engage(_target, delta)  # a ranged monster shoots while the player walks in
 		else:
 			_engaged = null
@@ -444,6 +508,8 @@ func _manual_play(delta: float) -> void:
 	_player.drive = axis
 	if Input.is_action_just_pressed(&"attack"):
 		_manual_attack()
+	if _combo.buffered and _combo.can_start():
+		_start_attack(axis < 0.0 if absf(axis) > 0.1 else _player_art.flip_h)
 	if Input.is_action_just_pressed(&"drop"):
 		_player.drop_down()
 	if Input.is_physical_key_pressed(KEY_SHIFT):
@@ -452,11 +518,6 @@ func _manual_play(delta: float) -> void:
 		_engage(_engaged, delta)
 		return
 	var near := _nearest_in_range()
-	if near == null:
-		for mob in _mobs.get_children():
-			if _in_reach(mob):
-				near = mob
-				break
 	if near:
 		_engage(near, delta)
 	else:
@@ -464,17 +525,9 @@ func _manual_play(delta: float) -> void:
 
 
 func _manual_attack() -> void:
-	if auto or save.dead or _cooldown > 0.0 or _atk_frame >= 0:
+	if auto or save.dead:
 		return
-	var left: bool = _player_art.flip_h
-	var best: Node2D
-	for mob in _mobs.get_children():
-		var dx: float = mob.position.x - _player.global_position.x
-		if mob.alive and absf(mob.position.y - _player.global_position.y) < 28.0 and absf(dx) <= Sim.attack_reach(save) + 6.0 \
-				and (dx < 4.0 if left else dx > -4.0):
-			if best == null or absf(dx) < absf(best.position.x - _player.global_position.x):
-				best = mob
-	_start_attack(best)
+	_combo.buffered = true
 
 
 func _manual_jump() -> void:
@@ -507,27 +560,28 @@ func _engage(mob: Node2D, delta: float) -> void:
 ## Melee lunges; a ranged monster out of melee reach fires a shot and the hit lands when it arrives.
 func _mob_attack(mob: Node2D, heavy: bool) -> void:
 	var dx: float = absf(mob.position.x - _player.global_position.x)
-	if heavy and not auto and (not _player.is_on_floor() or not _in_range(mob)):
+	if heavy and not auto and (not _player.is_on_floor() or not _can_mob_attack(mob)):
 		_pop("MISS", _player.global_position + Vector2(0, -50), "skillname")
 		return
-	if Sim.MOBS[mob.mob_id].pattern != "ranged" or dx <= ATTACK_RANGE + 6.0:
+	if Sim.MOBS[mob.mob_id].pattern != "ranged" or dx <= Sim.MELEE_REACH + 6.0:
 		_mob_hits_player(mob, heavy)
 		return
 	_shot.global_position = mob.position + Vector2(0, -14)
 	_shot.visible = true
-	var t := create_tween()
-	t.tween_property(_shot, "global_position", _player.global_position + Vector2(0, -16), SHOT_SECONDS)
-	t.tween_callback(func():
+	if _shot_tween != null:
+		_shot_tween.kill()
+	_shot_tween = create_tween()
+	_shot_tween.tween_property(_shot, "global_position", _player.global_position + Vector2(0, -16), SHOT_SECONDS)
+	_shot_tween.tween_callback(func():
 		_shot.visible = false
 		if is_instance_valid(mob) and not save.dead:
 			_mob_hits_player(mob, heavy, false))
 
 
-## A ranged monster in shooting reach on the player's level.
-func _in_reach(mob: Node2D) -> bool:
+func _can_mob_attack(mob: Node2D) -> bool:
 	var p := _player.global_position
-	return mob.alive and Sim.MOBS[mob.mob_id].pattern == "ranged" and absf(mob.position.x - p.x) <= Sim.RANGED_REACH \
-		and absf(mob.position.y - p.y) < SAME_LEVEL
+	var reach := Sim.RANGED_REACH if Sim.MOBS[mob.mob_id].pattern == "ranged" else Sim.MELEE_REACH
+	return mob.alive and absf(mob.position.x - p.x) <= reach and absf(mob.position.y - p.y) < SAME_LEVEL
 
 
 ## Poison damage over time; a number every second. Returns true when it killed the player.
@@ -559,7 +613,7 @@ func _nearest_in_range() -> Node2D:
 	var nearest := INF
 	for mob in _mobs.get_children():
 		var distance := _player.global_position.distance_squared_to(mob.global_position)
-		if mob.alive and _in_range(mob) and distance < nearest:
+		if _can_mob_attack(mob) and distance < nearest:
 			best = mob
 			nearest = distance
 	return best
@@ -604,105 +658,231 @@ func _steer(mob: Node2D) -> void:
 
 # --- attack frames (spec §8.2) -------------------------------------------------------------------------------
 
-## Starts a swing (target may be null: a manual whiff). Damage lands on the impact frame.
-func _start_attack(mob: Node2D) -> void:
-	_cooldown = Sim.ATTACK_INTERVAL
-	_atk_frame = 0
-	_atk_target = mob
-	_atk_left = mob.position.x < _player.global_position.x if mob else _player_art.flip_h
+func _start_attack(left: bool) -> void:
+	var cast := Sim.begin_cast(save, _combo.next_slot)
+	_combo.start(cast.move)
+	_cast_skill = cast.skill
+	_cast_level = cast.level
+	_cast_style = Sim.weapon_style(save)
+	_flight_active = false
+	_spell_landed = false
+	_atk_left = left
 	_player.face(_atk_left)
-	var item: Dictionary = Sim.ITEMS[Sim.weapon_id(save)]
-	_weapon.texture = _icon(Sim.weapon_id(save))
-	_weapon.offset = Vector2(0, -_weapon.texture.get_height() * 0.4) if Sim.weapon_id(save) == "wood_sword" else Vector2(14, -14)
-	_weapon.modulate = Color(item.tint)
-	_weapon.visible = true
+	var key := Sim.weapon_id(save)
+	_weapon.texture = _icon(key)
+	_weapon.offset = Vector2.ZERO
+	_weapon.modulate = Color(Sim.ITEMS[key].tint)
+	_weapon.show()
 	_pose_weapon()
+	_cast_fx.begin(_cast_style, _combo.move, _weapon.modulate, _weapon.global_position)
+	if _cast_style.delivery != Style.Delivery.BLADE and _combo.move.launch_frame == 0:
+		_launch_flight()
+	_cast_serial += 1
 	_player_art.scale = Vector2(0.94, 1.06)
 	_sfx.play(&"swing")
+	if _cast_skill != "":
+		_pop(Sim.SKILLS[_cast_skill].name, _player.global_position + Vector2(-10, -78), "skillname")
 
 
 func _advance_attack() -> void:
-	if _atk_frame < 0:
-		return
+	var previous := _combo.move
+	_combo.tick(auto)
 	if _hitstop > 0:
 		_hitstop -= 1
 		if _hitstop == 0:
 			_player_art.speed_scale = 1.0
+	var move := _combo.move
+	if move == null:
+		if previous != null:
+			_hide_weapon()
 		return
-	_atk_frame += 1
+	var frame := _combo.frame
 	_pose_weapon()
-	if _atk_frame == STARTUP_FRAMES:
-		_impact()
-	elif _atk_frame > STARTUP_FRAMES:
-		var k := float(_atk_frame - STARTUP_FRAMES) / RECOVERY_FRAMES
-		_player_art.scale = Vector2(1.12, 0.9).lerp(Vector2.ONE, k)
-		_weapon.modulate.a = 1.0 - k * k
-	if _atk_frame >= STARTUP_FRAMES + RECOVERY_FRAMES:
-		_end_attack()
+	var last := move.strike_frames[-1]
+	var strike := move.strike_frames.find(frame)
+	if _cast_style.delivery == Style.Delivery.BLADE:
+		if strike >= 0:
+			_swing_blade(move, strike)
+	else:
+		_advance_ranged(move, frame, strike)
+	if frame > last:
+		var recovery := float(frame - last) / (move.end_frame - last)
+		_player_art.scale = Vector2(1.12, 0.9).lerp(Vector2.ONE, recovery)
+		_weapon.modulate.a = 1.0 - recovery * recovery
 
 
-func _end_attack() -> void:
-	_atk_frame = -1
-	_atk_target = null
-	_hitstop = 0
-	_weapon.visible = false
+func _hide_weapon() -> void:
+	_flight_hits.clear()
+	_end_flight()
+	_weapon.hide()
 	_player_art.scale = Vector2.ONE
 	_player_art.speed_scale = 1.0
 
 
+func _reset_combat() -> void:
+	_combo.reset()
+	_hitstop = 0
+	_cast_serial = 0
+	_hide_weapon()
+	_cast_fx.clear()
+	_clear_combo_count()
+	_spark.emitting = false
+	_spark.hide()
+	if _shot_tween != null:
+		_shot_tween.kill()
+	_shot.hide()
+
+
 func _pose_weapon() -> void:
-	var angle: float = WEAPON_KEYS[-1][1]
-	for i in WEAPON_KEYS.size() - 1:
-		var a: Array = WEAPON_KEYS[i]
-		var b: Array = WEAPON_KEYS[i + 1]
-		if _atk_frame >= a[0] and _atk_frame < b[0]:
-			angle = lerpf(a[1], b[1], float(_atk_frame - a[0]) / (b[0] - a[0]))
-			break
+	var style := _cast_style
+	var frame := _combo.frame
+	var first := _combo.move.strike_frames[0]
+	var angles := style.angles
+	var windup := float(frame) / first
+	var angle := lerpf(angles.x, angles.y, windup) if frame < first else angles.z
 	var dir := -1.0 if _atk_left else 1.0
-	_weapon.global_position = _player.global_position + Vector2(dir * 4.0, -18.0)
-	var weapon_scale := 27.0 / _weapon.texture.get_height() if Sim.weapon_id(save) == "wood_sword" else 0.36
-	_weapon.scale = Vector2(dir * weapon_scale, weapon_scale)
+	var grip := Vector2(style.grip.x * dir, style.grip.y)
+	_weapon.global_position = _player.global_position + grip
+	var zoom := style.weapon_height / _weapon.texture.get_height()
+	_weapon.scale = Vector2(dir * zoom, zoom)
 	_weapon.rotation = deg_to_rad(angle) * dir
 
 
-## The impact frame: damage, numbers, sparks, knockback, slash, sound, shake, then hitstop.
-func _impact() -> void:
-	var mob := _atk_target
-	var reach := Sim.attack_reach(save) + 10.0
-	if mob == null or not mob.alive or absf(mob.position.x - _player.global_position.x) > reach \
-			or absf(mob.position.y - _player.global_position.y) >= (SAME_LEVEL if auto else 28.0):
-		_swing(_atk_left, false)
+func _swing_blade(move: Move, strike: int) -> void:
+	var dir := -1.0 if _atk_left else 1.0
+	var angle := float(strike) * 0.25
+	if not move.cast_variants.is_empty():
+		angle += deg_to_rad(move.cast_variants[posmod(_cast_serial - 1, move.cast_variants.size())])
+	var half_angle := deg_to_rad(_cast_style.blade_half_angle)
+	var origin := _player.global_position + Vector2(0.0, -17.0)
+	var targets := AttackPath.blade(_mobs.get_children(), origin, dir, angle, half_angle, _cast_style.reach)
+	_cast_fx.blade(origin, dir, angle, _cast_style.reach, half_angle)
+	if targets.is_empty():
 		return
-	var res := Sim.attack(save, mob.mob_id, _rng)
-	var targets := [mob]
-	for other in _mobs.get_children():
-		if targets.size() >= Sim.max_targets(res.skill):
-			break
-		var offset: Vector2 = other.global_position - _player.global_position
-		if other != mob and other.alive and absf(offset.y) < 28.0 and absf(offset.x) <= reach and (offset.x < 0) == _atk_left:
-			targets.append(other)
+	targets.resize(mini(move.targets, targets.size()))
+	var offset := move.strike_offsets[strike] if strike < move.strike_offsets.size() else Vector2(0, -15)
+	var contact := targets[0].global_position + Vector2(offset.x * dir, offset.y)
+	_apply_strike(move, strike, targets, origin.x, contact)
+
+
+func _advance_ranged(move: Move, frame: int, strike_at_frame: int) -> void:
+	var first := move.strike_frames[0]
+	var spell := _cast_style.delivery == Style.Delivery.SPELL
+	if spell and frame > first:
+		if _spell_landed and strike_at_frame > 0:
+			_spell_burst(move, strike_at_frame, null)
+		return
+	var strike := 0
+	while strike < move.strike_frames.size() and move.strike_frames[strike] < frame:
+		strike += 1
+	if strike == move.strike_frames.size():
+		return
+	var end := move.strike_frames[strike]
+	var launch := move.launch_frame if strike == 0 else maxi(move.strike_frames[strike - 1] + 1, end - (first - move.launch_frame))
+	if frame == launch:
+		_launch_flight()
+	if frame <= launch or not _flight_active:
+		return
+
+	var progress := float(frame - launch) / maxi(1, end - launch)
+	var reach := maxf(1.0, _cast_style.reach - absf(_cast_style.grip.x))
+	var tip := _flight_from + _flight_heading * reach * progress
+	var ray := PhysicsRayQueryParameters2D.create(_flight_tip, tip, SOLID_TERRAIN, [_player.get_rid()])
+	var wall := _player.get_world_2d().direct_space_state.intersect_ray(ray)
+	if not wall.is_empty():
+		tip = wall.position
+	var contacts := AttackPath.projectile(_mobs.get_children(), _flight_tip, tip, _cast_style.projectile_radius, _flight_hits)
+	var facing := -1.0 if _atk_left else 1.0
+	var launch_x := _flight_from.x - _cast_style.grip.x * facing
+	for contact in contacts:
+		var target: Mob = contact.mob
+		if (target.hurt_center().x - launch_x) * facing < 0.0:
+			continue
+		var at := _flight_tip.lerp(tip, contact.time)
+		if spell:
+			_spell_landed = true
+			_spell_center = at
+			_end_flight()
+			_spell_burst(move, strike, target)
+			return
+		var targets: Array[Mob] = [target]
+		_flight_hits.append(target)
+		_cast_fx.burst(at, 13.0)
+		_apply_strike(move, strike, targets, _flight_from.x, at)
+		if _flight_hits.size() >= move.targets:
+			_end_flight()
+			return
+
+	_flight_tip = tip
+	_cast_fx.travel(tip, _flight_heading)
+	if frame == end or not wall.is_empty():
+		_end_flight()
+
+
+func _launch_flight() -> void:
+	_flight_from = _weapon.global_position
+	_flight_tip = _flight_from
+	var facing := -1.0 if _atk_left else 1.0
+	_flight_heading = Vector2(facing, 0.0)
+	var nearest := INF
+	for mob: Mob in _mobs.get_children():
+		if not mob.alive:
+			continue
+		var offset := mob.hurt_center() - _flight_from
+		var ahead := offset.x * facing
+		if ahead > 0.0 and absf(offset.y) <= AIM_HEIGHT and offset.length() <= _cast_style.reach and ahead < nearest:
+			nearest = ahead
+			var radius := mob.world_hurt_radius() + _cast_style.projectile_radius
+			_flight_heading = offset.normalized() if absf(offset.y) > radius else Vector2(facing, 0.0)
+	_flight_hits.clear()
+	_flight_active = true
+	_cast_fx.travel(_flight_tip, _flight_heading)
+
+
+func _end_flight() -> void:
+	_flight_active = false
+	_cast_fx.stop_flight()
+
+
+func _spell_burst(move: Move, strike: int, direct_hit: Mob) -> void:
+	var radius := _cast_style.blast_radius if move.targets > 1 else 17.0
+	var targets := AttackPath.blast(_mobs.get_children(), _spell_center, radius)
+	if direct_hit != null:
+		targets.erase(direct_hit)
+		targets.push_front(direct_hit)
+	targets.resize(mini(move.targets, targets.size()))
+	_cast_fx.burst(_spell_center, radius)
+	_apply_strike(move, strike, targets, _flight_from.x, _spell_center)
+
+
+func _apply_strike(move: Move, strike: int, targets: Array[Mob], from_x: float, spark_at: Vector2) -> void:
 	var crit := false
 	var killed := false
-	var stop: int = HITSTOP.hit
+	var stop := 0
+	var hit_count := 0
 	for target in targets:
-		var hits: Array = res.hits if target == mob else Sim.secondary_hits(save, target.mob_id, res.skill, _rng)
-		var result := _land_hits(target, hits, res.skill)
+		var hits := Sim.roll_strike(save, target.mob_id, move, _cast_level, strike, _rng)
+		var result := _land_hits(target, hits, _cast_skill, from_x)
 		crit = crit or result.crit
 		killed = killed or result.killed
 		stop = maxi(stop, result.stop)
-	_spark.global_position = mob.position + Vector2((8.0 if _atk_left else -8.0), -12.0)
-	_spark.color = Color(1, 0.6, 0.35) if res.skill != "" or crit else Color(1, 0.92, 0.65)
-	_spark.amount = 18 if res.skill != "" or crit else 10
+		hit_count += result.count
+	if hit_count == 0:
+		return
+	_combo_hits += hit_count
+	_combo_left = COMBO_SECONDS
+	_combo_count.text = "%d HIT COMBO!" % _combo_hits
+	_combo_count.visible = _combo_hits > 1
+	_spark.global_position = spark_at
+	_spark.color = Color(1, 0.6, 0.35) if _cast_skill != "" or crit else Color(1, 0.92, 0.65)
+	_spark.amount = 18 if _cast_skill != "" or crit else 10
+	_spark.show()
 	_spark.restart()
-	_swing(_atk_left, res.skill != "")
-	if res.skill != "":
-		_pop(Sim.SKILLS[res.skill].name, _player.global_position + Vector2(-10, -78), "skillname")
-	_sfx.play_impact(crit, res.skill != "")
-	# Step-in melee lunge & aerial hit stall so consecutive slashes press forward instead of whiffing.
-	if Sim.attack_reach(save) <= 45.0:
-		_player.apply_step_lunge(-1.0 if _atk_left else 1.0, 95.0 if res.skill != "" else 68.0)
+	_sfx.play_impact(crit, _cast_skill != "")
+	if _cast_style.delivery == Style.Delivery.BLADE:
+		_player.apply_step_lunge(-1.0 if _atk_left else 1.0, 95.0 if _cast_skill != "" else 68.0)
 		_player.apply_air_stall()
-	_hitstop = stop
+	_hitstop = maxi(_hitstop, stop)
 	_player_art.speed_scale = 0.0
 	_player_art.scale = Vector2(1.12, 0.9)
 	if killed:
@@ -713,22 +893,29 @@ func _impact() -> void:
 		_rig.shake(Vector2.RIGHT, 2.0, 0.11, 30.0)
 		_rig.play_zoom_punch(0.028)
 		_haptics.buzz(0)
-	elif res.skill != "":
+	elif _cast_skill != "":
 		_rig.play_zoom_punch(0.016)
 
 
-func _land_hits(mob: Node2D, hits: Array, skill: String) -> Dictionary:
+func _clear_combo_count() -> void:
+	_combo_hits = 0
+	_combo_left = 0.0
+	_combo_count.hide()
+
+
+func _land_hits(mob: Node2D, hits: Array, skill: String, from_x: float) -> Dictionary:
 	var crit := false
+	var total := 0
+	var count := 0
 	for i in hits.size():
 		var h: Dictionary = hits[i]
 		crit = crit or h.crit
+		total += h.dmg
+		count += 1 if h.dmg > 0 else 0
 		var style := "crit" if h.crit else ("skill" if skill != "" and i == 0 else "dmg")
 		var shown: String = _format_dmg(int(h.dmg) * VISUAL_DMG_SCALE) if h.dmg else "MISS"
 		_pop_stacked(mob, shown, style, float(i) * 0.055)
 	var killed := false
-	var total := 0
-	for h in hits:
-		total += h.dmg
 	var stop: int = HITSTOP.hit
 	if crit:
 		stop = HITSTOP.crit
@@ -737,10 +924,10 @@ func _land_hits(mob: Node2D, hits: Array, skill: String) -> Dictionary:
 		killed = true
 	if total > 0:
 		var knock := 16.0 if (skill != "" or crit) else 10.0
-		mob.take_hit(total, _player.global_position.x, stop / 60.0, knock)
+		mob.take_hit(total, from_x, stop / 60.0, knock)
 	if killed:
 		_on_kill(mob)
-	return {"crit": crit, "killed": killed, "stop": stop}
+	return {"crit": crit, "killed": killed, "stop": stop, "count": count}
 
 
 static func _format_dmg(v: int) -> String:
@@ -800,7 +987,7 @@ func _mob_hits_player(mob: Node2D, heavy := false, lunge := true) -> void:
 
 func _on_kill(mob: Node2D) -> void:
 	_sfx.play(&"kill")
-	var r := Sim.kill_rewards(mob.mob_id, _rng)
+	var r := Sim.kill_rewards(mob.mob_id, _rng, save)
 	var g := Sim.gain(save, r)
 	_spawn_drops(mob.position, r, g)
 	_pop("+%d EXP" % r.xp, mob.position + Vector2(0, -52), "exp", 0.15)
@@ -889,7 +1076,7 @@ func _after_drink(healed: int) -> void:
 
 func _on_death() -> void:
 	_sfx.play(&"death")
-	_end_attack()
+	_reset_combat()
 	_player.set_downed(true)
 	_target = null
 	_engaged = null
@@ -1148,6 +1335,7 @@ func _open_skills() -> void:
 
 func _fill_skills() -> void:
 	_clear(_skill_list)
+	_refresh_combo_slots()
 	_sp_label.text = "%s・SP %d" % [Sim.JOBS[save.job].name, save.sp]
 	_skill_auto.set_pressed_no_signal(save.skill_auto)
 	_skill_auto.text = "自動學習：%s" % ("開" if save.skill_auto else "關")
@@ -1175,7 +1363,8 @@ func _skill_text(id: String, lv: int) -> String:
 	var text := ""
 	match sk.kind:
 		"attack":
-			text = sk.text % roundi(v.call("mult") * 100.0)
+			var move: Move = Sim.MOVES.skills[id]
+			return sk.text % roundi(move.multiplier(lv) * 100.0) + "・MP %.1f" % move.mana_cost(lv)
 		"buff":
 			var key := "guard" if sk.has("guard") else "watk"
 			var amount: float = v.call(key) * (100.0 if key == "guard" else 1.0)
@@ -1204,6 +1393,28 @@ func _learn(id: String) -> void:
 func _set_main(id: String) -> void:
 	save.main = id
 	_fill_skills()
+	write_save()
+
+
+func _combo_button(slot: int) -> Button:
+	return _combo_slots.get_node("Actions/Slot%d" % (slot + 1))
+
+
+func _refresh_combo_slots() -> void:
+	for slot in Combo.STEP_COUNT:
+		var id := Sim.combo_skill(save, slot)
+		var name: String = Sim.SKILLS[id].name if id != "" else "普攻"
+		if save.combo[slot] == Sim.MAIN_SLOT:
+			name = "主攻（%s）" % name
+		_combo_button(slot).text = "第 %d 段　%s" % [slot + 1, name]
+
+
+func _cycle_combo_slot(slot: int) -> void:
+	var choices := Sim.combo_choices(save)
+	save.combo[slot] = choices[(choices.find(save.combo[slot]) + 1) % choices.size()]
+	_refresh_combo_slots()
+	_refresh_hud()
+	write_save()
 
 
 func _on_skill_auto(on: bool) -> void:
@@ -1246,8 +1457,12 @@ func _fill_shop() -> void:
 		var item: Dictionary = Sim.ITEMS[key]
 		var title: String = item.name + (" ×%d" % Sim.SHOP[i][1] if Sim.SHOP[i][1] > 1 else "")
 		var locked: bool = item.get("req", 1) > save.lv
-		_row(_shop_list, title, ("需要 Lv.%d・" % item.req if locked else "") + _item_text(key) + ("・商店貨固定數值" if Sim.is_gear(key) else ""), "%d 楓幣" % Sim.SHOP[i][2],
-			not locked and save.meso >= Sim.SHOP[i][2], _buy.bind(i))
+		var usable := Sim.usable_gear(save, key)
+		var restriction := "需要 Lv.%d・" % item.req if locked else ""
+		if not usable:
+			restriction = "需要對應武器的職業・"
+		_row(_shop_list, title, restriction + _item_text(key) + ("・商店貨固定數值" if Sim.is_gear(key) else ""),
+			"%d 楓幣" % Sim.SHOP[i][2], usable and not locked and save.meso >= Sim.SHOP[i][2], _buy.bind(i))
 	for i in save.gear.size():
 		var g: Dictionary = save.gear[i]
 		var locked: bool = g.get("locked", false)
@@ -1490,6 +1705,7 @@ func _take_job(index: int) -> void:
 	var opts := Sim.job_options(save)
 	if index >= opts.size() or not Sim.advance(save, opts[index].job):
 		return
+	_reset_combat()
 	_sfx.play(&"job")
 	UiAnim.burst([_job_a, _job_b, %JobC][index])
 	_show_toast("轉職成為%s！" % Sim.JOBS[save.job].name)
@@ -1503,6 +1719,7 @@ func _take_job(index: int) -> void:
 
 func _on_auto_toggled(on: bool) -> void:
 	auto = on
+	_combo.buffered = false
 	_auto_button.text = "自動中" if on else "手動"
 	_manual.visible = not on
 	_player.drive = 0.0
@@ -1762,6 +1979,8 @@ func _potion_rate(k: Dictionary) -> String:
 func _icon(key: String) -> Texture2D:
 	if key == "wood_sword":
 		return preload("res://art/hd/wood_sword.png")
+	if Sim.ITEMS[key].get("family", "") == "staff":
+		return preload("res://assets/items/field_staff.svg")
 	return load("res://assets/items/%s.png" % Sim.ITEMS[key].icon)
 
 
@@ -1777,7 +1996,7 @@ func _pop_stacked(mob: Node2D, value: String, style: String, delay := 0.0) -> vo
 func _pop(value: String, at: Vector2, style := "dmg", delay := 0.0) -> void:
 	var n: Control
 	while not _num_pool.is_empty():
-		var cand: Control = _num_pool.pop_back()
+		var cand: Variant = _num_pool.pop_back()
 		if is_instance_valid(cand):
 			n = cand
 			break
@@ -1811,18 +2030,6 @@ func _flash_player(color: Color) -> void:
 
 
 ## The slash arc: wider and warmer for a skill hit.
-func _swing(left: bool, skill: bool) -> void:
-	_slash.global_position = _player.global_position + Vector2(-14 if left else 14, -20)
-	var size := 1.5 if skill else 1.0
-	_slash.scale = Vector2((-1 if left else 1) * size, size)
-	_slash.color = Color(1, 0.7, 0.45, 0.95) if skill else Color(1, 0.97, 0.82, 0.95)
-	_slash.modulate.a = 1.0
-	_slash.rotation = -0.6 * signf(_slash.scale.x)
-	var t := create_tween()
-	t.tween_property(_slash, "rotation", 0.7 * signf(_slash.scale.x), 0.12)
-	t.parallel().tween_property(_slash, "modulate:a", 0.0, 0.18)
-
-
 ## Toast grows from its center, holds, fades (UI standard §1, §5, §7).
 func _show_toast(text: String) -> void:
 	_toast.text = text

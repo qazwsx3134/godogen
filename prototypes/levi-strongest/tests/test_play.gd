@@ -36,8 +36,10 @@ func _run() -> void:
 	await _test_ui_and_pause()
 	await _test_ten_shots()
 	await _test_preview_matches_flight()
+	await _test_grapple_hook()
 	await _test_kills()
 	await _test_wall_shields()
+	await _test_launch_feel()
 	for path in ["user://test_play_talents.json", "user://test_play_armory.json", "user://test_play_profile.json"]:
 		for suffix in ["", ".bak"]:
 			DirAccess.remove_absolute(path + suffix)
@@ -259,12 +261,49 @@ func _test_preview_matches_flight() -> void:
 		_expect(contacts[1].distance_to(predicted[2]) < 1.5, "second predicted rebound matches real flight")
 
 
+## ODM grapple (user 2026-12-11): the launch first fires a hook straight ahead onto the solid Levi will strike; he
+## creeps until it lands, then the reel pulls at full speed. Each bounce fires a new hook along the rebound onto the
+## next solid he strikes; landing lets go.
+func _test_grapple_hook() -> void:
+	await _fresh(false)
+	var v := Vector2(1000, -150)
+	var start := levi.global_position
+	var fired: Array = []  # anchor of each hook
+	var struck: Array = []  # Levi's center at each rebound
+	levi.hook_fired.connect(func(at: Vector2) -> void: fired.append(at))
+	levi.bounced.connect(func(_p: Vector2, _b: bool) -> void: struck.append(levi.global_position))
+	levi.launch(v)
+	var a: Vector2 = fired[0] if fired else start
+	_expect(fired.size() == 1 and levi.anchored and (a - start).normalized().dot(v.normalized()) > 0.99,
+		"the launch fires a hook straight ahead")
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	await _ticks(1)
+	var creep := levi.global_position.distance_to(start)
+	_expect(creep > 0.0 and creep < v.length() * dt * 0.5, "Levi creeps while the hook flies out (%.1f px)" % creep)
+	while levi.hook_wait > 0.0 and fired.size() == 1:
+		await _ticks(1)
+	var p0 := levi.global_position
+	await _ticks(1)
+	var first_pull := levi.global_position.distance_to(p0) / (levi.velocity.length() * dt)
+	_expect(first_pull >= levi.cfg.hook_creep - 0.01 and first_pull < 0.6, "tension builds as the reel takes up the cable")
+	await _frames(2)  # process_frame fires before the nodes' _process: wait for one full frame
+	var cables: Array = main.feedback._cables
+	_expect(cables.size() == 2 and cables[0].points.size() == 2 and cables[0].points[1].distance_to(a) <= 4.01
+		and cables[0].modulate.a == 1.0, "a pair of cables reaches the anchor")
+	await _until(func() -> bool: return struck.size() >= 2, "two rebounds", 3.0)
+	var reach: float = levi.cfg.body_radius + 1.0
+	_expect(struck.size() >= 2 and fired.size() >= 2 and fired[0].distance_to(struck[0]) <= reach
+		and fired[1].distance_to(struck[1]) <= reach, "each hook bites where Levi strikes next (%s / %s)" % [fired, struck])
+	await _until_settled()
+	_expect(not levi.anchored, "landing lets go of the hook")
+
+
 func _test_kills() -> void:
 	# A fresh titan survives one max-power hit, shows the damage, and dies to the follow-up.
 	await _fresh()
 	var target: Node2D = _place([SPAWN + Vector2(0, -150)])[0]
 	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
-	await _ticks(12)
+	await _until(func() -> bool: return not hit_damage.is_empty(), "first hit", 1.0)
 	_expect(hit_damage.size() == 1 and not target.dead, "one max-power hit does not kill (dealt %s)" % [hit_damage])
 	_expect(hit_damage.size() == 1 and is_equal_approx(target.hp, target.max_hp - hit_damage[0]), "hit lowers HP by the shown damage")
 	_expect(hit_damage.size() == 1 and hit_damage[0] > 20.0, "fast hit deals boosted damage")
@@ -304,6 +343,7 @@ func _test_kills() -> void:
 	await _fresh()
 	var trio := _place([SPAWN + Vector2(0, -45), SPAWN + Vector2(0, -48), SPAWN + Vector2(0, -51)], 1.0)
 	levi.launch(Vector2(0, -1000))
+	levi.hook_wait = -levi.REEL_RAMP  # fully tensioned reel
 	await _ticks(1)
 	_expect(kills == 3 and levi.combo == 3, "three kills in one tick each count once (%d)" % kills)
 	_expect(is_instance_valid(trio[0]) and not trio[0].take_hit(99.0) and kills == 3, "dead titan cannot be killed again")
@@ -323,3 +363,27 @@ func _test_wall_shields() -> void:
 	await _ticks(30)
 	_expect(not titan.dead and kills == 0, "titan behind a tree is not hit through it")
 	_expect(levi.velocity.y > 0.0, "tree reflects Levi")
+
+
+## Launch stretches Levi and ticks the phone; landing squashes and both spring back; a kill buzzes harder; being
+## hurt freezes combat for a moment.
+func _test_launch_feel() -> void:
+	await _fresh()
+	var buzzes: Array[float] = []
+	main.feedback.haptics.vibrated.connect(func(_ms: int, amp: float) -> void: buzzes.append(amp))
+	_place([SPAWN + Vector2(0, -150)], 1.0)
+	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
+	_expect(main.feedback.pop < -0.5, "launch stretches the body (pop %.2f)" % main.feedback.pop)
+	_expect(buzzes.size() >= 1 and buzzes[0] < 0.5, "launch is a light buzz (%s)" % [buzzes])
+	await _until(func() -> bool: return kills > 0, "first kill", 1.0)
+	_expect(kills == 1 and buzzes.size() >= 2 and buzzes[-1] > buzzes[0], "a kill buzzes harder than the launch (%s)" % [buzzes])
+	var landed: Array[float] = []
+	levi.shot_finished.connect(func(_id: int, _k: int, _r: StringName) -> void: landed.append(main.feedback.pop))
+	await _until_settled()
+	var landed_pop: float = landed[0] if landed.size() > 0 else 0.0
+	_expect(landed_pop > 0.3, "landing squashes the body (pop %.2f)" % landed_pop)
+	await create_timer(0.4).timeout
+	_expect(absf(main.feedback.pop) < 0.01, "the body springs back to rest (pop %.3f)" % main.feedback.pop)
+	await create_timer(0.2).timeout  # past the hit-stop cooldown
+	main.feedback.player_hurt(levi.global_position)
+	_expect(main.clock.hit_stop_left > 0.0, "being hurt freezes combat briefly")

@@ -1,0 +1,59 @@
+# Cozy Isle 開發進度與交接狀態
+
+## 2026-12-11｜master｜階段性收斂與交接總結（未提交）
+
+- **專案與分支**：`prototypes/cozy-isle/`（分支 `master`，尚未 commit，亦未 push）。
+- **目標平台與方向**：Godot 4.7 原生手機橫式（`Mobile` Vulkan/Metal 渲染器，**不做 Web 版**）。
+
+### 已完成（可直接開 Godot 試玩）
+1. **規格與流程文件**：
+   - [`docs/SPEC.md`](docs/SPEC.md)（Rev 2：技術路線研究、Low-Poly＋像素貼圖規範、效能預算、Pending 狀態機、5 人試玩門檻）。
+   - [`docs/M2-ROADMAP.md`](docs/M2-ROADMAP.md)（M2-A → M2-A2 → M2-B → M2-C 正式三階段路線）。
+   - 同步更新全 repo：[`AGENTS.md`](../../AGENTS.md)（第三方 Addon 索引與「Blockout → Medium Polish → 改善 Loop」開發順序）、[`prototypes/GAME_DEV_FLOW.md`](../GAME_DEV_FLOW.md)、[`prototypes/godot-kit/docs/THIRD-PARTY-ADDONS.md`](../godot-kit/docs/THIRD-PARTY-ADDONS.md)（4 個開源專案選型備忘與四層管理原則）與 [`prototypes/LESSONS.md`](../LESSONS.md)（新增 5 條實戰踩坑紀錄）。
+2. **微縮世界、平滑有機地形與可擴張大島（M2-B + 進階地形）**：
+   - `scripts/island_terrain.gd` + `scripts/island_controller.gd`：以 Godot 內建 `FastNoiseLite` 生成初始地形，並以 `SurfaceTool` 建立每格 `2×2` 細分的**平滑連續有機高度場網格（`SmoothTerrainMesh`）** 與**不透明細環清澈水塘面（`ContinuousWaterPlane`）**（僅 2 個 Draw Call，告別 Voxel 方塊階梯，同時保留建築 `1×1` 格子吸附）。
+   - **島嶼擴張（`12×12 → 16×16 → 20×20`）**：點左上 **`＋擴島`** 向四周隨機生成新丘陵、水塘與花草，原建築與地形平移保留在中央，整體縮放 `IslandTerrain` 無舊邊界線。
+   - **玩家地形雕刻（`⛰ 抬高` / `⛏ 降低` / `💧 水塘`）**：即時改變地表高度與水塘，並**即時連動既有建築高度與地形自適應**（例如燈塔腳下抬高立刻展開懸崖包覆石基）。
+   - **自動避讓裝飾植披**：空草地隨機生成小花／碎草／鵝卵石，蓋建築或鋪參道自動隱藏讓位，拆除後長回。
+3. **Kenney Retro Fantasy + Urban 積木組裝管線與 9 款建築**：
+   - 透過 [`data/building_recipes.json`](data/building_recipes.json) + [`tools/assemble_kit_buildings.gd`](tools/assemble_kit_buildings.gd) 自動組裝 GLB、強制 `Nearest` 像素濾鏡與統一暖色調。
+   - **9 款建築**：暖木小舍（GLB）、石磚望樓（GLB）、翠綠松木（GLB，支援 `0.6×～2.2×` 調高）、復古小店（Urban GLB，含遮雨棚與二樓陽台）、木造圍籬（四向自動連段＋漂浮綠色 `[＋]` 連點延長）、庭院暖燈（3D 火焰粒子＋無陰影 `OmniLight3D` 上限 16 盞）、懸崖燈塔（臨崖自動展開石砌基座＋夜間旋轉暖光）、微縮神社與朱紅鳥居（插下自動鋪設白砂石板參道與石砌台基）。
+4. **核心操作手感、極簡抽屜 UI 與 `/game-feel` 回饋（M2-A + M2-A2）**：
+   - **Q 彈互動縮放抽屜 UI**：所有按鈕掛載 [`scripts/cozy_button.gd`](scripts/cozy_button.gd)（繼承 `JuicyButton`）；平常螢幕 95% 淨空，底部只留 **`[🏠 建造]`** 與 **`[⛰ 地形]`** 兩顆按鈕，點擊才以 `TRANS_BACK` 彈跳展開清單抽屜，選取／拖曳建築後自動收合。
+   - **防誤觸與精準點選**：支援按住卡片／物件直接拖曳滑格、編輯暫停自轉、雙指 Pinch Guard、3D AABB 精準點中高台／邊角屋頂、挪動原物件呈現真正 `TRANSPARENCY_ALPHA` 半透明、點島外空白天空關閉泡泡、10 步 Undo 與清空二次確認。
+   - **`/game-feel` 與附圖風格畫質**：建築從 `+2.15m` 重力落下 → 觸地彈性壓扁回彈 → 腳下噴出 3D 塵土飛揚粒子環 → Camera `trauma^2` 微震 → 木質「咚！」合成落地音＋手機輕震；搭配《歧路旅人》移軸奶油景深、電影暖暗角、星夜螢火蟲／晴晝浮塵、`cozy_grass.gdshader`（苔蘚格紋＋坡度露岩＋泥沙岸緣）與 Mobile 兼容純疊加細描邊 `pixel_diorama_post.gdshader`。
+   - **本機原子存檔**：`user://cozy_isle_save_v1.json`（`atomic_file.gd`），保存 `grid_size`、`terrain_seed`、`terrain_cells`、建築位置／朝向／樹高與日夜／自轉偏好，嚴格隔離 Pending 未確認狀態並向下相容舊檔。
+
+### 部分完成／尚未完成（下一步清單）
+1. **實玩檢驗核心 Loop（對應新開發順序：關卡 1）**：
+   - 目前全系統 Blockout＋核心 Medium Polish 已可完整實玩；**尚未進行真人實玩評估「核心 Loop 好不好玩、什麼會讓玩家明天還想回來改島」**（若覺得缺遊玩動機，應優先補強 Loop 再投入正式美術）。
+2. **M2-C 暖系微縮風格正式美術與貼圖重繪（尚未開始）**：
+   - 依附圖進一步精緻化樹木（如櫻花樹／多層手繪葉團）、岸邊蘆葦碎石、建築細節與自繪 `32px/m` Blockbench `.glb` 替換。
+3. **手機真機 15 分鐘效能基準測試（尚未開始）**：
+   - 尚未在目標中階 Android（Snapdragon 778G 級）／iPhone 11 實機上量測「白天庭院、夜間 16 盞燈群、滿格轉島」15 分鐘熱穩態 `p95 ≤ 16.7 ms` 幀時間，以及 DoF／描邊後製各自的實機耗時。
+4. **首輪 5 人手機玩家無協助試玩（尚未開始）**：
+   - 依 `SPEC.md §4.4` 門檻（≥4/5 完成找回、≥3/5 說出視覺微調理由）。
+5. **第二階段功能（使用者明確延期至 Gate 1 通過後）**：
+   - 真實天氣與日夜 API（Open-Meteo HTTPS 串接＋雨雪 `GPUParticles3D` 粒子與環境白噪音）。
+   - 多款預設 Terrain 主題（秋楓、冬雪、淺灘沙洲等）。
+   - 網頁版（使用者明確決定不做 Web Export）。
+
+### 驗證命令與結果／未驗證範圍
+- **最新驗證層級**：**L2（場景建置＋Headless 匯入＋16 項整合回歸＋Repo 規則檢查）**。
+- `Godot_v4.7-stable_win64_console.exe --headless --path D:\repo\godot\godogen\prototypes\cozy-isle --script res://tools/build_scenes.gd` → **`BUILD SCENES PASSED`**。
+- `Godot_v4.7-stable_win64_console.exe --headless --path D:\repo\godot\godogen\prototypes\cozy-isle --script res://tools/assemble_kit_buildings.gd` → **`ASSEMBLE KIT BUILDINGS PASSED (4 buildings)`**。
+- `Godot_v4.7-stable_win64_console.exe --headless --path D:\repo\godot\godogen\prototypes\cozy-isle --editor --quit` → exit 0，**0 SCRIPT / SHADER ERROR**。
+- `Godot_v4.7-stable_win64_console.exe --headless --path D:\repo\godot\godogen\prototypes\cozy-isle --script res://tests/test_island_poc.gd` → **`COZY ISLE POC PASSED`**（全 16 大項通過）。
+- `C:\Users\qazws\.local\bin\python3.13.exe -m unittest tests.test_repo_rules -v` → `prototypes/cozy-isle/` 0 違規（僅工作區既有 `levi-strongest` 7 檔在 ratchet 清單）。
+- **未驗證範圍**：Android/iOS 真機觸控手感與 15 分鐘熱穩態幀時間、5 人盲測、以及最終美術精緻度人工驗收。
+
+### 重要檔案
+- 文件：[`docs/SPEC.md`](docs/SPEC.md)、[`docs/M2-ROADMAP.md`](docs/M2-ROADMAP.md)、[`README.md`](README.md)
+- 場景：[`scenes/main.tscn`](scenes/main.tscn)、[`scenes/hud.tscn`](scenes/hud.tscn)、[`scenes/island_12x12.tscn`](scenes/island_12x12.tscn)、`scenes/buildings/*.tscn`
+- 腳本：[`scripts/main.gd`](scripts/main.gd)、[`scripts/island_controller.gd`](scripts/island_controller.gd)、[`scripts/island_terrain.gd`](scripts/island_terrain.gd)、[`scripts/island_grid.gd`](scripts/island_grid.gd)、[`scripts/island_save.gd`](scripts/island_save.gd)、[`scripts/hud.gd`](scripts/hud.gd)、[`scripts/cozy_button.gd`](scripts/cozy_button.gd)、[`scripts/diorama_camera.gd`](scripts/diorama_camera.gd)
+- Shader：`shaders/{pixel_diorama_post,cozy_grass,cozy_water,shrine_sand,hd2d_vignette,grid_overlay,footprint_box}.gdshader`
+- 工具與測試：[`data/building_recipes.json`](data/building_recipes.json)、[`tools/assemble_kit_buildings.gd`](tools/assemble_kit_buildings.gd)、[`tools/build_scenes.gd`](tools/build_scenes.gd)、[`tests/test_island_poc.gd`](tests/test_island_poc.gd)
+
+### 工作區未提交狀態與下一步
+- **工作區狀態**：`prototypes/cozy-isle/` 為新建未提交目錄；另更新了 `AGENTS.md`、`Progress.md`、`prototypes/GAME_DEV_FLOW.md`、`prototypes/LESSONS.md`、`prototypes/godot-kit/docs/THIRD-PARTY-ADDONS.md`；未觸碰其他原型既有修改，未自動 commit 或 push。
+- **下一步**：作者實玩檢驗「擴島＋雕刻地形＋擺放建築＋日夜光影」的核心 Loop 好不好玩；決定要優先補 Loop 玩法動機、調視覺精緻度（M2-C 櫻花／水岸／Blockbench 換皮）、或是先匯出 Android/iOS 真機量測效能。

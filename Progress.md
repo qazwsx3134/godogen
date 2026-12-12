@@ -10,7 +10,7 @@
 
 | commit | 日期 | 做了什麼 |
 |---|---|---|
-| 未提交 | 2026-12-08 | levi-strongest：依 `docs/LEVI_FAN_GAME_SPEC.md` 完成 M1～M3，再依使用者回饋重做資源與成長（迴旋技能、掉落補給、三種巨人、刀光殘影、永久天賦、裝備）；之後改成弓箭傳說式章節流程（主畫面五分頁、體力、帳號等級、10 關＋Boss、局內三選一、天使、閘門、復活），完成 Boss 與空中轉向天賦；再改成 2.5D（3D 鏡頭）、用 agent-sprite-forge 生成原創圖示／章節卡、弓箭傳說風格主題與版面；戰場再改回 2D，用 Kenney Isometric Miniature 斜視角素材（地板、城牆、石柱、8 方向 Male 角色），2.5D 畫面保留但預設關閉。rules／play／run 測試通過，等手動驗收；另修 godot-kit `camera_shake.gd` 語法錯誤；12-10 迴旋斬大絕（橫幅、加速、不減速）、撞牆撞樹裂痕、巨人慢轉身＋後頸爆擊、鋼索追擊、傷害數字彈跳，測試通過 |
+| 未提交 | 2026-12-08 | levi-strongest：依 `docs/LEVI_FAN_GAME_SPEC.md` 完成 M1～M3，再依使用者回饋重做資源與成長（迴旋技能、掉落補給、三種巨人、刀光殘影、永久天賦、裝備）；之後改成弓箭傳說式章節流程（主畫面五分頁、體力、帳號等級、10 關＋Boss、局內三選一、天使、閘門、復活），完成 Boss 與空中轉向天賦；再改成 2.5D（3D 鏡頭）、用 agent-sprite-forge 生成原創圖示／章節卡、弓箭傳說風格主題與版面；戰場再改回 2D，用 Kenney Isometric Miniature 斜視角素材（地板、城牆、石柱、8 方向 Male 角色），2.5D 畫面保留但預設關閉。rules／play／run 測試通過，等手動驗收；另修 godot-kit `camera_shake.gd` 語法錯誤；12-10 迴旋斬大絕（橫幅、加速、不減速）、撞牆撞樹裂痕、巨人慢轉身＋後頸爆擊、鋼索追擊、傷害數字彈跳，測試通過；12-11 加 Web 匯出 preset，網頁版 22 MB，headless Chromium 桌面／手機都能進第 1 關；手感補強（手機震動、發射／停下拉長壓扁、空中轉向與 Boss 時刻回饋）；檢查 Hunyuan3D＋Mixamo 兵長動作（模型 1.6 cm 要修），godot-kit 新增 anim_inspector3d 動作預覽頁；3D 畫面改第三人稱鏡頭（越肩瞄準、追尾飛行），換上 Hunyuan 兵長（模型不進 git，缺檔用 Kenney）；3D 比例改成進擊的巨人（場地 67.5×120 m、巨人 7～15 m、城牆 50 m、巨木 80 m）；戰鬥中可切換越肩／俯視鏡頭（存檔記住），拉弓時越肩鏡頭會轉向瞄準方向；俯視看得到城牆、兵長放大 5 倍；石牆與霧讓畫面不那麼卡通；巨人換成 Quaternius UAL2 人體模型（只留 4 段動作），巨木換成 Quaternius Tree_1／Tree_5；修好 Boss 殺不死（弱點分開砍時第二階段不會開始），發射／反彈／空中轉向先往正前方射勾索再被拉出去（兩條鋼索、腰間噴氣）；大地圖＋原作地形＋可破壞地形等使用者給參考，未完成清單在 levi PROGRESS 之九 |
 | 本次提交（以 `git log -1 -- prototypes/godot-ui` 查核） | 2026-11-28 | feat(godot-ui): 新增奇幻主題場景與四套 Kenney 共用素材，場景匯入和奇幻測試通過，舊 UI 測試的音效錯誤可在基準重現 |
 | 本次提交（以 `git log -1 -- AGENTS.md` 查核） | 2026-11-28 | docs(repo): 加入共用 F1 開發面板和外部 3D 素材索引的使用原則，供後續 Godot 原型套用。純文件更新 |
 | 本次提交（以 `git log -1 -- docs/mz-dream` 查核） | 2026-11-28 | docs(mz-dream): 收錄鏡頭、草地、角色遮擋的 WebGL 畫面研究與參考圖集，PNG 標頭和切框 JSON 驗證通過 |
@@ -46,6 +46,7 @@
 
 | 專案 | 現況（一句） | 進度 | 歷史 |
 |---|---|---|---|
+| cozy-isle 微縮浮空島 | 12-11 完成首版完整可玩循環（平滑有機高度場地形＋清澈水塘、12→16→20 隨機擴島、升／降／水塘雕刻即時連動建築、Kenney Retro Fantasy+Urban 積木組裝共 9 款建築、Q 彈收合抽屜 UI、`/game-feel` 落地塵土＋Trauma 微震、Mobile 像素細描邊後製與本機存檔）；匯入 0 error、`test_island_poc.gd` 全 16 項 L2 PASS，待實玩檢驗核心 Loop 後決定 M2-C 正式美術或真機效能 | [PROGRESS](prototypes/cozy-isle/PROGRESS.md) | — |
 | godot-ui 共用介面 | 12-09 商業級 UI 階段 1 地基完成、未提交：字型、單一 Theme、焦點框、kit `Modal`／`InputHint`／動畫 profile，兩個測試 ALL PASS；ABCD 風格參考圖在 `art_src/ref-20261209/` 等作者選方向，下一步是階段 2 動效與階段 3 美術 | [PROGRESS](prototypes/godot-ui/PROGRESS.md) | — |
 | godot-assets 共用素材庫 | 新增四套 Kenney UI、圖樣和開發貼圖，附包內授權與素材索引 | [PROGRESS](prototypes/godot-assets/PROGRESS.md) | — |
 | 《夢靨植人》畫面研究 | 已整理原作畫面與 Godot 做法，下一步是鏡頭、植被遮擋和躲藏的最小試作 | [PROGRESS](docs/mz-dream/PROGRESS.md) | — |
@@ -55,6 +56,7 @@
 | debt-commission 萬事屋吐槽 ADV | 故事為功能展示（橫式＋直式）與桂短篇；11-12 直式／橫式可切換與功能展示進階段落（未提交，待作者看畫面）；11-12 程式結構改善 D1–D7 完成（D3 延後），完整測試 56/57（`reading_scenes` 改動前就失敗）；介面圖待作者看畫面及手機；音效與評審 #2 仍在 TODO | [PROGRESS](prototypes/debt-commission/PROGRESS.md) | [MILESTONE](prototypes/debt-commission/MILESTONE.md) |
 | godot-kit 共用模組 | VFX 區已整併至獨立專案 `prototypes/godot-vfx`；其餘維持 Phantom Camera、可選裝 addon 與 SaveSlots | [PROGRESS](prototypes/godot-kit/PROGRESS.md) | — |
 | pixel-aquarium 像素水族箱 | 同種成魚自動配對、離線產卵與孵化；手機背包、道具回售、點按旋轉及拖曳通過 L2，採 B 木紋、葉飾及緊湊 UI，真機待驗 | [PROGRESS](prototypes/pixel-aquarium/PROGRESS.md) | — |
+| parallax-camp 森林營地 | 12-11 M3 已接入三段連段與離線結算、劍弓杖特效及弓法二轉，下一個里程碑為 M4 裝備稀有度、套裝與首領戰 | [PROGRESS](prototypes/parallax-camp/PROGRESS.md) | [MILESTONE](prototypes/parallax-camp/MILESTONE.md) |
 | walker-tps 四足戰甲 | 11-21 城市場景：廢棄大樓／塔樓（shader 窗格）、程序化柏油與彈坑、T 型路障、高架鐵道、路燈／電線桿／廢車／看板；主砲直擊 55＋濺射 5.5 m、後座力加強；L2 通過（未提交）；手感與手機效能待實玩，大樓可破壞待決定 | [PROGRESS](prototypes/walker-tps/PROGRESS.md) | — |
 | seal-meadow 蓬蓬草原 | 暖陶瓦風格與商店三視圖已定方向；可走商店、入口與路牌樣板已接入，正式 2D 紙娃娃及手機真人驗收待做，多人延後 | [PROGRESS](prototypes/seal-meadow/PROGRESS.md) | [MILESTONE](prototypes/seal-meadow/MILESTONE.md) |
 | hero-horde-idle 全員推王 | 等真人前三層、手機恢復成本與作者素材 | [PROGRESS](prototypes/hero-horde-idle/docs/PROGRESS.md) | [MILESTONE](prototypes/hero-horde-idle/docs/MILESTONE.md) |

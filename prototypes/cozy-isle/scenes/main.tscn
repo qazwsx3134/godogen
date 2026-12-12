@@ -1,0 +1,243 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_tipki"]
+[ext_resource type="Script" path="res://scripts/diorama_camera.gd" id="2_85g3d"]
+[ext_resource type="Shader" path="res://shaders/pixel_diorama_post.gdshader" id="3_choun"]
+[ext_resource type="Script" path="res://scripts/island_controller.gd" id="4_ya4ey"]
+[ext_resource type="PackedScene" path="res://scenes/island_12x12.tscn" id="5_eb6dy"]
+[ext_resource type="Shader" path="res://shaders/footprint_box.gdshader" id="6_trceg"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_a8y0u"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="8_jkv2x"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_jbj1t"]
+sky_top_color = Color(0.42, 0.68, 0.92, 1)
+sky_horizon_color = Color(0.84, 0.92, 0.96, 1)
+ground_bottom_color = Color(0.46, 0.58, 0.68, 1)
+ground_horizon_color = Color(0.76, 0.84, 0.88, 1)
+
+[sub_resource type="Sky" id="Sky_muem4"]
+sky_material = SubResource("ProceduralSkyMaterial_jbj1t")
+
+[sub_resource type="Environment" id="Environment_dp3eg"]
+background_mode = 2
+sky = SubResource("Sky_muem4")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.72
+ambient_light_energy = 0.55
+tonemap_mode = 3
+tonemap_exposure = 1.06
+glow_enabled = true
+glow_intensity = 0.85
+glow_bloom = 0.28
+glow_hdr_threshold = 0.85
+fog_enabled = true
+fog_light_color = Color(0.84, 0.9, 0.94, 1)
+fog_density = 0.0045
+fog_aerial_perspective = 0.35
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_0ld40"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 37.8
+dof_blur_far_transition = 5.5
+dof_blur_near_enabled = true
+dof_blur_near_distance = 30.2
+dof_blur_near_transition = 5.0
+dof_blur_amount = 0.2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gqmmt"]
+render_priority = 0
+shader = ExtResource("3_choun")
+shader_parameter/pixel_size = 2.0
+shader_parameter/outline_strength = 0.56
+shader_parameter/depth_threshold = 0.0042
+shader_parameter/luma_threshold = 0.16
+shader_parameter/outline_color = Color(0.11, 0.14, 0.13, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_yc10j"]
+flip_faces = true
+size = Vector2(2, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jscy8"]
+size = Vector3(12, 0.2, 12)
+
+[sub_resource type="Gradient" id="Gradient_pm3ni"]
+offsets = PackedFloat32Array(0, 0.25, 0.75, 1)
+colors = PackedColorArray(1, 0.9, 0.42, 0, 1, 0.84, 0.3, 0, 0.95, 0.98, 0.5, 0.95, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_y6deb"]
+gradient = SubResource("Gradient_pm3ni")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_og1vs"]
+emission_shape = 3
+emission_box_extents = Vector3(5.6, 1.2, 5.6)
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.12
+initial_velocity_max = 0.34
+gravity = Vector3(0, 0.04, 0)
+scale_min = 0.65
+scale_max = 1.45
+color_ramp = SubResource("GradientTexture1D_y6deb")
+turbulence_enabled = true
+turbulence_noise_strength = 0.65
+turbulence_noise_scale = 2.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2wyq8"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.8, 1.55, 0.72, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vxglm"]
+material = SubResource("StandardMaterial3D_2wyq8")
+size = Vector3(0.085, 0.085, 0.085)
+
+[sub_resource type="Gradient" id="Gradient_2f3dj"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.98, 0.88, 0, 1, 0.98, 0.88, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_yq6so"]
+gradient = SubResource("Gradient_2f3dj")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_fv21b"]
+emission_shape = 3
+emission_box_extents = Vector3(5.8, 1.6, 5.8)
+direction = Vector3(1, 0.15, 0.3)
+spread = 35.0
+initial_velocity_min = 0.16
+initial_velocity_max = 0.42
+gravity = Vector3(0, -0.02, 0)
+scale_min = 0.6
+scale_max = 1.2
+color_ramp = SubResource("GradientTexture1D_yq6so")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tel4y"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.15, 1.12, 0.95, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qkpxi"]
+material = SubResource("StandardMaterial3D_tel4y")
+size = Vector3(0.06, 0.06, 0.06)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5q0nq"]
+render_priority = 0
+shader = ExtResource("6_trceg")
+shader_parameter/is_valid = true
+shader_parameter/footprint_size = Vector2(1, 1)
+shader_parameter/valid_color = Color(0.68, 0.98, 0.82, 0.88)
+shader_parameter/invalid_color = Color(0.98, 0.36, 0.32, 0.92)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_dgi5k"]
+size = Vector2(1, 1)
+
+[node name="Main" type="Node3D" unique_id=405515449]
+script = ExtResource("1_tipki")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1519518628]
+environment = SubResource("Environment_dp3eg")
+
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=340543642]
+transform = Transform3D(0.7880108, -0.4575257, 0.41195792, 0, 0.66913056, 0.74314487, -0.6156615, -0.58560616, 0.5272821, 0, 0, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 1.35
+shadow_enabled = true
+shadow_blur = 1.6
+directional_shadow_mode = 0
+directional_shadow_max_distance = 45.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="." unique_id=1903494724]
+transform = Transform3D(-0.7880108, 0.28903556, -0.54359674, 0, 0.88294756, 0.46947157, 0.61566144, 0.36994866, -0.6957722, 0, 0, 0)
+light_color = Color(0.68, 0.82, 1, 1)
+light_energy = 0.38
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=877683336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+script = ExtResource("2_85g3d")
+
+[node name="TiltPivot" type="Node3D" parent="CameraRig" unique_id=774280605]
+transform = Transform3D(1, 0, 0, 0, 0.8480481, 0.52991927, 0, -0.52991927, 0.8480481, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/TiltPivot" unique_id=2103428666]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 34)
+attributes = SubResource("CameraAttributesPractical_0ld40")
+current = true
+fov = 18.0
+near = 1.0
+far = 140.0
+
+[node name="PixelPostQuad" type="MeshInstance3D" parent="CameraRig/TiltPivot/Camera3D" unique_id=582613402]
+material_override = SubResource("ShaderMaterial_gqmmt")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("QuadMesh_yc10j")
+
+[node name="IslandPivot" type="Node3D" parent="." unique_id=375057694]
+unique_name_in_owner = true
+transform = Transform3D(0.8480481, 0, 0.52991927, 0, 1, 0, -0.52991927, 0, 0.8480481, 0, 0, 0)
+script = ExtResource("4_ya4ey")
+
+[node name="IslandTerrain" type="Node3D" parent="IslandPivot" unique_id=699564675 instance=ExtResource("5_eb6dy")]
+
+[node name="TerrainDynamicRoot" type="Node3D" parent="IslandPivot" unique_id=1666436483]
+
+[node name="PickArea" type="StaticBody3D" parent="IslandPivot" unique_id=325188820]
+
+[node name="PickShape" type="CollisionShape3D" parent="IslandPivot/PickArea" unique_id=830840140]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_jscy8")
+
+[node name="BuildingsRoot" type="Node3D" parent="IslandPivot" unique_id=1800605678]
+
+[node name="FirefliesVFX" type="GPUParticles3D" parent="IslandPivot" unique_id=270278894]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+cast_shadow = 0
+amount = 38
+lifetime = 4.6
+preprocess = 2.0
+randomness = 0.65
+process_material = SubResource("ParticleProcessMaterial_og1vs")
+draw_pass_1 = SubResource("BoxMesh_vxglm")
+
+[node name="DayMotesVFX" type="GPUParticles3D" parent="IslandPivot" unique_id=370261832]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+emitting = false
+amount = 28
+lifetime = 5.4
+preprocess = 2.0
+randomness = 0.6
+process_material = SubResource("ParticleProcessMaterial_fv21b")
+draw_pass_1 = SubResource("BoxMesh_qkpxi")
+
+[node name="GhostRoot" type="Node3D" parent="IslandPivot" unique_id=2046571388]
+
+[node name="FootprintBox" type="MeshInstance3D" parent="IslandPivot/GhostRoot" unique_id=1322819040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0)
+visible = false
+material_override = SubResource("ShaderMaterial_5q0nq")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_dgi5k")
+
+[node name="SfxPlayers" type="Node" parent="." unique_id=711762891]
+
+[node name="SfxPlace" type="AudioStreamPlayer" parent="SfxPlayers" unique_id=155718379]
+unique_name_in_owner = true
+volume_db = -6.0
+
+[node name="SfxNudge" type="AudioStreamPlayer" parent="SfxPlayers" unique_id=453880066]
+unique_name_in_owner = true
+volume_db = -6.0
+
+[node name="SfxRemove" type="AudioStreamPlayer" parent="SfxPlayers" unique_id=1240798247]
+unique_name_in_owner = true
+volume_db = -6.0
+
+[node name="Hud" type="CanvasLayer" parent="." unique_id=1562851361 instance=ExtResource("7_a8y0u")]
+unique_name_in_owner = true
+script = ExtResource("8_jkv2x")

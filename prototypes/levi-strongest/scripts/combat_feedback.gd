@@ -1,15 +1,19 @@
 extends Node
 ## Presentation only (spec §10): listens to combat events and plays effects, damage numbers, combo popups, screen
 ## shake and sounds. Never decides damage or touches collision. Screen shake is kept for the big moments: kills,
-## starting the spin, and taking damage.
+## starting the spin, and taking damage. Phone buzz tiers: 0 launch/air turn, 1 kill/armour clang, 2 nape, spin,
+## big combo, hurt, boss moments. `pop` squashes or stretches Levi's body in the 2.5D view.
 
 const CameraShake = preload("res://addons/proto_kit/camera_shake.gd")
+const Haptics = preload("res://addons/proto_kit/haptics.gd")
 const KillFx = preload("res://scenes/kill_fx.tscn")
 const FloatText = preload("res://scenes/float_text.tscn")
 const DamageNumber = preload("res://scenes/damage_number.tscn")
 const SlashTrail = preload("res://scenes/slash_trail.tscn")
 const Look = preload("res://scripts/look.gd")
 const Crack = preload("res://scripts/crack.gd")
+## Height the grapple bites a wall, trunk or titan body (metres, 2.5D view).
+const ANCHOR_LIFT := 5.0
 ## Impact cracks: a small reused pool; each fades out after CRACK_LIFE seconds.
 const CRACK_POOL := 10
 const CRACK_LIFE := 4.0
@@ -26,14 +30,20 @@ var fx: Node2D
 var hits: Node2D
 var sfx: Node
 var shake := CameraShake.new()
+var haptics := Haptics.new()
+## Levi's body: < 0 stretches along the flight (launch, air turn), > 0 squashes (landing). Springs back to 0.
+## ponytail: only the 2.5D view (view3d.gd) reads it; the 2D views keep their own body drawing.
+var pop := 0.0
+var _pop_tween: Tween
 ## 2.5D view: numbers, popups and blade trails stand up in screen space instead of lying on the ground.
 ## `project(world_pos, lift_m) -> screen_pos`; unset = draw them in the 2D world (tests, plain 2D view).
+var socket_screen: Callable
 var project: Callable
 var screen_layer: Node2D
 var _stacks := {}  # titan id -> [stack index, last hit msec]
 var _swing_side := 1.0
 var _whirl_left := 0.0
-var _cable: Line2D
+var _cables: Array[Line2D] = []
 var _cable_reach := 0.0
 var _cracks: Array[Sprite2D] = []
 var _crack_next := 0
@@ -60,14 +70,16 @@ func setup(config: CombatConfig, combat_clock: Node, levi: CharacterBody2D, wave
 	player.spin_started.connect(_on_spin_started)
 	player.nape_struck.connect(_on_nape_struck)
 	player.surface_hit.connect(crack)
-	player.shot_started.connect(func(_id: int, _v: Vector2) -> void: sfx.play(&"launch"))
+	player.shot_started.connect(_on_launched)
+	player.shot_finished.connect(_on_landed)
+	player.air_turned.connect(_on_air_turned)
 	wave.spawned.connect(func(t: Node2D) -> void: hits.burst(t.position, &"smoke", 8, 40.0))
 
 
 func _process(delta: float) -> void:
 	shake.step(delta)
 	_update_whirl(delta)
-	_update_cable(delta)
+	_update_cables(delta)
 	var now := Time.get_ticks_msec() / 1000.0
 	for c in _cracks:
 		c.modulate.a = clampf(CRACK_LIFE - (now - c.get_meta(&"born", -INF)), 0.0, 1.0)
@@ -81,6 +93,7 @@ func _on_spin_started() -> void:
 	hits.ring(player.global_position, 6.0, 50.0, &"hit", 0.25, 2)
 	hits.burst(player.global_position, &"ice", 14, 120.0)
 	sfx.play(&"spin", 0.0)
+	haptics.buzz(2)
 
 
 ## While spinning: wind rings left along the path.
@@ -94,27 +107,47 @@ func _update_whirl(delta: float) -> void:
 		hits.ring(player.global_position, r * 0.6, r * 1.3, &"ice", 0.2, 1)
 
 
-## Pursuit grapple: a steel cable shoots from Levi to the hooked titan and holds until he lets go.
-func _update_cable(delta: float) -> void:
-	var target: Node2D = player.hook_target
-	if _cable == null:
-		if target == null:
+## Grapple: a pair of steel cables (the ODM gear's two hooks, 1 m apart) to the anchor fired at each launch and
+## bounce, or to the titan a pursuit hooked. They shoot out, hold while Levi reels and fade when he lets go.
+## The anchor's cables reach it exactly when the reel starts (player.hook_wait); the pursuit's take 0.07 s.
+func clear_cables() -> void:
+	_cable_reach = 0.0
+	for cable in _cables:
+		cable.clear_points()
+		cable.modulate.a = 0.0
+
+
+func _update_cables(delta: float) -> void:
+	var target: Node2D = player.hook_target if is_instance_valid(player.hook_target) else null
+	var on: bool = target != null or player.anchored
+	if _cables.is_empty():
+		if not on:
 			return
-		_cable = Line2D.new()
-		_cable.width = 3.0
-		_cable.default_color = Color(0.85, 0.9, 0.95)
-		(screen_layer if project.is_valid() else fx).add_child(_cable)
-	if target == null or not is_instance_valid(target):
-		_cable.modulate.a = maxf(_cable.modulate.a - delta * 6.0, 0.0)
+		for i in 2:
+			var c := Line2D.new()
+			c.width = 2.5
+			c.default_color = Color(0.85, 0.9, 0.95)
+			(screen_layer if project.is_valid() else fx).add_child(c)
+			_cables.append(c)
+	if not on:
+		for c in _cables:
+			c.modulate.a = maxf(c.modulate.a - delta * 6.0, 0.0)
 		return
+	var b: Vector2 = target.global_position if target else player.anchor
+	var lift: float = Look.HEIGHT.get(target.kind, 1.5) * 0.75 if target else ANCHOR_LIFT
 	_cable_reach = minf(_cable_reach + delta / 0.07, 1.0)
+	var reach: float = _cable_reach if target else 1.0 - clampf(player.hook_wait / maxf(cfg.hook_fire_time, 0.001), 0.0, 1.0)
 	var a: Vector2 = player.global_position
-	var b: Vector2 = target.global_position
-	if project.is_valid():
-		a = project.call(a, 1.0)
-		b = project.call(b, Look.HEIGHT.get(target.kind, 1.5) * 0.75)
-	_cable.points = PackedVector2Array([a, a.lerp(b, _cable_reach)])
-	_cable.modulate.a = 1.0
+	var side := (b - a).normalized().orthogonal() * Look.PX_PER_M * 0.5
+	for i in 2:
+		var tip := b + side * (i * 2 - 1)
+		var from := a + side * (i * 2 - 1) * 0.48
+		if project.is_valid():
+			from = socket_screen.call(i * 2 - 1)
+			tip = project.call(tip, lift)
+		_cables[i].points = PackedVector2Array([from, from.lerp(tip, reach)])
+		# The anchor can sit behind the 3D camera for a moment after a bounce (projected far off screen): hide it.
+		_cables[i].modulate.a = 0.0 if tip.x < -5000.0 or from.x < -5000.0 else 1.0
 
 
 ## Ground crack where Levi hit a wall or tree, bigger for faster impacts (the 2.5D view adds one on the surface).
@@ -155,6 +188,47 @@ func _attach(node: Node2D, at: Vector2, lift_m: float, screen_offset := Vector2.
 
 
 ## Blade afterimage across the target; consecutive cuts alternate sides so they cross. Kills get the heavy version.
+## Launch: dust kicked back from the feet, the body stretches out along the shot, a light tick.
+func _on_launched(_shot_id: int, velocity: Vector2) -> void:
+	sfx.play(&"launch")
+	hits.spark(player.global_position, -velocity.normalized(), &"smoke", 6)
+	hits.ring(player.global_position, 6.0, 28.0, &"smoke", 0.2, 1)
+	haptics.buzz(0)
+	spring_pop(-0.8)
+
+
+## The flight ran out: a small puff where he lands and a squash that settles.
+func _on_landed(_shot_id: int, _kills: int, _reason: StringName) -> void:
+	hits.burst(player.global_position, &"smoke", 5, 30.0)
+	spring_pop(0.6)
+
+
+## Air turn (talent): the gas jet fires the other way, with the launch's sound and stretch, a bit smaller.
+func _on_air_turned(velocity: Vector2) -> void:
+	sfx.play(&"launch")
+	hits.spark(player.global_position, -velocity.normalized(), &"ice", 5)
+	haptics.buzz(0)
+	spring_pop(-0.6)
+
+
+## Sets the body squash/stretch at once, then springs back to rest with an overshoot.
+func spring_pop(amount: float) -> void:
+	if _pop_tween:
+		_pop_tween.kill()
+	pop = amount
+	_pop_tween = create_tween()
+	_pop_tween.tween_property(self, "pop", 0.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Boss moments (all weak points broken, boss slain): the largest shake, a freeze and a ring of steam.
+func big_moment(at: Vector2) -> void:
+	clock.hit_stop(cfg.hit_stop_max)
+	shake.add_trauma(0.9)
+	hits.ring(at, 12.0, 120.0, &"hit", 0.4, 3)
+	hits.burst(at, &"smoke", 18, 140.0)
+	haptics.buzz(2)
+
+
 func slash(at: Vector2, target_radius: float, heavy: bool) -> void:
 	_swing_side = -_swing_side
 	var trail: Node2D = SlashTrail.instantiate()
@@ -204,6 +278,7 @@ func _on_enemy_killed(_target_id: int, _shot_id: int, at: Vector2) -> void:
 	hits.burst(at, &"smoke", 10, 70.0)
 	shake.add_trauma({5: 0.5, 10: 0.65, 20: 0.8}.get(combo, 0.3), 0.8)
 	sfx.play(&"kill", 0.0)
+	haptics.buzz(2 if combo >= 10 else 1)
 	if combo >= 2:
 		var color: Color = COMBO_TIERS.filter(func(t: Array) -> bool: return combo >= t[0])[0][1]
 		popup(at + Vector2(0, -44), "%d 連斬！" % combo, color, mini(34 + combo * 2, 60), 60.0)
@@ -227,6 +302,7 @@ func _on_nape_struck(target_id: int, at: Vector2) -> void:
 	clock.hit_stop(cfg.hit_stop_kill)
 	shake.add_trauma(0.3)
 	hits.star(at, &"fire", true)
+	haptics.buzz(2)
 	var titan: Node2D = wave.by_id(target_id)
 	# Above the damage number: 2D -> higher on screen; 2.5D -> lifted over the head.
 	popup(at + Vector2(0, -84), "後頸！", Color(1.0, 0.35, 0.3), 30, 50.0, Look.HEIGHT.get(titan.kind if titan else &"normal", 2.5) + 1.3)
@@ -238,6 +314,7 @@ func _on_blocked(at: Vector2) -> void:
 	hits.star(at, &"ice", true)
 	popup(at + Vector2(0, -24), "鏘！", Color(0.8, 0.9, 1.0), 26, 30.0)
 	sfx.play(&"clang", 0.0)
+	haptics.buzz(1)
 
 
 func picked(kind: StringName, at: Vector2) -> void:
@@ -252,6 +329,8 @@ func picked_gear(item: Dictionary, at: Vector2) -> void:
 
 
 func player_hurt(at: Vector2) -> void:
+	clock.hit_stop(cfg.hit_stop_kill)
 	shake.add_trauma(0.7)
+	haptics.buzz(2)
 	hits.burst(at, &"fire", 10, 60.0)
 	sfx.play(&"hurt", 0.0)

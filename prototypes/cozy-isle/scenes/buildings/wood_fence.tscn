@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_7oa4w"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/floor_wood_planks.png" id="2_ds15u"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_timber.png" id="3_unewt"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_02ver"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_qurcm"]
+size = Vector2(0.7, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_brwi3"]
+albedo_color = Color(0.95, 0.86, 0.72, 1)
+albedo_texture = ExtResource("2_ds15u")
+roughness = 0.9
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_kqcpx"]
+size = Vector3(0.16, 0.58, 0.16)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rtc3p"]
+albedo_color = Color(1, 0.9, 0.74, 1)
+albedo_texture = ExtResource("3_unewt")
+roughness = 0.9
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_kqlud"]
+size = Vector3(0.22, 0.1, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6mn3m"]
+size = Vector3(0.08, 0.09, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_76gij"]
+size = Vector3(0.08, 0.09, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qds7r"]
+size = Vector3(0.08, 0.09, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wrqev"]
+size = Vector3(0.08, 0.09, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j2m63"]
+size = Vector3(0.5, 0.09, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6nq3u"]
+size = Vector3(0.5, 0.09, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ty6q6"]
+size = Vector3(0.5, 0.09, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_35cxl"]
+size = Vector3(0.5, 0.09, 0.08)
+
+[node name="WoodFence" type="Node3D" unique_id=858583028]
+script = ExtResource("1_7oa4w")
+item_id = "wood_fence"
+is_fence = true
+
+[node name="Visual" type="Node3D" parent="." unique_id=1168831947]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=1411373498]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_02ver")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_qurcm")
+
+[node name="CenterPost" type="MeshInstance3D" parent="Visual" unique_id=1936207049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, 0)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_kqcpx")
+
+[node name="PostCap" type="MeshInstance3D" parent="Visual" unique_id=1286310157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+material_override = SubResource("StandardMaterial3D_rtc3p")
+mesh = SubResource("BoxMesh_kqlud")
+
+[node name="RailN" type="Node3D" parent="Visual" unique_id=1148270256]
+visible = false
+
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailN" unique_id=1225749103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, -0.25)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_6mn3m")
+
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailN" unique_id=249688701]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, -0.25)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_76gij")
+
+[node name="RailS" type="Node3D" parent="Visual" unique_id=1408967188]
+visible = false
+
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailS" unique_id=1797692920]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.25)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_qds7r")
+
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailS" unique_id=1235690900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0.25)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_wrqev")
+
+[node name="RailE" type="Node3D" parent="Visual" unique_id=1165330592]
+
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailE" unique_id=1455382233]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.44, 0)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_j2m63")
+
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailE" unique_id=1957896215]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.22, 0)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_6nq3u")
+
+[node name="RailW" type="Node3D" parent="Visual" unique_id=79752808]
+
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailW" unique_id=1591197563]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.44, 0)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_ty6q6")
+
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailW" unique_id=427255877]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.22, 0)
+material_override = SubResource("StandardMaterial3D_brwi3")
+mesh = SubResource("BoxMesh_35cxl")

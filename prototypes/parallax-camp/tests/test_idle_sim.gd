@@ -3,6 +3,8 @@ extends "res://addons/proto_kit/test_kit.gd"
 ## godot --headless --script res://tests/test_idle_sim.gd
 
 const Sim = preload("res://scripts/idle_sim.gd")
+const Combo := preload("res://scripts/combat/combo_scheduler.gd")
+const Move := preload("res://scripts/combat/skill_resource.gd")
 
 
 func _initialize() -> void:
@@ -12,6 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_formulas_and_growth()
 	_test_jobs_and_skills()
+	_test_combo()
 	_test_ranged_and_cleave()
 	_test_shop_and_town()
 	_test_bag_gear_and_scrolls()
@@ -136,6 +139,9 @@ func _test_ranged_and_cleave() -> void:
 			s.main = "cleave"
 		else:
 			_expect(Sim.attack_reach(s) > 30, "ranged attack reach")
+			_expect(Sim.weapon_id(s) == ("hunting_bow" if job == "archer" else "willow_staff"),
+				"%s receives a weapon and keeps the old sword in reserve" % job)
+			_expect(s.gear[0].id == "wood_sword" and Sim.equip_from_bag(s, 0) != "", "wrong weapon family is locked")
 		s.mp = 100.0
 		var result := Sim.attack(s, "green_snail", rng)
 		var mp: float = s.mp
@@ -147,6 +153,13 @@ func _test_ranged_and_cleave() -> void:
 			Sim.advance(s, "fighter")
 			s.main = "twin_slash"
 			_expect(Sim.attack(s, "green_snail", rng).hits.size() == 2, "fighter active strikes twice")
+		else:
+			s.lv = 30
+			var role := "wind_hunter" if job == "archer" else "star_mage"
+			var active := "wind_volley" if job == "archer" else "starfall_burst"
+			_expect(Sim.advance(s, role) and s.main == active, "%s advances and learns %s" % [job, active])
+			_expect(Sim.attack_reach(s) > 30 and Sim.attack(s, "green_snail", rng).hits.size() == 2,
+				"the second job keeps its ranged weapon and gains a two-strike cast")
 	var old := Sim.new_save(5, 0)
 	old.v = 6
 	old.erase("job_lv")
@@ -159,6 +172,53 @@ func _test_ranged_and_cleave() -> void:
 	var high_dex := low_dex.duplicate(true)
 	high_dex.dex = 80
 	_expect(Sim.hit_chance(low_dex, "imp") < Sim.hit_chance(high_dex, "imp") and Sim.crit_chance(low_dex) < Sim.crit_chance(high_dex), "DEX improves accuracy and critical chance")
+
+
+func _test_combo() -> void:
+	var moves: Array = Sim.MOVES.basics.duplicate()
+	moves.append_array(Sim.MOVES.skills.values())
+	for move: Move in moves:
+		var previous := move.launch_frame
+		for frame in move.strike_frames:
+			_expect(frame > previous, "%s has ordered strike frames after launch" % move.resource_name)
+			previous = frame
+		_expect(move.cancel_frame >= previous + 7 and move.end_frame > move.cancel_frame,
+			"%s leaves time for final impact before cancellation" % move.resource_name)
+	var queue := Combo.new()
+	var first: Move = Sim.MOVES.basics[0]
+	queue.start(first)
+	queue.buffered = true
+	for i in first.cancel_frame - 1:
+		queue.tick(false)
+	_expect(queue.buffered and not queue.can_start() and queue.next_slot == 1, "early input stays buffered until cancel opens")
+	queue.tick(false)
+	_expect(queue.can_start() and queue.move == first, "cancel gate opens during recovery")
+	queue.start(Sim.MOVES.basics[1])
+	_expect(not queue.buffered and queue.next_slot == 2, "starting the next stage consumes one buffered input")
+	for i in queue.move.end_frame + Combo.CHAIN_IDLE_FRAMES:
+		queue.tick(false)
+	_expect(queue.next_slot == 0 and queue.move == null, "an idle manual chain returns to the first slot")
+
+	var old := Sim.new_save(17, 0.0)
+	old.merge({"v": 7, "lv": 20, "job": "mage", "skills": {"arc_bolt": 4}, "main": "arc_bolt"}, true)
+	old.equip.weapon = Sim.new_gear("broad_sword")
+	old.equip.weapon.merge({"stat": 44, "plus": 2, "slots": 6, "ups": 1, "locked": true}, true)
+	var weapon: Dictionary = old.equip.weapon.duplicate()
+	_expect(Sim.migrate(old) and old.v == 8 and old.combo == [Sim.MAIN_SLOT, Sim.MAIN_SLOT, Sim.MAIN_SLOT],
+		"v7 retains its selected main skill in each migrated slot")
+	weapon.id = "sun_staff"
+	_expect(old.equip.weapon == weapon, "v7 mage's worn weapon transfers its exact roll and upgrades")
+	old.combo = ["arc_bolt", "", Sim.MAIN_SLOT]
+	var loaded: Dictionary = JSON.parse_string(JSON.stringify(old))
+	_expect(Sim.migrate(loaded) and loaded.combo == old.combo, "edited slots survive a save round trip")
+	old.mp = 0.0
+	_expect(Sim.begin_cast(old, 0).move == first, "an unaffordable skill uses its own slot's fallback")
+	old.bag.blue_potion = 2
+	_expect(Sim.auto_mana(old, 1) == 0 and Sim.auto_mana(old, 0) > 0, "blue potions budget for the next slot")
+	var before: float = old.mp
+	var cast := Sim.begin_cast(old, 0)
+	_expect(cast.skill == "arc_bolt" and is_equal_approx(old.mp, before - Sim.skill_value(old, "arc_bolt", "mp")),
+		"the selected cast spends MP exactly once")
 
 
 func _test_shop_and_town() -> void:
@@ -299,6 +359,7 @@ func _builds() -> Array:
 	warrior.merge({"map": "ruins", "lv": 16, "str": 66, "dex": 15, "job": "warrior", "main": "power_strike",
 		"skills": {"power_strike": 10, "iron_body": 5, "hp_boost": 5, "hp_recovery": 3}, "skill_auto": false}, true)
 	_wear(warrior, ["broad_sword", "leather_cap", "leather_armor"])
+	warrior.combo = ["power_strike", "", Sim.MAIN_SLOT]
 	out.append(["ruins warrior", warrior])
 	var mush := Sim.new_save(9, 0.0)
 	mush.merge({"map": "mushwood", "lv": 12, "str": 45, "dex": 15, "job": "warrior", "main": "power_strike",
@@ -313,6 +374,8 @@ func _builds() -> Array:
 		"skills": {"power_strike": 20, "iron_body": 10, "hp_boost": 10, "hp_recovery": 10, "rage": 10, "blade_mastery": 10, "final_attack": 10},
 		"skill_auto": false}, true)
 	_wear(fighter, ["star_sword", "iron_helm", "iron_mail", "iron_boots"])
+	fighter.skills.twin_slash = 4
+	fighter.combo = ["power_strike", "", "twin_slash"]
 	out.append(["starfall fighter", fighter])
 	for b in out:
 		var s: Dictionary = b[1]
@@ -403,6 +466,7 @@ func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
 	var blues := 0
 	var swings := 0
 	var skilled := 0
+	var slot := 0
 	var bag := []
 	var spawns: Dictionary = Sim.MAPS[map_id].mobs
 	for id in spawns:
@@ -410,34 +474,34 @@ func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
 			bag.append(id)
 	while true:
 		var id: String = bag[rng.randi() % bag.size()]
-		var ratio: float = Sim.ATTACK_INTERVAL / Sim.MOBS[id].atk
 		Sim.tick(s, Sim.MAPS[map_id].walk)
 		potions += 1 if Sim.poison_tick(s, Sim.MAPS[map_id].walk) > 0.0 and Sim.auto_potion(s) > 0 else 0
-		blues += 1 if Sim.auto_mana(s) > 0 else 0
 		t += Sim.MAPS[map_id].walk
 		var hp: int = Sim.MOBS[id].hp
 		# A ranged monster gets its lead time of shots in while the player walks the last stretch.
-		var phase: float = rng.randf() + Sim.lead_time(id) / Sim.MOBS[id].atk
+		var phase: float = rng.randf() + Sim.lead_time(id, Sim.attack_reach(s)) / Sim.MOBS[id].atk
 		while phase >= 1.0:
 			phase -= 1.0
 			potions += _mob_swing(s, id, rng)
 		while hp > 0:
-			var a := Sim.attack(s, id, rng)
+			blues += 1 if Sim.auto_mana(s, slot) > 0 else 0
+			var a := Sim.attack(s, id, rng, slot)
+			var interval: float = a.interval
+			slot = (slot + 1) % Combo.STEP_COUNT
 			swings += 1
 			skilled += 1 if a.skill != "" else 0
 			for h in a.hits:
 				hp -= h.dmg
-			phase += ratio
+			phase += interval / Sim.MOBS[id].atk
 			while phase >= 1.0:
 				phase -= 1.0
 				potions += _mob_swing(s, id, rng)
-			Sim.tick(s, Sim.ATTACK_INTERVAL)
-			potions += 1 if Sim.poison_tick(s, Sim.ATTACK_INTERVAL) > 0.0 and Sim.auto_potion(s) > 0 else 0
-			blues += 1 if Sim.auto_mana(s) > 0 else 0
-			t += Sim.ATTACK_INTERVAL
+			Sim.tick(s, interval)
+			potions += 1 if Sim.poison_tick(s, interval) > 0.0 and Sim.auto_potion(s) > 0 else 0
+			t += interval
 		if t > 3600.0:
 			break
-		var r := Sim.kill_rewards(id, rng)
+		var r := Sim.kill_rewards(id, rng, s)
 		Sim.gain(s, r)
 		kills += 1
 		xp += r.xp

@@ -4,6 +4,7 @@ extends CanvasLayer
 ## combat decisions.
 
 signal pause_pressed
+signal view_pressed  ## the 3D view's camera button: over the shoulder <-> straight down
 signal resume_pressed
 signal quit_pressed
 signal continue_pressed
@@ -30,6 +31,7 @@ var _banner_left := 0.0
 
 func _ready() -> void:
 	%PauseButton.pressed.connect(pause_pressed.emit)
+	%ViewButton.pressed.connect(view_pressed.emit)
 	%ResumeButton.pressed.connect(resume_pressed.emit)
 	%QuitButton.pressed.connect(quit_pressed.emit)
 	%ContinueButton.pressed.connect(continue_pressed.emit)
@@ -85,6 +87,12 @@ func show_gear(gas_fraction: float, sharpness: float, spares: int, energy_fracti
 
 func flash_damage() -> void:
 	flash.color.a = 0.35
+
+
+## The camera button shows the current 3D camera; hidden in the 2D view.
+func set_view_mode(top: bool, shown := true) -> void:
+	%ViewButton.visible = shown
+	%ViewButton.text = "俯視" if top else "越肩"
 
 
 func set_paused(paused: bool, best_combo := 0, skills: Array[String] = []) -> void:

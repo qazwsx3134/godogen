@@ -1,13 +1,21 @@
 # 森林營地 · Parallax Camp
 
+## 村莊與野外
+
+「地圖」可直接前往弓箭手村、魔法森林村。點米露、夏梨的名牌開商店，點艾文、洛恩的名牌轉職。村外蝸牛小徑、高台草原、菇菇深林、枯木遺跡分別在 Lv.1、5、10、15 開放。星光坡保留夜景。
+
+本機執行 `python3 tools/extract_landscapes.py` 再跑 `godot --headless --import`，從專案 HAR 提取 9 張 WebP 到 gitignored 的 `art/placeholder_har/`。僅作本機參考，缺圖時使用既有景觀。地圖為自訂編排，NPC 共用旅人待機動畫。編輯 `scenes/maps/town.tscn`、`summit.tscn` 的 Npcs 及 Start，`landscape.tscn` 的 Peaks、Hills 控制視差。用 `godot --headless --max-fps 60 -s tests/test_villages.gd` 驗證切圖及名牌互動。
+
 楓之谷式的橫向動作打寶與放置養成原型，手機橫拿優先。**完整規格見 [docs/parallex/spec.md](../../docs/parallex/spec.md)，現代化改版藍圖與稽核見 [REVIEW.md](REVIEW.md)**；本檔只寫怎麼跑與怎麼改。
 
-F5 進**狩獵場**，目前（`SAVE_VERSION = 7` ＋ M0 接線完成）玩法如下：
-- 營地（城鎮，含 `TownFire` 營火動態暖光）加上五張狩獵場，每張地圖邊界設有 `Waystone` 傳送碑；可從「地圖」選單或邊界石碑前往，等級不足的地圖會鎖住。
+F5 進**狩獵場**。目前版本完成 M3，存檔格式為 v8。
+
+- 兩座村莊（含 `TownFire` 營火動態暖光）加上五張狩獵場，每張地圖邊界設有 `Waystone` 傳送碑；可從「地圖」選單或邊界石碑前往，等級不足的地圖會鎖住。
 - 旅人隨時可切換「自動中 ↔ 手動」：自動時走向最近的怪，必要時二段跳上平台或往下穿過平台攻擊；手動時支援搖桿／鍵盤跑跳、穿平台、空中揮刀與跳躍閃避怪物重擊（跳躲顯示 `MISS`）。
-- 攻擊分 frame：前搖、命中（hitstop、火花、閃白、擊退、震動）、後搖。
+- **普攻三連段**可在「技能」視窗編排。連按攻擊會預存下一次輸入，取消視窗一開就接下一段。自動掛機沿用排好的順序。MP 不足時該段改用普攻，有藍藥水時會按下一段的需求準備。
+- 劍每次揮砍只掃面向方向的刀弧。箭與法球沿飛行路徑判定，遇到實牆或地面會被擋下。多段爆發的後續衝擊停留在法球撞擊的位置。
 - 打倒怪物後，楓幣、素材、藥水、卷軸與裝備會以**拋物線實體噴落地面（`loot_drop.tscn`，稀有掉落帶光柱）並自動磁吸飛入角色**；同時累積**區域首領充能、怪物圖鑑與營地委託進度**（點「手冊」開啟三分頁 `FieldGuide`，充能滿可召喚區域首領、達成條件可領委託獎勵）。
-- 採 RO 式 **Base 等級 ＋ Job 職業等級雙軌制**，含 DEX 命中／閃避／暴擊率公式。Lv.10（Job Lv.10）可在營地轉職為**劍士、弓箭手或法師**，Lv.30 劍士可二轉**狂戰士或騎士**；升級時自動配點、自動學技並自動切換最新高階主攻技。
+- 採 RO 式 **Base 等級與 Job 職業等級雙軌制**。Base Lv.10 可在營地轉職為劍士、弓箭手或法師。Base Lv.30 可二轉為狂戰士或騎士、風行獵手、星紋術師。弓箭手與法師一轉取得職業武器，後續可在商店購買或從各圖拿到同系武器。
 - 怪物分雜魚、標準、坦克、打手四種定位，攻擊方式分近戰、重擊（有預兆，可跳躲）、毒（持續扣血）、遠程（飛行彈，較遠就開打）（研究：`docs/research/maple-idle/monster-design-2026-12-01.md`）。
 - 商店賣的裝備數值固定；怪物掉的裝備數值浮動（±12%），點擊背包裝備可開啟比較面板（穿戴、鎖定防賣、直接對備用裝強化），亦支援滿格半價自動折售素材開關。
 - 開發模式下按 **F1** 可開啟 `godot-dev-panel` 開發者面板（快轉離線結算、+5 等、+楓幣、補滿首領充能、強制在身邊噴寶測試）。
@@ -26,11 +34,11 @@ F5 進**狩獵場**，目前（`SAVE_VERSION = 7` ＋ M0 接線完成）玩法�
 | 操作（手機點按，桌機用滑鼠） | 效果 |
 |---|---|
 | 左下紅、藍藥水格 | 手動喝一瓶（數字為剩餘瓶數） |
-| 自動中／手動 | 切換自動打怪。手動時左半邊是浮動搖桿，右下有「跳」「攻擊」；鍵盤 A／D、Space、J 或 Ctrl 攻擊、S 或 ↓ 穿過平台 |
+| 自動中／手動 | 手動時左側是浮動搖桿，右側有「跳」「攻擊」。鍵盤 A／D 移動、Space 跳、J 或 Ctrl 攻擊、Shift 空中衝刺、S 或 ↓ 穿平台 |
 | 地圖 | 地圖選單：解鎖等級、怪物、以目前配置估算的每小時經驗與藥水（亦可在地圖左右邊界點 `Waystone` 傳送碑過圖） |
 | 手冊 | 開啟 `FieldGuide` 三分頁：區域首領（擊殺小怪充能滿可召喚首領討伐）、怪物圖鑑（累積擊殺解鎖永久 +HP）、營地委託（達標領楓幣與藥水獎勵） |
 | F1（開發版） | 開啟 `DevPanel` 開發者調試面板（+5 級、+50,000 楓幣、首領充能全滿、模擬 1 小時離線結算、測試噴寶） |
-| 技能 | 職業與 SP、自動學習開關、每個技能 +1、設定主攻技能；有 SP 時按鈕顯示「技能 +N」 |
+| 技能 | 點三個連段位置可在普攻、主攻與已學攻擊技能間切換。主攻位置會跟隨「設為主攻」的選擇。其餘欄位可自動學習或手動分配 SP |
 | 商店／轉職（只在營地） | 道具商：一鍵整備（賣素材＋補藥水）、賣出全部素材、紅／藍水補貨（可改目標）、背包擴充、藥水、卷軸、各階武器與防具（未達等級鎖住）、賣回多的裝備。補貨與賣素材只能在這裡按，掛機不會自動做；轉職教官：條件與轉職按鈕（可以轉職時顯示「轉職！」） |
 | 能力 | 手動 +力量／+敏捷，設定自動配點（先把敏捷補到目標，其餘加力量、敏捷或保留）；有未分配 AP 時按鈕顯示「能力 +N」 |
 | 背包 | 左邊是身上的裝備（點：看數值），右邊是背包格（超過目前格數的鎖住；點裝備直接穿上）；買 10 瓶紅藥水、「強化」（對身上裝備用卷軸）、自動藍水開關 |
@@ -40,11 +48,11 @@ F5 進**狩獵場**，目前（`SAVE_VERSION = 7` ＋ M0 接線完成）玩法�
 
 ```text
 HuntField（根，hunt_field.gd；執行時 canvas_items 1440×810、aspect=expand）
-├─ Screen（CanvasLayer -1）→ View（SubViewportContainer，×3）→ World（SubViewport 480×270）
-│    視差層、MapSlot（執行時放入 scenes/maps/<id>.tscn）、Mobs、Player、Slash、Weapon、Spark、CameraRig
+├─ Screen → View → World（HD 渲染，邏輯座標 480×270）
+│    視差、MapSlot、Mobs、Player、Weapon、CastEffect、Spark、CameraRig
 ├─ Sfx
 ├─ Hud → Ui（fantasy_theme）
-│    Numbers（傷害數字）、Tags（NPC 名牌）：UI 座標，跟著世界座標走
+│    Numbers（傷害數字）、Tags（NPC 名牌）、ComboCount（連擊）
 │    Safe → 狀態面板（等級、HP、MP、EXP、楓幣）／地圖面板／提示／藥水格與底部按鈕
 │    ManualControls（搖桿、跳、攻擊）
 │    Death／Bag／Stats／Map／Skill／Shop／Job／Report Overlay（各有 Dim＋Panel，Rows 依序出場；
@@ -54,14 +62,14 @@ HuntField（根，hunt_field.gd；執行時 canvas_items 1440×810、aspect=expa
 scenes/maps/<id>.tscn：Ground、Platforms、Walls、Start、Spawns、Npcs（城鎮），根節點 metadata `width`
 ```
 
-世界放在 SubViewport，用原生 480×270 渲染再整數放大，原因是 `Parallax2D` 碰到 Camera2D 縮放時各層會錯位（見 LESSONS）。UI 和傷害數字則在 1440×810 非像素畫布上，所以清楚。
+世界 SubViewport 使用 HD Linear 取樣與 480×270 的 `size_2d_override`。視差和碰撞沿用同一套邏輯座標，UI 與傷害數字畫在外層 1440×810 畫布。
 
 ### 規則與校準
 
-規則都在 [idle_sim.gd](scripts/idle_sim.gd)，只吃存檔 Dictionary、不碰 node 與時鐘，之後可以原樣搬到伺服器。數值表見 spec 第 4 節。
+規則在 [idle_sim.gd](scripts/idle_sim.gd) 與 [combat_math.gd](scripts/sim/combat_math.gd)。[moves.tres](resources/combat/moves.tres) 提供普攻與技能的時序、倍率、耗藍、命中段數及目標數。v7 角色匯入時會保留原主攻選擇，舊弓法角色身上的劍會轉成同階武器並保留攻擊值與強化。
 
-- 節奏：`godot --headless --path . --script res://tools/progression.gd` 用結算式模擬一個正常玩家，印出升到各等級的時間與地圖路線，以及楓幣收支（藥水、裝備、卷軸、背包各花多少，各階裝備幾小時買到）。目前 Lv.10 約 3.2 時、Lv.22 約 24 時、Lv.30 約 70 時。
-- 地圖的 `walk`（兩隻怪之間平均移動秒數，含跳平台與後搖）是校準值：`godot --headless --fixed-fps 60 --script res://tools/calibrate_walk.gd` 用各地圖的代表配置實際掛機，印出建議值（雜訊約 ±0.15 秒，取兩次平均）。[test_hunt_field.gd](tests/test_hunt_field.gd) 會在五張狩獵場各掛 3 分鐘，和結算比對擊殺數（差 0～7%，門檻 20%）。改地圖場景、重生點、跑速或攻擊 frame 後要重新校準。
+- `godot --headless --script res://tools/progression.gd` 以離線規則模擬升級，列出地圖路線、楓幣收支與裝備購買時間。
+- `godot --headless --fixed-fps 60 --script res://tools/calibrate_walk.gd` 量各地圖的代表角色在兩次擊殺之間花的時間。`test_hunt_field.gd` 會在五張狩獵場各掛 3 分鐘，允許即時與閉式結算的擊殺差距在 20% 內。
 
 ### 素材
 
@@ -71,7 +79,7 @@ scenes/maps/<id>.tscn：Ground、Platforms、Walls、Start、Spawns、Npcs（城
 | 城鎮 NPC | 營地道具圖 `art/final/props/`（本專案自有） |
 | UI 面板、按鈕、道具格 | 取自 `prototypes/godot-ui`：Kenney Fantasy UI Borders（CC0，`assets/kenney/`）、`fantasy_theme.tres`、`fantasy_button.tscn`、`fantasy_slot.tscn`、`scripts/juicy_button.gd` |
 | UI 音效 | Kenney UI Audio／Interface Sounds／Impact Sounds（CC0，`assets/sfx/`） |
-| 道具圖 | MorbidEmber Pixel RPG Starter Pack v1.1（MIT，`assets/items/`） |
+| 道具圖 | MorbidEmber Pixel RPG Starter Pack v1.1（MIT，含獵弓，`assets/items/`）。法杖採本專案的 `field_staff.svg` |
 | 字型 | Noto Sans CJK TC Medium（OFL，原檔 `art_src/fonts/`，授權 `assets/fonts/Noto-LICENSE`）＋ 傷害跳字粗體 **Lilita One**（SIL OFL 1.1，`assets/fonts/LilitaOne-Regular.ttf`，授權 `assets/fonts/LilitaOne-OFL.txt`）。遊戲中文子集 `assets/fonts/NotoSansTC.otf`（3.6 MB，已開 MSDF）；新增文字後重裁：`uv run --with fonttools python3 ../godot-kit/tools/subset_font.py --project . --source art_src/fonts/NotoSansCJKtc-Medium.otf --out assets/fonts/NotoSansTC.otf`，L2 測試會檢查缺字 |
 | 戰鬥音效 | `sfx.gd` 用 kit `synth.gd` 合成的佔位音 |
 
@@ -89,9 +97,11 @@ bash ../godot-kit/tools/web/build_web.sh .      # build/web/ 與 build/parallax-
 
 | 場景 | 可調整項目 |
 |---|---|
-| [hunt_field.tscn](scenes/hunt_field.tscn) | `World` 裡的視差層、`Weapon`（武器圖示的縮放與握點 offset）、`Spark`（火花數量、速度、顏色）、`CameraRig`；`Hud/Ui` 的面板、按鈕大小、邊距、`ManualControls`（搖桿範圍、按鈕大小）；根節點 export：`bag_dim`、`modal_dim`、`open_time`、`close_time` |
+| [hunt_field.tscn](scenes/hunt_field.tscn) | `World` 的視差層、`Spark` 的火花樣式與 `CameraRig`。在 `Hud/Ui` 編輯面板、按鈕、邊距與手動控制。根節點可調 `bag_dim`、`modal_dim`、`open_time`、`close_time` |
+| [cast_effect.tscn](scenes/combat/cast_effect.tscn) | `Tracks` 的蓄力、刀光和命中動畫。蓄力在 `Back`，飛行在 `Flight`，命中在 `Front` |
+| [combo_slots.tscn](scenes/ui/combo_slots.tscn) | 技能視窗的三個連段按鈕、文字與間距 |
 | [maps/*.tscn](scenes/maps) | 每張地圖的 `Ground`、`Platforms`（位置、寬度、one-way）、`Walls`、`Start`、`Spawns`、城鎮的 `Npcs`（道具外觀、metadata `tag` 名牌）；根節點 metadata `width` |
-| [mob.tscn](scenes/mob.tscn) | `wander_range`、`wander_speed`、`HpBar` 樣式、`Shadow`；腳本支援 `is_boss` 首領倍率、金色外框與禁止一般重生 |
+| [mob.tscn](scenes/mob.tscn) | `wander_range`、`wander_speed`、`HpBar` 樣式與 `Shadow`。可用 `hurt_offset` 與 `hurt_radius` 調整受擊圈 |
 | [loot_drop.tscn](scenes/loot_drop.tscn) | 地面掉落物拋物線初速、彈跳高度、`$Beam` 稀有垂直光柱與磁吸飛入角色的時序 |
 | [ui/field_guide.tscn](scenes/ui/field_guide.tscn) | 「區域首領／怪物圖鑑／營地委託」三分頁版面與清單容器 |
 | [town_fire.tscn](scenes/town_fire.tscn)、[waystone.tscn](scenes/waystone.tscn) | 城鎮 6 格營火＋`PointLight2D` 暖光；各地圖邊界發光符文傳送石碑 |
@@ -99,7 +109,7 @@ bash ../godot-kit/tools/web/build_web.sh .      # build/web/ 與 build/parallax-
 | [list_row.tscn](scenes/list_row.tscn)、[name_tag.tscn](scenes/name_tag.tscn) | 清單列（標題、說明、兩顆按鈕）、NPC 名牌樣式 |
 | [fantasy_theme.tres](scenes/fantasy_theme.tres) | 面板、按鈕、道具格與標題樣式 |
 
-攻擊 frame 的數字（前搖、後搖、hitstop、武器角度）是 `hunt_field.gd` 開頭的常數；數值表（地圖、怪物、武器、商店、職業、技能、經驗曲線）在 `idle_sim.gd`。
+在 `resources/combat/` 調整技能格數、取消視窗、武器角度、握點與屬性光色。`godot-vfx` 的共用 shader 以 `bash prototypes/godot-vfx/sync.sh parallax-camp` 同步。
 
 `tools/build_hunt.gd` 產生地圖、mob、damage_number、list_row、name_tag、hunt_field 等 scene，並替主題設定字型。之後以 scene 檔為準，產生器不會覆蓋既有檔案；`-- --overwrite` 只能在確認沒有手改時使用。
 
@@ -169,6 +179,7 @@ godot --headless --fixed-fps 60 --script res://tests/test_camp.gd
 godot --headless --fixed-fps 144 --script res://tests/test_camp.gd
 godot --headless --fixed-fps 60 --script res://tests/test_ridge_run.gd
 godot --headless --script res://tests/test_idle_sim.gd
+godot --headless --fixed-fps 60 --script res://tests/test_attack_paths.gd
 godot --headless --fixed-fps 60 --script res://tests/test_hunt_field.gd
 xvfb-run -a godot --audio-driver Dummy --fixed-fps 60 --script res://tests/test_hunt_field.gd -- --capture   # captures/hunt-*.png（不提交）
 xvfb-run -a godot --audio-driver Dummy --fixed-fps 60 --script res://tests/test_ridge_run.gd -- --capture

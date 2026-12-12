@@ -5,7 +5,8 @@ extends RefCounted
 
 const CHAPTERS := [
 	{"name": "第 1 章　牆外草原", "stages": 10, "hp_scale": 1.0, "extra": 0},
-	{"name": "第 2 章　巨木森林", "stages": 10, "hp_scale": 1.4, "extra": 2},
+	{"name": "第 2 章　巨木之森", "stages": 10, "hp_scale": 1.4, "extra": 2, "arena": preload("res://scenes/giant_forest.tscn")},
+	{"name": "第 3 章　瑪利亞之牆奪還戰", "stages": 10, "hp_scale": 1.7, "extra": 3, "arena": preload("res://scenes/maria.tscn")},
 ]
 ## Stages that end with the angel (heal or one skill).
 const ANGEL_STAGES := [2, 7]

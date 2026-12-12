@@ -7,7 +7,9 @@ extends RefCounted
 static var bodies_2d := true
 ## True while the 2.5D camera view runs (drops are 3D models there, so their 2D drawing shrinks to a ground ring).
 static var in_3d := false
-## 2D world pixels per metre in the 2.5D view (the 540x960 arena is 13.5 x 24 m).
-const PX_PER_M := 40.0
+## 2D world pixels per metre in the 3D view: the 540x960 px arena is 67.5 x 120 m. Sizes follow Attack on Titan
+## (user 2026-12-11): Levi 160 cm, titans 7-15 m, walls 50 m (view3d.tscn), giant trees (view3d.gd tree_height);
+## at 8 px/m a titan's 20 px circle is about the body of a 7 m titan.
+const PX_PER_M := 8.0
 ## Character heights in metres (scenes/actors/*.tscn use the same values), also used to lift damage numbers above a body.
-const HEIGHT := {&"levi": 1.7, &"normal": 2.5, &"abnormal": 2.9, &"armored": 2.7, &"boss": 5.2, &"weak": 1.5, &"nape": 1.7}
+const HEIGHT := {&"levi": 1.6, &"normal": 7.0, &"abnormal": 9.0, &"armored": 10.0, &"boss": 15.0, &"weak": 6.0, &"nape": 12.0}

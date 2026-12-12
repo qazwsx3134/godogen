@@ -1,9 +1,14 @@
 extends Node3D
-## 2.5D presentation of the 2D simulation (user request 2026-12-08: an Archero-like angled view).
+## 3D presentation of the 2D simulation with two cameras the player switches with the HUD button (user 2026-12-11):
+## - third person: over Levi's shoulder while he stands, turning toward the aim while he charges, a chase cam behind his
+##   flight that glances at the titan he hits. Drags map relative to the camera as it was at the press
+##   (drag_to_world), so a drag toward the bottom of the screen launches him the way the camera looked;
+## - top-down: straight down from high above, the whole arena plus the walls around it; Levi drawn 5x so he shows.
 ## The game still runs in 2D (main.tscn: Levi, titans, trees, walls on the XY plane, 1 px = 1/PX_PER_M m). This view:
 ## - renders the 2D world's canvas into the %Decals SubViewport (same World2D) and lays it on the 3D ground, so ground
 ##   marks keep working; the root viewport hides the 2D world (visibility layer 2) and shows this 3D scene instead;
-## - mirrors characters (rigged Kenney mini models, scripts/mini_actor.gd), drops and trees (Kenney mini models) every
+## - mirrors characters (rigged Kenney mini models, scripts/mini_actor.gd; Levi is the Hunyuan3D + Mixamo model,
+##   scripts/levi_h3d.gd, when its files are present), drops and trees (Kenney mini models) every
 ##   frame; the walls and scenery are static Kenney mini models and Isometric Miniature billboards in view3d.tscn;
 ## - draws HP bars, "!" and boss weak points in screen space (%Overlay) and hosts screen-space damage numbers;
 ## - maps screen <-> world for input (player) and effects (feedback).
@@ -12,7 +17,7 @@ extends Node3D
 const Look = preload("res://scripts/look.gd")
 const Crack = preload("res://scripts/crack.gd")
 const CRACK_POOL := 10
-const TRUNK_RADIUS := [0.2, 0.125]  ## model units near the ground, TREES order (measured from the GLBs)
+const TRUNK_RADIUS := [0.427, 0.427]  ## model units near the ground, TREES order (measured from the FBXs)
 const FLASH = preload("res://shaders/flash_overlay.gdshader")
 const ACTORS := {
 	&"levi": preload("res://scenes/actors/levi.tscn"),
@@ -26,12 +31,34 @@ const PICKUPS := {  # Kenney mini-dungeon models standing in for the drops
 	&"blade": preload("res://assets/models/mini-dungeon/weapon-sword.glb"),
 	&"gear": preload("res://assets/models/mini-dungeon/chest.glb"),
 }
-const TREES := [preload("res://assets/models/mini-forest/tree-high.glb"), preload("res://assets/models/mini-forest/tree.glb")]
-const TREE_MODEL_HEIGHT := [2.28, 1.68]
+## Quaternius Stylized Tree Pack (CC0): the two broadleaf trees whose crowns start above half height and spread least
+## past the trunk (pines branch to the ground and spread 12x the trunk); 388 / 901 triangles. bark.tres and
+## tree_leaves.tres are set in their .import files.
+const TREES := [preload("res://assets/models/trees/Tree_1.fbx"), preload("res://assets/models/trees/Tree_5.fbx")]
+const TREE_MODEL_HEIGHT := [5.54, 6.36]
+const LEAVES = preload("res://assets/models/trees/tree_leaves.tres")
+const NO_LEAVES = preload("res://shaders/discard.tres")  ## top-down: trunks and boughs only
 const WORLD_LAYER := 2  ## visibility bit of the 2D world (bit 2); the root viewport culls it
+const LeviH3D = preload("res://scripts/levi_h3d.gd")
 
-@export var tree_height := 3.8  ## metres for a 22 px bumper; scales with the bumper radius
+@export var tree_height := 80.0  ## metres for a 22 px bumper (Attack on Titan's giant trees); the trunk is the bumper circle
 @export var crack_life := 4.0  ## seconds a wall or tree crack stays before it fades
+@export var nature_tint := Color(0.55, 0.68, 0.5)  ## multiplies the Kenney ground plants (GroundDeco): deeper, less candy greens
+@export var wall_material: Material  ## replaces the Kenney palette on every model under Walls (stone_wall.gdshader)
+@export_group("Third-person camera")
+@export var cam_aim_distance := 9.0  ## metres behind Levi while he stands or aims
+@export var cam_aim_height := 4.0
+@export var cam_fly_distance := 16.0  ## metres behind him in flight
+@export var cam_fly_height := 7.0
+@export var cam_look_ahead := 14.0  ## the camera aims this far ahead of Levi, cam_look_height up
+@export var cam_look_height := 3.0
+@export var cam_turn := 3.0  ## how fast the chase cam swings behind a new flight direction (1/s)
+@export var cam_aim_turn := 5.0  ## how fast the camera swings toward the aim while Levi charges (1/s)
+@export var cam_speed_fov := 8.0  ## extra degrees of view at full launch speed
+@export_group("Top-down camera")
+@export var top_height := 250.0  ## metres above the arena centre
+@export var top_margin := 1.25  ## view height / arena length: the rest shows the walls' inner faces around it
+@export var top_levi_scale := 5.0  ## Levi is 1.6 m, a few pixels from up there: draw him bigger (not to scale)
 
 var main: Node2D
 var origin := Vector2(270, 480)  ## 2D point at the 3D origin (playfield centre)
@@ -45,13 +72,26 @@ var _facing := Vector2.UP
 var _old_mask := 0
 var _trees: Array = []
 var _tree_flash: Array = []
+var _tree_meshes: Array = []  # per tree: its MeshInstance3Ds, faded when the tree hides Levi
+var _tree_fade: Array[float] = []
 var _cracks: Array[Sprite3D] = []
 var _crack_next := 0
+var _h3d := false  ## Levi is the Hunyuan3D model (scripts/levi_h3d.gd)
+var top_down := false  ## straight-down camera instead of third person (set_top_down)
+var _cam_fwd := Vector2.UP  ## 2D direction the camera looks along
+var _drag_fwd := Vector2.UP  ## _cam_fwd at the press: the drag mapping keeps it until release
+var _cam_dist := 0.0  ## smoothed distance / height behind Levi (they change between standing and flight)
+var _cam_height := 0.0
+var _cam_placed := false
+var _base_fov := 60.0
+var _focus := Vector3.ZERO
+var _focus_left := 0.0
 
 @onready var camera: Camera3D = %Camera
 @onready var decals: SubViewport = %Decals
 @onready var overlay: Node2D = %OverlayDraw
 @onready var screen_fx: Node2D = %ScreenFx
+@onready var gas_jet: CPUParticles3D = %GasJet
 
 
 func setup(run: Node2D) -> void:
@@ -63,25 +103,60 @@ func setup(run: Node2D) -> void:
 	main.visibility_layer = WORLD_LAYER
 	_old_mask = main.get_viewport().canvas_cull_mask
 	main.get_viewport().canvas_cull_mask = 1
-	(%Ground.material_override as ShaderMaterial).set_shader_parameter(&"decals", decals.get_texture())
+	var ground: ShaderMaterial = %Ground.material_override.duplicate()
+	%Ground.material_override = ground
+	ground.set_shader_parameter(&"decals", decals.get_texture())
 	Look.bodies_2d = false
 	Look.in_3d = true
+	if has_node("GiantForest"):
+		%Walls.hide()
+		$OutsideDeco.hide()
+		$Sun.light_color = Color("daffcb")
+		ground.set_shader_parameter(&"grass_tint", Color("628762"))
+		tree_height = 98.0
+	elif has_node("Maria"):
+		$OutsideDeco.hide()
+		$Sun.light_color = Color("ffcc99")
+		$Sun.light_energy = 0.78
+		ground.set_shader_parameter(&"courtyard", true)
+		$GroundDeco.hide()
+		for tower in $Maria.get_children():
+			if tower.scene_file_path.ends_with("tower-square.glb"):
+				for mesh in tower.find_children("*", "MeshInstance3D", true, false):
+					mesh.material_override = wall_material
 	var bumpers: Array = main.bumpers.get_children()
 	for i in bumpers.size():
-		var tree := TREES[i % 2].instantiate() as Node3D
+		var prefab: PackedScene = preload("res://assets/models/mini-dungeon/column.glb") if has_node("Maria") else TREES[i % 2]
+		var tree := prefab.instantiate() as Node3D
 		%Trees.add_child(tree)
 		tree.position = to3(bumpers[i].global_position)
 		tree.rotation.y = i * 1.3
-		tree.scale = Vector3.ONE * tree_height * bumpers[i].radius() / 22.0 / TREE_MODEL_HEIGHT[i % 2]
+		tree.scale = _tree_scale(i)
 		var flash := ShaderMaterial.new()
 		flash.shader = FLASH
-		for mi: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+		var meshes := tree.find_children("*", "MeshInstance3D", true, false)
+		for mi: MeshInstance3D in meshes:
+			if has_node("Maria"):
+				mi.material_override = wall_material
 			mi.material_overlay = flash
 		_trees.append(tree)
 		_tree_flash.append(flash)
-	_levi = _actor(&"levi")
+		_tree_meshes.append(meshes)
+		_tree_fade.append(0.0)
+	for mi: MeshInstance3D in $GroundDeco.find_children("*", "MeshInstance3D", true, false):
+		_tint(mi)
+	for mi: MeshInstance3D in %Walls.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = wall_material
+	_h3d = LeviH3D.available()
+	if _h3d:
+		_levi = LeviH3D.new()
+		%Actors.add_child(_levi)
+	else:
+		_levi = _actor(&"levi")
+	_base_fov = camera.fov
 	overlay.draw.connect(_draw_overlay)
 	main.player.surface_hit.connect(_on_surface_hit)
+	main.player.enemy_hit.connect(_on_enemy_hit)
 
 
 func _exit_tree() -> void:
@@ -91,12 +166,25 @@ func _exit_tree() -> void:
 		Look.in_3d = false
 
 
+## Trunk as wide as the 2D bumper circle, height from tree_height (so the giant trees stretch the Kenney model up).
+func _tree_scale(i: int) -> Vector3:
+	var r: float = main.bumpers.get_child(i).radius()
+	if has_node("Maria"):
+		var width := r / Look.PX_PER_M / 0.25
+		return Vector3(width, 12.0 if i < 2 else 6.0, width)
+	var xz: float = r / Look.PX_PER_M / TRUNK_RADIUS[i % 2]
+	return Vector3(xz, tree_height * r / 22.0 / TREE_MODEL_HEIGHT[i % 2], xz)
+
+
 func to3(p: Vector2, y := 0.0) -> Vector3:
 	return Vector3((p.x - origin.x) / Look.PX_PER_M, y, (p.y - origin.y) / Look.PX_PER_M)
 
 
 func world_to_screen(p: Vector2, lift_m := 0.0) -> Vector2:
-	return camera.unproject_position(to3(p, lift_m))
+	var at := to3(p, lift_m)
+	if camera.is_position_behind(at):
+		return Vector2(-10000, -10000)  # ponytail: far off screen; marks drawn there are never seen
+	return camera.unproject_position(at)
 
 
 ## Screen point -> point on the ground in 2D world pixels.
@@ -109,13 +197,56 @@ func screen_to_world(screen: Vector2) -> Vector2:
 	return Vector2(hit.x, hit.z) * Look.PX_PER_M + origin
 
 
-## True when a press lands on Levi's body on screen (the billboard stands up, so its ground point is not enough).
-func press_hits(screen: Vector2, at: Vector2, radius_px: float) -> bool:
-	var feet := world_to_screen(at)
-	var chest := world_to_screen(at, Look.HEIGHT[&"levi"] * 0.55)
-	var seg := chest - feet
-	var t := clampf((screen - feet).dot(seg) / maxf(seg.length_squared(), 0.001), 0.0, 1.0)
-	return screen.distance_to(feet + seg * t) <= radius_px
+## A press anywhere on the battle starts the slingshot (Levi is small in both cameras).
+func press_hits(_screen: Vector2, _at: Vector2, _radius_px: float) -> bool:
+	return true
+
+
+## Screen drag -> 2D world point. Top-down: the ground under the finger. Third person: relative to the camera as it was
+## at the press (the camera keeps turning toward the aim, the mapping does not, so nothing moves under the finger):
+## 1 screen px = 1 world px, screen right = camera right, screen down = toward the camera. The player only uses
+## differences (the drag vector), so there is no origin.
+func drag_to_world(screen: Vector2) -> Vector2:
+	if top_down:
+		return screen_to_world(screen)
+	var right := Vector2(-_drag_fwd.y, _drag_fwd.x)
+	return right * screen.x - _drag_fwd * screen.y
+
+
+## Straight down from top_height: the floor maps evenly to the screen (it is parallel to it) and the walls' inner faces
+## show around it like the sides of a pit. North is up. (A tilted view was tried: the south wall and the 80 m trees
+## then cover much of the floor.)
+func set_top_down(on: bool) -> void:
+	top_down = on
+	_levi.scale = Vector3.ONE * (top_levi_scale if on else 1.0)
+	$Environment.environment.fog_enabled = not on  # 250 m of haze would grey out the whole arena
+	if has_node("GiantForest"):
+		for branch: MeshInstance3D in $GiantForest.find_children("*", "MeshInstance3D", true, false):
+			for surface in branch.mesh.get_surface_count():
+				if branch.mesh.surface_get_material(surface) == LEAVES:
+					branch.set_surface_override_material(surface, NO_LEAVES if on else null)
+	for t in _trees.size():  # from above the crowns would cover half the arena and the titans under it
+		for mi: MeshInstance3D in _tree_meshes[t]:
+			mi.material_overlay = null if on else _tree_flash[t]  # the hit flash would still paint the hidden crown
+			for i in mi.mesh.get_surface_count():
+				if mi.mesh.surface_get_material(i) == LEAVES:
+					mi.set_surface_override_material(i, NO_LEAVES if on else null)
+	if on:
+		var half: float = main.playfield.size.y / Look.PX_PER_M / 2.0 * top_margin
+		camera.fov = rad_to_deg(2.0 * atan(half / top_height))
+		camera.transform = Transform3D(Basis.from_euler(Vector3(-PI / 2.0, 0.0, 0.0)), Vector3(0.0, top_height, 0.0))
+		_cam_fwd = Vector2.UP  # titans facing up show their napes
+	else:
+		camera.fov = _base_fov
+		_cam_placed = false  # snap behind Levi
+
+
+func _tint(mi: MeshInstance3D) -> void:
+	var mat := mi.get_active_material(0)
+	if mat is StandardMaterial3D:
+		mat = mat.duplicate()
+		mat.albedo_color = nature_tint
+		mi.material_override = mat
 
 
 func _actor(kind: StringName) -> Node3D:
@@ -124,19 +255,22 @@ func _actor(kind: StringName) -> Node3D:
 	return a
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if main == null:
 		return
 	# Camera shake: the 2D camera's offset (kit camera_shake) moves the 3D camera.
-	var shake: Vector2 = main.get_node("%Camera").offset
-	camera.h_offset = shake.x / Look.PX_PER_M
-	camera.v_offset = -shake.y / Look.PX_PER_M
+	# Top-down is 1:1 with the 2D shake. ponytail: third person uses 90 px per metre, about the screen-space strength
+	# the old high camera had (36 m away, 40 px/m); retune by feel at the 9-16 m third-person distance.
+	var shake: Vector2 = main.get_node("%Camera").offset / (Look.PX_PER_M if top_down else 90.0)
+	camera.h_offset = shake.x
+	camera.v_offset = -shake.y
 	for i in _trees.size():  # a bumped tree flashes and squashes
 		var b: Node2D = main.bumpers.get_child(i)
 		_tree_flash[i].set_shader_parameter(&"flash", b._flash * 0.5)
-		var base: float = tree_height * b.radius() / 22.0 / TREE_MODEL_HEIGHT[i % 2]
-		_trees[i].scale = Vector3(base * (1.0 + 0.2 * b._flash), base * (1.0 - 0.2 * b._flash), base * (1.0 + 0.2 * b._flash))
+		_trees[i].scale = _tree_scale(i) * Vector3(1.0 + 0.15 * b._flash, 1.0 - 0.02 * b._flash, 1.0 + 0.15 * b._flash)
 	_sync_levi()
+	_update_camera(delta)
+	_fade_trees(delta)
 	_sync_titans()
 	_sync_pickups()
 	_sync_boss()
@@ -148,6 +282,8 @@ func _process(_delta: float) -> void:
 
 ## A crack decal flat on the wall face or tree trunk Levi hit (pooled; one shared texture).
 func _on_surface_hit(at: Vector2, normal: Vector2, speed: float, tree: Node2D) -> void:
+	if _h3d:
+		_levi.kick(normal)
 	if speed < 250.0:
 		return
 	var c: Sprite3D
@@ -166,8 +302,7 @@ func _on_surface_hit(at: Vector2, normal: Vector2, speed: float, tree: Node2D) -
 	var spot := to3(at, randf_range(0.5, 1.1))
 	if tree:  # the trunk is thinner than the bumper circle: sit on the bark, below the leaves
 		var i: int = main.bumpers.get_children().find(tree)
-		var model_scale: float = tree_height * tree.radius() / 22.0 / TREE_MODEL_HEIGHT[i % 2]
-		spot = to3(tree.global_position, randf_range(0.3, 0.5)) + n3 * (TRUNK_RADIUS[i % 2] * model_scale + 0.03)
+		spot = to3(tree.global_position, randf_range(0.3, 0.5)) + n3 * (TRUNK_RADIUS[i % 2] * _tree_scale(i).x + 0.03)
 		size *= 0.45
 	c.position = spot + n3 * 0.02
 	c.pixel_size = size / Crack.SIZE
@@ -176,23 +311,126 @@ func _on_surface_hit(at: Vector2, normal: Vector2, speed: float, tree: Node2D) -
 	c.set_meta(&"born", Time.get_ticks_msec() / 1000.0)
 
 
+func waist_socket(side: float) -> Vector3:
+	if _h3d:
+		return _levi.waist_socket(side)
+	return _levi.global_position + Vector3.UP * 0.9 + _levi.global_basis.x * side * 0.24
+
+
+func socket_screen(side: float) -> Vector2:
+	var at := waist_socket(side)
+	return Vector2(-10000, -10000) if camera.is_position_behind(at) else camera.unproject_position(at)
+
+
 func _sync_levi() -> void:
 	var p: CharacterBody2D = main.player
 	var flying: bool = p.state == p.State.FLYING or p.state == p.State.REAIM
 	var dir: Vector2 = p.velocity if flying else p.aim_vector()
 	if dir.length_squared() > 1.0:
 		_facing = dir
-	_levi.position = to3(p.global_position, 0.25 if flying else 0.0)
+	_levi.position = to3(p.global_position, 0.25 if flying and not _h3d else 0.0)  # the Mixamo clips rise on their own
 	_levi.visible = p.modulate.a >= 1.0 or Engine.get_frames_drawn() % 6 < 4  # blinks while invulnerable
-	if p.spinning():
+	var pull_age: float = -p.hook_wait
+	var first_pull: bool = flying and p.anchored and p.flight_time <= p.cfg.hook_fire_time + 0.48
+	var pitch := 0.0
+	if flying:
+		var airborne_age: float = maxf(p.flight_time - p.cfg.hook_fire_time, 0.0)
+		pitch = deg_to_rad(32.0) * smoothstep(0.0, 0.24, airborne_age)
+		if first_pull and pull_age > 0.0:
+			pitch -= 0.2 * sin(PI * clampf(pull_age / 0.48, 0.0, 1.0))
+	_levi.rotation.x = pitch
+	if first_pull and p.hook_wait > 0.0:
+		if _h3d:
+			_levi.aim_power = 1.0
+		_levi.play(&"holding-both")
+	elif p.spinning():
 		_levi.play(&"attack-melee-right", 3.0)
 	elif flying:
 		_levi.play(&"sprint", 1.6)
 	elif p.state == p.State.AIMING:
+		if _h3d:
+			_levi.aim_power = p.launch_velocity_for(p.aim_vector()).length() / p.cfg.max_launch_speed
 		_levi.play(&"holding-both")
 	else:
 		_levi.play(&"idle")
 	_levi.set_look(_facing, 0.0, 0.0, 0.0, -p._spin_angle if p.spinning() else 0.0)
+	# Launch stretch / landing squash along the facing (model z), so it reads from the high camera.
+	var pop: float = main.feedback.pop
+	_levi.model.scale *= Vector3(1.0 + 0.3 * pop, 1.0 - 0.25 * maxf(pop, 0.0), 1.0 - 0.5 * pop)
+	# Pivot the pitch at the harness so the feet trail the waist under tension.
+	if pitch != 0.0:
+		var pivot := waist_socket(0.0) - _levi.global_position
+		_levi.global_position += pivot.rotated(_levi.global_basis.x.normalized(), -pitch) - pivot
+	# Waist gas: puffs back from his hips while the reel pulls (not while a hook is still flying out). Too small to
+	# read from the top-down height.
+	var back := -Vector3(_facing.x, 0.0, _facing.y).normalized()
+	gas_jet.emitting = p.state == p.State.FLYING and p.hook_wait <= 0.0 and p.gas > 0.0
+	gas_jet.global_position = waist_socket(-1.0) + back * 0.12
+	%GasJetRight.global_position = waist_socket(1.0) + back * 0.12
+	%GasJetRight.emitting = gas_jet.emitting
+	%GasJetRight.direction = back + Vector3.UP * 0.15
+	gas_jet.direction = back + Vector3.UP * 0.15
+
+
+func _on_enemy_hit(_target_id: int, _damage: float, at: Vector2) -> void:
+	if _h3d:
+		_levi.slash()
+	_focus = to3(at, 3.0)
+	_focus_left = 0.5
+
+
+## Third person: over the shoulder while Levi stands, turning toward the aim while he charges, a chase cam in flight.
+## The top-down camera stands still.
+func _update_camera(delta: float) -> void:
+	if top_down:
+		return
+	var p: CharacterBody2D = main.player
+	var flying: bool = p.state == p.State.FLYING
+	if p.state != p.State.AIMING and p.state != p.State.REAIM:
+		var want: Vector2 = p.velocity if flying and p.velocity.length_squared() > 400.0 else _facing
+		var turn := 1.0 - exp(-cam_turn * delta) if _cam_placed else 1.0
+		_cam_fwd = Vector2.from_angle(lerp_angle(_cam_fwd.angle(), want.angle(), turn))
+		_drag_fwd = _cam_fwd
+	elif p.aim_vector().length() > 30.0:  # show where he will fly; short drags are still finding their direction
+		_cam_fwd = Vector2.from_angle(lerp_angle(_cam_fwd.angle(), p.aim_vector().angle(), 1.0 - exp(-cam_aim_turn * delta)))
+	var f3 := Vector3(_cam_fwd.x, 0.0, _cam_fwd.y)
+	var feet := to3(p.global_position)
+	# Levi flies at up to ~130 m/s here, so the camera follows his position exactly; only the distance, height and
+	# direction ease (a lagging position left him a dot far ahead).
+	var ease := 1.0 - exp(-4.0 * delta) if _cam_placed else 1.0
+	_cam_dist = lerpf(_cam_dist, cam_fly_distance if flying else cam_aim_distance, ease)
+	_cam_height = lerpf(_cam_height, cam_fly_height if flying else cam_aim_height, ease)
+	var dist := _cam_dist
+	var want_pos := feet - f3 * dist + Vector3.UP * _cam_height
+	# Behind a wall the camera would see bricks: keep it inside the arena, lift it a little by what the clamp took
+	# away, and aim closer to Levi so he stays in frame.
+	var half: Vector2 = main.playfield.size / Look.PX_PER_M / 2.0 - Vector2(0.5, 0.5)
+	var inside := Vector3(clampf(want_pos.x, -half.x, half.x), want_pos.y, clampf(want_pos.z, -half.y, half.y))
+	var cut := minf(Vector2(want_pos.x - inside.x, want_pos.z - inside.z).length() / dist, 1.0)
+	inside.y += cut * dist * 0.4
+	_cam_placed = true
+	var look := feet + Vector3.UP * cam_look_height + f3 * cam_look_ahead * (1.0 - cut)
+	if _focus_left > 0.0:  # a hit pulls the view toward the titan for a moment
+		_focus_left -= delta
+		look = look.lerp(_focus, 0.45 * minf(_focus_left / 0.25, 1.0))
+	camera.look_at_from_position(inside, look)
+	var speed: float = p.velocity.length() / p.cfg.max_launch_speed if flying else 0.0
+	camera.fov = lerpf(camera.fov, _base_fov + cam_speed_fov * minf(speed, 1.0), 1.0 - exp(-4.0 * delta))
+
+
+## A tree between the camera and Levi (or right in front of the lens) fades out of the way.
+func _fade_trees(delta: float) -> void:
+	var eye := Vector2(camera.global_position.x, camera.global_position.z)
+	var to_levi := Vector2(_levi.position.x, _levi.position.z) - eye
+	for i in _trees.size():
+		var at := Vector2(_trees[i].position.x, _trees[i].position.z) - eye
+		var t := clampf(at.dot(to_levi) / maxf(to_levi.length_squared(), 0.01), 0.0, 1.0)
+		var reach: float = main.bumpers.get_child(i).radius() / Look.PX_PER_M * 2.5  # about the canopy radius
+		var hides := not top_down and t < 1.0 and at.distance_to(to_levi * t) < reach  # top-down has no crowns
+		_tree_fade[i] = move_toward(_tree_fade[i], 0.75 if hides else 0.0, delta * 4.0)
+		for mi: MeshInstance3D in _tree_meshes[i]:
+			mi.transparency = _tree_fade[i]
+		_trees[i].visible = _tree_fade[i] < 0.6  # Compatibility only pales a see-through mesh, so it goes at the end
 
 
 func _sync_titans() -> void:
@@ -229,7 +467,7 @@ func _sync_pickups() -> void:
 		seen[key] = true
 		if not _pickups.has(key):
 			var m := (PICKUPS[p.kind] as PackedScene).instantiate() as Node3D
-			m.scale = Vector3.ONE * 1.4
+			m.scale = Vector3.ONE * 4.0  # readable from 9-16 m behind Levi
 			%Actors.add_child(m)
 			_pickups[key] = m
 		_pickups[key].position = to3(p.position, 0.15 + 0.08 * sin(p._t * 4.0))
@@ -292,6 +530,10 @@ func _draw_whirlwind() -> void:
 ## Screen-space marks: titan HP bars and attack "!", boss weak points (glowing orbs over their ground rings).
 func _draw_overlay() -> void:
 	_draw_whirlwind()
+	if top_down:  # ring him outside his (enlarged) body, with a facing tick, so he shows against the grass
+		var at := world_to_screen(main.player.global_position)
+		overlay.draw_arc(at, 22.0, 0.0, TAU, 32, Color(1, 1, 1, 0.9), 2.5)
+		overlay.draw_line(at + _facing.normalized() * 22.0, at + _facing.normalized() * 32.0, Color(1, 1, 1, 0.9), 2.5)
 	var font := ThemeDB.fallback_font
 	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
 		if not is_instance_valid(t) or t.dead:
@@ -308,7 +550,7 @@ func _draw_overlay() -> void:
 			overlay.draw_arc(c, 11.0, 0.0, TAU, 24, Color(0.2, 0.05, 0.03), 2.0)
 			if t.kind == &"nape":
 				overlay.draw_string(font, c + Vector2(-16, -20), "後頸", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
-		if not t.is_boss_part() and t.facing.y < -0.3:  # back turned to the camera: mark the nape (critical spot)
+		if not t.is_boss_part() and t.facing.dot(_cam_fwd) > 0.3:  # back turned to the camera: mark the nape
 			var nape := world_to_screen(t.global_position - t.facing * t.radius * 0.4, lift * 0.85)
 			overlay.draw_circle(nape, 6.0 + 1.5 * sin(Time.get_ticks_msec() / 120.0), Color(1.0, 0.25, 0.2, 0.75))
 		var top := world_to_screen(t.global_position, lift + 0.15)

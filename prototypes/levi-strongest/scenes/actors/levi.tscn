@@ -6,9 +6,9 @@
 
 [node name="MiniActor" type="Node3D" unique_id=1637949733]
 script = ExtResource("1_os1nw")
-height = 1.7
+height = 1.6
 weapon = ExtResource("2_nkt45")
 
 [node name="Model" type="Node3D" parent="." unique_id=1668449234 instance=ExtResource("3_8dog2")]
 unique_name_in_owner = true
-transform = Transform3D(2.1794872, 0, 0, 0, 2.1794872, 0, 0, 0, 2.1794872, 0, 0, 0)
+transform = Transform3D(2.051282, 0, 0, 0, 2.051282, 0, 0, 0, 2.051282, 0, 0, 0)

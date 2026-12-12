@@ -33,6 +33,8 @@
 [ext_resource type="PackedScene" path="res://addons/godot_dev_panel/dev_panel.tscn" id="34_ygcbx"]
 [ext_resource type="Script" path="res://addons/godot_dev_panel/dev_panel.gd" id="35_jwtuh"]
 [ext_resource type="PackedScene" path="res://scenes/ui/bag_supplies.tscn" id="bag_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/combo_slots.tscn" id="combo_slots"]
+[ext_resource type="PackedScene" path="res://scenes/combat/cast_effect.tscn" id="cast_effect"]
 [ext_resource type="Texture2D" path="res://art/hd/forest.png" id="hd_forest"]
 [ext_resource type="Texture2D" path="res://art/hd/traveler.png" id="hd_traveler"]
 
@@ -218,12 +220,8 @@ coyote_time = 0.1
 jump_buffer_time = 0.12
 jump_release_multiplier = 0.55
 
-[node name="Slash" type="Polygon2D" parent="Screen/View/World" unique_id=1359454243]
+[node name="CastEffect" parent="Screen/View/World" instance=ExtResource("cast_effect")]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0)
-z_index = 5
-color = Color(1, 0.97, 0.82, 0.95)
-polygon = PackedVector2Array(-2, -14, 8, -10, 14, 0, 8, 10, -2, 14, 5, 6, 8, 0, 5, -6)
 
 [node name="Weapon" type="Sprite2D" parent="Screen/View/World" unique_id=812523541]
 unique_name_in_owner = true
@@ -303,6 +301,22 @@ theme_override_constants/margin_left = 48
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 48
 theme_override_constants/margin_bottom = 20
+
+[node name="ComboCount" type="Label" parent="Hud/Ui"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -380.0
+offset_top = 150.0
+offset_right = -48.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.49, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.08, 0.13, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 35
+text = "2 HIT COMBO!"
+horizontal_alignment = 2
 
 [node name="Column" type="VBoxContainer" parent="Hud/Ui/Safe" unique_id=381542912]
 layout_mode = 2
@@ -658,7 +672,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_right = -60.0
-offset_bottom = -168.0
+offset_bottom = -206.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 22
@@ -1620,8 +1634,12 @@ hover_sound = ExtResource("19_daxq7")
 unhover_sound = ExtResource("20_eimk5")
 press_sound = ExtResource("21_yh3gl")
 
+[node name="ComboSlots" parent="Hud/Ui/SkillOverlay/Panel/Rows" instance=ExtResource("combo_slots")]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="Scroll" type="ScrollContainer" parent="Hud/Ui/SkillOverlay/Panel/Rows" unique_id=1582690317]
-custom_minimum_size = Vector2(840, 430)
+custom_minimum_size = Vector2(840, 340)
 layout_mode = 2
 horizontal_scroll_mode = 0
 

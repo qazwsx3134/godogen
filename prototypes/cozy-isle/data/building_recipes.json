@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "notes": "Kenney retro-fantasy-kit + retro-urban-kit 積木組裝配方。修改後執行 tools/assemble_kit_buildings.gd 即可產出可編輯 .tscn，或直接在 Godot 編輯器微調產出的 .tscn。",
+  "buildings": [
+    {
+      "id": "cottage",
+      "scene": "res://scenes/buildings/cottage.tscn",
+      "root_name": "Cottage",
+      "footprint": [2, 2],
+      "scale_all": 0.86,
+      "contact_shadow": [1.85, 1.85],
+      "skirt_size": [1.76, 1.15, 1.68],
+      "parts": [
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood-door.glb", "pos": [-0.5, 0.0, 0.85], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood-window.glb", "pos": [0.5, 0.0, 0.85], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood.glb", "pos": [-0.5, 0.0, -0.85], "rot": [0, 180, 0]},
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood-window.glb", "pos": [0.5, 0.0, -0.85], "rot": [0, 180, 0]},
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood-window.glb", "pos": [-0.98, 0.0, 0.35], "rot": [0, -90, 0]},
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood.glb", "pos": [-0.98, 0.0, -0.35], "rot": [0, -90, 0]},
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood.glb", "pos": [0.98, 0.0, 0.35], "rot": [0, 90, 0]},
+        {"glb": "res://assets/models/retro/wall-pane-painted-wood-window.glb", "pos": [0.98, 0.0, -0.35], "rot": [0, 90, 0]},
+        {"glb": "res://assets/models/retro/roof-high-side.glb", "pos": [-0.5, 0.96, 0.44], "rot": [0, 0, 0], "scale": [1.04, 1.0, 0.92]},
+        {"glb": "res://assets/models/retro/roof-high-side.glb", "pos": [0.5, 0.96, 0.44], "rot": [0, 0, 0], "scale": [1.04, 1.0, 0.92]},
+        {"glb": "res://assets/models/retro/roof-high-side.glb", "pos": [-0.5, 0.96, -0.44], "rot": [0, 180, 0], "scale": [1.04, 1.0, 0.92]},
+        {"glb": "res://assets/models/retro/roof-high-side.glb", "pos": [0.5, 0.96, -0.44], "rot": [0, 180, 0], "scale": [1.04, 1.0, 0.92]},
+        {"glb": "res://assets/models/retro/detail-barrel.glb", "pos": [0.76, 0.0, 1.02], "rot": [0, 25, 0], "scale": [0.78, 0.78, 0.78]},
+        {"glb": "res://assets/models/retro/detail-crate-small.glb", "pos": [-0.88, 0.0, 1.02], "rot": [0, -15, 0], "scale": [0.85, 0.85, 0.85]}
+      ],
+      "night_windows": [
+        {"pos": [0.43, 0.56, 0.75], "size": [0.28, 0.30, 0.06]},
+        {"pos": [-0.85, 0.56, 0.30], "size": [0.06, 0.30, 0.28]},
+        {"pos": [0.85, 0.56, -0.30], "size": [0.06, 0.30, 0.28]}
+      ]
+    },
+    {
+      "id": "watchtower",
+      "scene": "res://scenes/buildings/watchtower.tscn",
+      "root_name": "Watchtower",
+      "footprint": [2, 2],
+      "scale_all": 1.25,
+      "contact_shadow": [1.75, 1.75],
+      "skirt_size": [1.56, 1.15, 1.56],
+      "parts": [
+        {"glb": "res://assets/models/retro/tower-base.glb", "pos": [0.0, 0.0, 0.0], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/retro/tower.glb", "pos": [0.0, 0.98, 0.0], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/retro/tower-paint.glb", "pos": [0.0, 1.94, 0.0], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/retro/tower-top.glb", "pos": [0.0, 2.86, 0.0], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/retro/detail-barrel.glb", "pos": [0.60, 0.0, 0.55], "rot": [0, 15, 0], "scale": [0.65, 0.65, 0.65]}
+      ],
+      "night_windows": [
+        {"pos": [0.0, 2.85, 0.65], "size": [0.34, 0.34, 0.06]},
+        {"pos": [0.0, 2.85, -0.65], "size": [0.34, 0.34, 0.06]},
+        {"pos": [-0.65, 2.85, 0.0], "size": [0.06, 0.34, 0.34]},
+        {"pos": [0.65, 2.85, 0.0], "size": [0.06, 0.34, 0.34]}
+      ]
+    },
+    {
+      "id": "pine_grove",
+      "scene": "res://scenes/buildings/pine_grove.tscn",
+      "root_name": "PineGrove",
+      "footprint": [1, 1],
+      "is_pine": true,
+      "scale_all": 0.92,
+      "contact_shadow": [0.92, 0.92],
+      "parts": [
+        {"glb": "res://assets/models/urban/tree-pine-large.glb", "pos": [-0.08, 0.0, -0.06], "rot": [0, 15, 0], "scale": [0.76, 1.05, 0.76]},
+        {"glb": "res://assets/models/urban/tree-pine-small.glb", "pos": [0.24, 0.0, 0.22], "rot": [0, -40, 0], "scale": [0.95, 1.35, 0.95]},
+        {"glb": "res://assets/models/retro/tree-shrub.glb", "pos": [-0.22, 0.0, 0.24], "rot": [0, 60, 0], "scale": [0.65, 0.65, 0.65]}
+      ]
+    },
+    {
+      "id": "corner_shop",
+      "scene": "res://scenes/buildings/corner_shop.tscn",
+      "root_name": "CornerShop",
+      "footprint": [2, 2],
+      "scale_all": 0.88,
+      "contact_shadow": [1.85, 1.85],
+      "skirt_size": [1.82, 1.15, 1.82],
+      "parts": [
+        {"glb": "res://assets/models/urban/wall-a-door.glb", "pos": [-0.5, 0.0, 0.5], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/wall-a-window.glb", "pos": [0.5, 0.0, 0.5], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/wall-a-painted.glb", "pos": [-0.5, 0.0, -0.5], "rot": [0, 180, 0]},
+        {"glb": "res://assets/models/urban/wall-a-window.glb", "pos": [0.5, 0.0, -0.5], "rot": [0, 90, 0]},
+        {"glb": "res://assets/models/urban/wall-a-window.glb", "pos": [-0.5, 1.0, 0.5], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/wall-a-painted.glb", "pos": [0.5, 1.0, 0.5], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/wall-a.glb", "pos": [-0.5, 1.0, -0.5], "rot": [0, 180, 0]},
+        {"glb": "res://assets/models/urban/wall-a-window.glb", "pos": [0.5, 1.0, -0.5], "rot": [0, 90, 0]},
+        {"glb": "res://assets/models/urban/wall-a-roof-detailed.glb", "pos": [-0.5, 2.0, 0.5], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/wall-a-roof-detailed.glb", "pos": [0.5, 2.0, 0.5], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/wall-a-roof.glb", "pos": [-0.5, 2.0, -0.5], "rot": [0, 180, 0]},
+        {"glb": "res://assets/models/urban/wall-a-roof.glb", "pos": [0.5, 2.0, -0.5], "rot": [0, 180, 0]},
+        {"glb": "res://assets/models/urban/detail-awning-wide.glb", "pos": [0.5, 0.72, 1.05], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/balcony-type-a.glb", "pos": [-0.5, 1.02, 1.04], "rot": [0, 0, 0]},
+        {"glb": "res://assets/models/urban/detail-bench.glb", "pos": [0.5, 0.0, 1.15], "rot": [0, 0, 0], "scale": [0.82, 0.82, 0.82]}
+      ],
+      "night_windows": [
+        {"pos": [0.44, 0.52, 0.90], "size": [0.44, 0.36, 0.06]},
+        {"pos": [-0.44, 1.38, 0.90], "size": [0.36, 0.34, 0.06]},
+        {"pos": [0.90, 0.52, -0.44], "size": [0.06, 0.34, 0.36]}
+      ]
+    }
+  ]
+}

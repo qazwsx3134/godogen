@@ -1,0 +1,186 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/field/cast_effect.gd" id="1_g6juy"]
+[ext_resource type="Shader" path="res://addons/godot_vfx/vfez/weapon_trail_2d.gdshader" id="2_rtx0u"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pnnja"]
+resource_local_to_scene = true
+shader = ExtResource("2_rtx0u")
+shader_parameter/shape = null
+shader_parameter/tint = null
+shader_parameter/progress = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_8hbrd"]
+size = Vector2(54, 45)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_oggye"]
+resource_local_to_scene = true
+shader = ExtResource("2_rtx0u")
+shader_parameter/shape = null
+shader_parameter/tint = null
+shader_parameter/progress = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_ecfpa"]
+size = Vector2(36, 22)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3nnq4"]
+resource_local_to_scene = true
+shader = ExtResource("2_rtx0u")
+shader_parameter/shape = null
+shader_parameter/tint = null
+shader_parameter/progress = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_knw3h"]
+size = Vector2(74, 67)
+
+[sub_resource type="Animation" id="Animation_63u1x"]
+length = 0.24
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Front:material:shader_parameter/progress")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.24),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Front:modulate:a")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.0696, 0.24),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [1.0, 1.0, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Front:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.24),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+
+[sub_resource type="Animation" id="Animation_p26t5"]
+length = 0.29
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Front:material:shader_parameter/progress")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.29),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Front:modulate:a")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.0841, 0.29),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.92, 0.92, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Front:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.29),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+
+[sub_resource type="Animation" id="Animation_p0wjv"]
+length = 0.28
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Back:material:shader_parameter/progress")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.28),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Back:modulate:a")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.0812, 0.28),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.72, 0.72, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Back:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.28),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_7i34u"]
+_data = {
+&"blade": SubResource("Animation_63u1x"),
+&"burst": SubResource("Animation_p26t5"),
+&"windup": SubResource("Animation_p0wjv")
+}
+
+[node name="CastEffect" type="Node2D" unique_id=2088025923]
+script = ExtResource("1_g6juy")
+
+[node name="Back" type="MeshInstance2D" parent="." unique_id=2086303920]
+unique_name_in_owner = true
+visible = false
+z_index = 1
+material = SubResource("ShaderMaterial_pnnja")
+mesh = SubResource("QuadMesh_8hbrd")
+
+[node name="Flight" type="MeshInstance2D" parent="." unique_id=368062774]
+unique_name_in_owner = true
+visible = false
+z_index = 5
+material = SubResource("ShaderMaterial_oggye")
+mesh = SubResource("QuadMesh_ecfpa")
+
+[node name="Front" type="MeshInstance2D" parent="." unique_id=260631402]
+unique_name_in_owner = true
+visible = false
+z_index = 5
+material = SubResource("ShaderMaterial_3nnq4")
+mesh = SubResource("QuadMesh_knw3h")
+
+[node name="Tracks" type="AnimationPlayer" parent="." unique_id=1151693521]
+unique_name_in_owner = true
+libraries/ = SubResource("AnimationLibrary_7i34u")

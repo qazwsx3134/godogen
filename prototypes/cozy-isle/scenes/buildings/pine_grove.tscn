@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_s1p8l"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/tree-pine-large.glb" id="2_ksq2c"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/tree-pine-small.glb" id="3_crtkj"]
+[ext_resource type="PackedScene" path="res://assets/models/retro/tree-shrub.glb" id="4_1cppd"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rby5l"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_7ib6j"]
+size = Vector2(0.92, 0.92)
+
+[node name="PineGrove" type="Node3D" unique_id=941300849]
+script = ExtResource("1_s1p8l")
+item_id = "pine_grove"
+is_pine = true
+
+[node name="Visual" type="Node3D" parent="." unique_id=1778304861]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=1825268074]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_rby5l")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_7ib6j")
+
+[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=887029806]
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 0, 0, 0)
+
+[node name="tree_pine_large_00" type="Node3D" parent="Visual/KitAssembly" unique_id=981112865 instance=ExtResource("2_ksq2c")]
+transform = Transform3D(0.7341036, 0, 0.19670247, 0, 1.05, 0, -0.19670247, 0, 0.7341036, -0.08, 0, -0.06)
+
+[node name="tree_pine_small_01" type="Node3D" parent="Visual/KitAssembly" unique_id=1604341777 instance=ExtResource("3_crtkj")]
+transform = Transform3D(0.7277422, 0, -0.6106482, 0, 1.35, 0, 0.6106482, 0, 0.7277422, 0.24, 0, 0.22)
+
+[node name="tree_shrub_02" type="Node3D" parent="Visual/KitAssembly" unique_id=652539400 instance=ExtResource("4_1cppd")]
+transform = Transform3D(0.32499996, 0, 0.5629165, 0, 0.65, 0, -0.5629165, 0, 0.32499996, -0.22, 0, 0.24)

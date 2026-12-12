@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_vw6pa"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_stone.png" id="2_ucxf8"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/wall-a-door.glb" id="3_dmlb5"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/wall-a-window.glb" id="4_e4plu"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/wall-a-painted.glb" id="5_hervg"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/wall-a.glb" id="6_8ph55"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/wall-a-roof-detailed.glb" id="7_5x1ds"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/wall-a-roof.glb" id="8_ryrxy"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/detail-awning-wide.glb" id="9_ucj12"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/balcony-type-a.glb" id="10_n5r2o"]
+[ext_resource type="PackedScene" path="res://assets/models/urban/detail-bench.glb" id="11_8inal"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8k3y1"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_umfln"]
+size = Vector2(1.85, 1.85)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8kdy8"]
+albedo_color = Color(0.92, 0.9, 0.86, 1)
+albedo_texture = ExtResource("2_ucxf8")
+roughness = 0.92
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_uph3d"]
+size = Vector3(1.82, 1.15, 1.82)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p73g8"]
+albedo_color = Color(0.95, 0.88, 0.72, 0.92)
+roughness = 0.65
+emission = Color(1, 0.74, 0.34, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_84lbj"]
+size = Vector3(0.44, 0.36, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7b08f"]
+albedo_color = Color(0.95, 0.88, 0.72, 0.92)
+roughness = 0.65
+emission = Color(1, 0.74, 0.34, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_7o5qo"]
+size = Vector3(0.36, 0.34, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_auynu"]
+albedo_color = Color(0.95, 0.88, 0.72, 0.92)
+roughness = 0.65
+emission = Color(1, 0.74, 0.34, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_an4l0"]
+size = Vector3(0.06, 0.34, 0.36)
+
+[node name="CornerShop" type="Node3D" unique_id=1962598452]
+script = ExtResource("1_vw6pa")
+item_id = "corner_shop"
+
+[node name="Visual" type="Node3D" parent="." unique_id=1390890839]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=685678865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_8k3y1")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_umfln")
+
+[node name="FoundationSkirt" type="MeshInstance3D" parent="Visual" unique_id=279663719]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.575, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_8kdy8")
+mesh = SubResource("BoxMesh_uph3d")
+
+[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=1086246191]
+transform = Transform3D(0.88, 0, 0, 0, 0.88, 0, 0, 0, 0.88, 0, 0, 0)
+
+[node name="wall_a_door_00" type="Node3D" parent="Visual/KitAssembly" unique_id=952865589 instance=ExtResource("3_dmlb5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 0.5)
+
+[node name="wall_a_window_01" type="Node3D" parent="Visual/KitAssembly" unique_id=1341165776 instance=ExtResource("4_e4plu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0.5)
+
+[node name="wall_a_painted_02" type="Node3D" parent="Visual/KitAssembly" unique_id=275068822 instance=ExtResource("5_hervg")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.5, 0, -0.5)
+
+[node name="wall_a_window_03" type="Node3D" parent="Visual/KitAssembly" unique_id=285133962 instance=ExtResource("4_e4plu")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, 0, -0.5)
+
+[node name="wall_a_window_04" type="Node3D" parent="Visual/KitAssembly" unique_id=1976411130 instance=ExtResource("4_e4plu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, 0.5)
+
+[node name="wall_a_painted_05" type="Node3D" parent="Visual/KitAssembly" unique_id=832128324 instance=ExtResource("5_hervg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, 0.5)
+
+[node name="wall_a_06" type="Node3D" parent="Visual/KitAssembly" unique_id=1817206546 instance=ExtResource("6_8ph55")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.5, 1, -0.5)
+
+[node name="wall_a_window_07" type="Node3D" parent="Visual/KitAssembly" unique_id=758521809 instance=ExtResource("4_e4plu")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, 1, -0.5)
+
+[node name="wall_a_roof_detailed_08" type="Node3D" parent="Visual/KitAssembly" unique_id=545061820 instance=ExtResource("7_5x1ds")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 2, 0.5)
+
+[node name="wall_a_roof_detailed_09" type="Node3D" parent="Visual/KitAssembly" unique_id=879479082 instance=ExtResource("7_5x1ds")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 2, 0.5)
+
+[node name="wall_a_roof_10" type="Node3D" parent="Visual/KitAssembly" unique_id=1068162883 instance=ExtResource("8_ryrxy")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.5, 2, -0.5)
+
+[node name="wall_a_roof_11" type="Node3D" parent="Visual/KitAssembly" unique_id=154714043 instance=ExtResource("8_ryrxy")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.5, 2, -0.5)
+
+[node name="detail_awning_wide_12" type="Node3D" parent="Visual/KitAssembly" unique_id=8417248 instance=ExtResource("9_ucj12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.72, 1.05)
+
+[node name="balcony_type_a_13" type="Node3D" parent="Visual/KitAssembly" unique_id=1524303074 instance=ExtResource("10_n5r2o")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.02, 1.04)
+
+[node name="detail_bench_14" type="Node3D" parent="Visual/KitAssembly" unique_id=1768109310 instance=ExtResource("11_8inal")]
+transform = Transform3D(0.82, 0, 0, 0, 0.82, 0, 0, 0, 0.82, 0.5, 0, 1.15)
+
+[node name="NightWin_00" type="MeshInstance3D" parent="Visual" unique_id=1336894477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 0.52, 0.9)
+material_override = SubResource("StandardMaterial3D_p73g8")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_84lbj")
+metadata/night_glow = true
+
+[node name="NightWin_01" type="MeshInstance3D" parent="Visual" unique_id=637376225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.44, 1.38, 0.9)
+material_override = SubResource("StandardMaterial3D_7b08f")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_7o5qo")
+metadata/night_glow = true
+
+[node name="NightWin_02" type="MeshInstance3D" parent="Visual" unique_id=408385980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.52, -0.44)
+material_override = SubResource("StandardMaterial3D_auynu")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_an4l0")
+metadata/night_glow = true

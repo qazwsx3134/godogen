@@ -1,5 +1,336 @@
 # levi-strongest 進度
 
+## 2026-12-11（之九）：Boss 殺不死、勾索先射出（未提交）
+
+分支 master。
+
+### 使用者要求
+1. 最後一關 Boss 殺不死。
+2. 飛行和反彈像直接往前噴射；原作有腰間噴氣系統和勾索，希望發射和反彈時先往正前方射出勾索。
+3. 地圖大一點、參考原作地形（使用者之後提供），反彈點多一點，地形會被破壞。**等使用者提供參考，這次沒做。**
+
+### 做了什麼
+- **Boss 殺不死**：弱點被砍死後 0.28 秒會自己 `queue_free()`，`boss.gd` 的 `part_killed` 卻還對三個弱點讀 `p.dead`，讀到已釋放的就出錯，第二階段（後頸）永遠不會開始。改成已釋放也算破掉。原本的測試把三個弱點在同一幀砍完，所以沒抓到；測試改成每砍一個等 30 個 tick。
+- **勾索**（`player_controller.gd`、`combat_config.gd` 新增 Grapple 組）：
+  - 發射、反彈、空中轉向時先呼叫 `_fire_hook()`：用兵長的身體形狀沿速度方向 `test_move`，錨點＝會撞到的第一個實體上的接觸點，發出 `hook_fired`。最先用細射線，結果擦過樹幹時射線穿過、身體卻撞上，錨點和撞擊點對不上，所以改成身體掃掠。
+  - 勾索飛出的 `hook_fire_time`（0.08 秒）內只用 `hook_creep`（30%）的速度移動，之後全速；`predict()` 用同樣規則，預覽與實際飛行一致。
+  - 撞到東西、飛過錨點、停下、追擊勾到巨人時放開（`anchored`）。
+- **畫面**（`combat_feedback.gd`、`view3d.gd`、`view3d.tscn`）：
+  - 追擊用的單條鋼索改成兩條（相隔 1 m），也畫勾索；伸出長度跟 `hook_wait` 同步，3D 裡勾在 5 m 高。錨點在鏡頭後方時隱藏。
+  - `main.tscn` 的 `Feedback` 設 `process_priority = 1`：原本它比 `View3D` 先跑，用的是還沒更新的鏡頭，發射那一幀鋼索起點沒接在兵長身上。
+  - 新增 `GasJet`（`CPUParticles3D`，24 顆、柔邊圓形淡白煙）：捲索時從兵長腰後噴，勾索飛出時與俯視時不噴。
+
+### 驗證
+- `tools/run_tests.sh prototypes/levi-strongest` → PASS play、PASS rules、PASS run。
+- 新增 `test_play.gd` 的 `_test_grapple_hook`：發射先射勾索、飛出時慢行、勾到後全速、兩條鋼索連到錨點、每個錨點都在兵長下一次撞擊點 11 px 內、落地放開。
+- 反向檢查：
+  - Boss 修正前，新的 Boss 測試失敗（`Array.all` 讀到已釋放的弱點，後頸沒出現）。
+  - 把 `hook_fire_time` 設成 0，「勾索飛出時慢行」那條失敗；已還原。
+- 因為多了勾索的前置時間，三個舊測試改了等待：同一 tick 三殺那條先把 `hook_wait` 歸零；撞牆裂痕等 26 tick（原 20）；從背後砍硬質化等 30 tick（原 25）。
+- xvfb 第三人稱截圖：兩條鋼索從腰間射到前方樹幹、白煙在腰後；兩次反彈的錨點都落在撞擊點上。
+- 沒有在手機上量幀率，網頁版沒有重新匯出。
+
+### 已知限制
+- 第 3 項（大地圖、原作地形、可破壞地形）等使用者提供參考圖。
+- 每次反彈多約 0.06 秒的前置，連續彈射的節奏會比之前頓一點；可在 `combat_config.tres` 調 `hook_creep`／`hook_fire_time`（F1 面板沒有這兩項）。
+- 勾索方向斜貼著牆時，錨點可能就在兵長身邊，繩子幾乎看不到。
+
+### 重要檔案
+- `scripts/boss.gd`（Boss 修正）。
+- `scripts/player_controller.gd`（`_fire_hook`、`_pace`、`anchor`／`anchored`／`hook_wait`、`hook_fired`）、`scripts/combat_config.gd`（Grapple 組）。
+- `scripts/combat_feedback.gd`（`_update_cables`、`ANCHOR_LIFT`）、`scripts/view3d.gd`（`gas_jet`）、`scenes/view3d.tscn`（`GasJet`）、`scenes/main.tscn`（`Feedback` 的 `process_priority`）。
+- `tests/test_play.gd`（`_test_grapple_hook`）、`tests/test_run.gd`（`_test_boss`）。
+
+### 目前還沒做的（彙整之一～之九，只列仍未解決的）
+
+等使用者提供或決定：
+- **大地圖＋原作地形＋可破壞地形**（之九第 3 項）：等使用者給原作地形參考。到時要一起確認：哪些東西會壞（例如樹撞幾次斷、屋頂或房子撞了塌）；城鎮地形（例如托洛斯特區屋頂）可以用 Medieval Village MegaKit 的房子當反彈點，貼圖要先從 2–4K 壓到 512–1024。
+- **大廳（主畫面）介面重新設計**（使用者 2026-12-09 延後）；主畫面的商店、設定頁仍是「尚未開放」，越肩／俯視只能在戰鬥中切換。
+- 還沒確認的舊預設：平砍穿刺每隻減速 12%（`pierce_speed_loss`）。
+- 鏡頭手感（命中時偏向巨人、反彈時轉向速度、震屏強度）、勾索的慢行時間：都只看過截圖，要使用者實際玩過再調。
+
+還沒做的功能與美術：
+- 兵長仍在離地 1～2 m 飛，砍的是巨人的腳；要有「飛到後頸」的感覺，需要另外做飛行高度的畫面表現。
+- 兵長缺待機呼吸、斬擊、迴旋、受傷的動作（迴旋暫用滑翔姿勢加身體旋轉）。可以把 UAL 的劍連段、翻滾、擊退重定向給兵長，但要先替 Mixamo 與 UAL 兩副骨架設 BoneMap。
+- 撞牆時的 Wall Pin 動作會讓兵長升到約 2 m，看起來像踩上牆頂再踢出去。
+- 巨人擋在鏡頭前不會淡出（只處理了樹）。
+- 巨人走路的腳步沒對齊實際移動速度（動作固定 1 倍速），可能滑步。
+- 巨木 Y 軸拉伸約 2 倍，樹冠偏瘦長。
+- 裝備不會改變 3D 戰場上的兵長外觀；金幣、寶石、商店、惡魔都還沒做。
+
+還沒驗證：
+- **手機實機幀率**：巨人 13.7k 三角形 × 約 10 隻加影子、Hunyuan 兵長 9 萬頂點，都沒在手機上量過。太重時的備案：先關巨人影子，再換低面數人體。
+- **網頁版**：`build/levi-strongest-web.zip`（12-11 03:14）早於之二以後的所有修改；霧與 adjustment 在網頁 Compatibility 下的效果沒驗。
+
+之前列過、已經解決的：城牆像鐵皮條紋（之五 → 之七石牆 shader）、Kenney 巨人與樹太玩具感（之七 → 之八 Quaternius）、俯視時樹冠蓋住巨人（之六 → 之八俯視隱藏樹冠）、Hunyuan 兵長只有 1.6 cm（之三 → 之四 `levi_h3d.gd` 縮放到 1.7 m）。
+
+### 下一步
+1. 使用者提供原作地形參考 → 規劃大地圖、反彈點與可破壞地形。
+2. 使用者試玩勾索與 Boss，回報手感，再調 `hook_fire_time`／`hook_creep` 與鏡頭。
+3. 要上手機前：重新匯出網頁版，在手機上量幀率。
+
+### 工作區狀態
+- 之一～之九全部**未提交**，沒有 commit／push 授權。
+- 不進 git 的檔案：`assets/models/levi_h3d/`（兵長長相，repo 公開，已 gitignore）。
+- 截圖與暫存腳本在 session scratchpad（`/tmp/claude-1000/s/844038543745/scratchpad/tp/`），不屬於專案。
+
+## 2026-12-11（之八）：接入 Quaternius 素材（巨人人體＋動作、巨木），顧手機效能（未提交）
+
+分支 master。
+
+### 使用者要求
+使用者下載了四包素材到 `D:\repo\godot\model-assets`（Stylized Tree Pack、Universal Animation Library 1／2、Medieval Village MegaKit），提醒遊戲要在手機上玩，效能要顧。
+
+### 做了什麼
+- **巨人換成 UAL2 人體模型**：
+  - `assets/models/ual/UAL2_Standard.glb`＋License（CC0）。匯入腳本 `tools/ual_titans_import.gd` 只留 4 段動作並改名（walk／idle／attack-melee-right／die），匯入結果從 1.1 MB 降到 389 KB。
+  - `mini_actor.gd`：新增 `model_height`（取代原本固定的 0.78），`LOOPS` 只套用模型有的動作，拿掉之七加的 `palette`。
+  - 四個巨人場景改成 UAL 模型、`model_height` 1.83、`tint` 當膚色。`titan_palette.png`（之七產生、未提交）已刪。
+- **巨木換成 Quaternius `Tree_1`、`Tree_5`**：
+  - `assets/models/trees/`：兩個 FBX、`Tree_Bark.jpg`、`Tree_Leaves.png`、`bark.tres`、`tree_leaves.tres`、License；材質在 `.import` 的 `_subresources` 指定。
+  - 先試了 `Pine_1`／`Pine_5`：枝葉從地面長起、寬度是樹幹的 12 倍，放大後蓋住整個場地，已移除。
+  - `view3d.gd` 的 `TREES`／`TRUNK_RADIUS`／`TREE_MODEL_HEIGHT` 跟著更新；樹不再乘 `nature_tint`（有貼圖）。
+- **俯視隱藏樹冠**：葉片 surface 換成新的 `shaders/discard.tres`，並拿掉樹的受擊閃白（否則撞樹時會畫出一團白色樹冠）。俯視不再淡出樹。
+- **沒接的**：
+  - UAL1：巨人用 UAL2 就夠。
+  - Medieval Village：現在的關卡是牆外草原；貼圖 2–4K，之後做城區關卡時要先壓尺寸。
+  - 用 UAL 動作重定向給兵長（劍連段、翻滾、擊退）：要替 Mixamo 與 UAL 兩副骨架設 BoneMap，留到需要時再做。
+- 索引與文件：
+  - `model-assets/README.md` 新增「3D 模型與動作（Quaternius）」一節，記下四包的三角形數、貼圖尺寸與手機注意事項。
+  - `prototypes/LESSONS.md` 新增 3 條：匯入腳本出錯後 `--import` 不會重跑、裁掉動作庫、逐 surface 隱藏。
+  - README 新增「手機效能」一段。
+
+### 驗證
+- `tools/run_tests.sh prototypes/levi-strongest` → PASS play、PASS rules、PASS run。
+- 新增的檢查：俯視時樹冠和受擊閃白會拿掉、切回越肩會還原；巨人只帶 4 段 UAL 動作。
+- xvfb 截圖：
+  - 越肩：膚色人形巨人、高大樹幹，樹冠在畫面上方。
+  - 俯視：看得到枝幹與底下的巨人。
+- 沒有在手機上量幀率，也沒有重新匯出網頁版。
+
+### 已知限制
+- 每隻巨人 13.7k 三角形、65 骨。10 隻加上影子，對低階手機可能偏重；要到手機上量過才知道。
+- 巨人走路的腳步沒有對齊實際移動速度（動作固定 1 倍速）。
+- 樹的 Y 軸拉伸約 2 倍（高 80 m，樹幹寬度要對齊碰撞），樹冠看起來比較瘦長。
+
+## 2026-12-11（之七）：俯視看得到城牆與兵長、畫面去卡通化（未提交）
+
+分支 master。
+
+### 使用者要求
+1. 俯視時看不到城牆。
+2. 俯視時把兵長放大，不照比例也沒關係，至少要看得到。
+3. 場景太卡通。
+
+### 做了什麼
+- **俯視**：
+  - 正交鏡頭改成透視鏡頭，從 250 m 高往正下方看，視野比場地多 25%（`top_margin`），四周露出城牆內側的牆面。
+  - 兵長俯視時畫成 5 倍大（`top_levi_scale`），白圈改成 22 px，畫在他身體外面，面向短線畫在圈外。
+  - 俯視時關掉遠景霧。
+  - 試過斜 65° 的俯視：南牆和 80 m 巨木擋住大片場地，所以改回正上方。
+- **畫面風格**：
+  - 城牆換成 `shaders/stone_wall.gdshader` 的石塊（新檔），由 `view3d.gd` 的 `wall_material` 套用；拿掉 8 面被拉長的紅旗。
+  - 天空改成 `ProceduralSkyMaterial`；`Environment` 加遠景霧、飽和度 0.78、對比 1.08。`assets/sky/`（本次 session 才加、未提交的 Kenney skybox）已刪除。
+  - `ground.gdshader` 加 value noise 明暗區塊與泥土色塊，草色和場外地面調暗。
+  - 樹與 `GroundDeco` 乘上 `nature_tint`。
+  - 巨人換膚色調色盤 `assets/models/titan_palette.png`（由 mini-dungeon 的 `colormap.png` 換色產生，CC0），`mini_actor.gd` 新增 `palette` 欄位；奇行種改用 mini-dungeon `character-human`，不再用 mini-shop。
+  - 陽光（之六）不變。
+
+### 驗證
+- `tools/run_tests.sh prototypes/levi-strongest` → PASS play、PASS rules、PASS run。
+- `test_run.gd` 的俯視檢查改成：兵長放大、切回越肩時恢復原尺寸、場地佔滿大半個畫面、拖曳對應手指下的地面。
+- xvfb 截圖：
+  - 越肩：石牆、霧、膚色巨人。
+  - 俯視：四面城牆內側可見，兵長在白圈裡看得到。
+  - 截圖用 `user://cap_*.json`，跑完刪掉。
+
+### 已知限制
+- Kenney 的低多邊形樹和巨人造型本身仍偏玩具感；要再往寫實走，得換模型（例如用 Hunyuan3D 做巨人，`hunyuan3d-colab/inputs/titan_*` 已有參考圖）。
+- 俯視時，兵長被巨木樹冠蓋住的那一下，樹還在淡出途中。
+- 網頁版沒有重新匯出；霧和 adjustment 在網頁 Compatibility 下的效果沒驗。
+
+## 2026-12-11（之六）：兩種鏡頭（越肩／俯視）＋拉弓時鏡頭轉向（未提交）
+
+分支 master。
+
+### 使用者要求
+1. 玩家可以選兩種視角：從天上往下看，或現在的越肩。
+2. 越肩時，拉弓調方向的時候鏡頭不會轉，看不到其他地方。
+
+### 做了什麼
+- **俯視**：`view3d.gd` 的 `set_top_down`。
+  - 正交鏡頭從正上方看整個場地，北方朝上，螢幕 1 px＝場地 1 px，和 2D 版一樣。
+  - 拖曳換算用地面座標（`screen_to_world`），震屏 1:1。
+  - 兵長畫白圈加面向短線；巨木樹冠蓋住兵長時淡出。
+- **切換**：
+  - `hud.tscn` 的 `ViewButton` 在暫停鈕左邊，顯示目前的鏡頭（「越肩」／「俯視」）；`hud.gd` 新增 `view_pressed` 與 `set_view_mode`。
+  - `main.gd` 的 `_toggle_view`：先取消正在拉的瞄準，再切換鏡頭並存檔。
+  - `profile.gd` 新增 `view` 欄位（`"third"`／`"top"`，其他值都當 third），下一局沿用。
+  - 2D 斜視角畫面隱藏這顆按鈕。
+- **拉弓時鏡頭轉向**：拉超過 30 px 後，鏡頭以 `cam_aim_turn` 5/s 轉向瞄準方向。拖曳換算改用按下那一刻的方向（`_drag_fwd`），所以手指不動時瞄準方向不變，鏡頭轉動也不會反過來改變瞄準。
+- **南牆**：舊的高空鏡頭從南方看進來，所以南側沒有牆；越肩時往後拉弓會看到場外，補上 `WallSouth1`～`11`。
+- **陽光**：50 m 城牆在原本 55° 的陽光下影子長 35 m，把出生點整片蓋黑。改成高度 70°、從東北東照下。
+- README 的 3D 畫面一節改寫為兩種鏡頭。
+
+### 驗證
+- `tools/run_tests.sh prototypes/levi-strongest` → PASS play、PASS rules、PASS run；改陽光和南牆後再跑一次 `run`，PASS。新增的檢查：
+  - 拉弓往左時鏡頭轉向東，拖曳換算維持按下時的方向。
+  - 開局是越肩，按鈕切到俯視：正交鏡頭、文字變「俯視」、存檔裡 `view` 是 top、螢幕 1 px＝場地 1 px、拖曳對應手指下的地面。
+  - 再按一次回到越肩。
+  - 2D 畫面沒有這顆按鈕。
+- 反向驗證：把拉弓轉向的分支關掉，`run` 會 FAIL（「charging turns the camera…」），改回後 PASS。
+- xvfb 截圖：
+  - 越肩：拉弓往左時鏡頭轉向東牆，再往上拉轉到背後的南牆。
+  - 俯視：看得到整個場地，兵長有白圈，瞄準時看得到軌跡點。
+  - 存檔沿用：第二次擷取直接以俯視開局。
+  - 截圖用的存檔都指到 `user://cap_*.json`，跑完刪掉。WSL 這邊本來就沒有遊戲存檔。
+
+### 已知限制
+- 俯視時兵長只有幾 px，完全靠白圈辨識；巨木樹冠很大，會蓋住底下的巨人。
+- 主畫面的「設定」頁仍是「尚未開放」，鏡頭只能在戰鬥中切換。
+
+## 2026-12-11（之五）：3D 畫面改成進擊的巨人比例（未提交）
+
+分支 master。
+
+### 使用者要求
+鏡頭拉遠；場地、樹、城牆、巨人都放大，比例照進擊的巨人。
+
+### 做了什麼
+- `look.gd`：
+  - `PX_PER_M` 40→8，場地從 13.5×24 m 變成 67.5×120 m。
+  - `HEIGHT`：兵長 1.6、一般 7、奇行種 9、硬質化 10、Boss 15、Boss 弱點 6、後頸 12（m）。
+  - 依據：Kenney 半獸人模型寬高相同，8 px/m 時一般巨人的 20 px 碰撞圓約等於 7 m 巨人的身體。
+- `scenes/actors/*.tscn`：`height` 與 `Model` 縮放照新身高改。`levi_h3d.gd` 的身高改為 1.6 m。
+- `view3d.tscn`：
+  - `Walls` 縮放 (5, 30.3, 5)，城牆 50 m；`GroundDeco`、`OutsideDeco` ×5。
+  - `Ground` 改成 67.5×120 m，草地 `tiles` 改成 (11.25, 20)，每格維持 6 m。
+  - 陽光陰影距離 160 m。
+- `view3d.gd`：
+  - 樹：樹幹粗細等於碰撞圓，高度 `tree_height` 80 m，Y 方向拉長；被撞時只微微變寬，不再壓扁兩成。
+  - 鏡頭：越肩後 9 m／高 4 m，追尾後 16 m／高 7 m，前視 14 m、視線高 3 m（新欄位 `cam_look_height`）。
+  - 鏡頭位置改成緊跟兵長，只平滑距離、高度與方向：最高約 130 m/s 時，舊的位置平滑讓兵長變成遠處一個點。
+  - 其他：震屏用 90 px/m 換算；掉落物模型 1.4→4 倍；命中時看向巨人 3 m 高處。
+
+### 驗證
+- `tools/run_tests.sh prototypes/levi-strongest` → PASS play、PASS rules、PASS run。`_test_view_3d` 新增兩項：地面大小＝場地 ÷ `PX_PER_M`、巨人模型高度＝`Look.HEIGHT`；`_test_levi_h3d` 的身高改讀 `Look.HEIGHT`。
+- xvfb 截圖（同一支模擬拖曳腳本）：瞄準時兵長在下方中間、巨人與巨木很高；飛行時兵長維持在畫面下方中間，撞巨木樹幹時能看出比例。
+
+### 已知限制
+- 城牆是 Kenney 牆塊在 Y 方向拉長 30 倍，看起來像直條紋的鐵皮，旗幟變成長紅條，之後要換成真正的城牆模型或貼圖。
+- 兵長仍在離地 1～2 m 飛行，砍的是巨人的腳；要有進擊的巨人「飛到後頸」的感覺，需要另外做飛行高度的畫面表現。
+- 震屏強度、鏡頭距離都只看過截圖，沒實際玩過。
+
+## 2026-12-11（之四）：第三人稱鏡頭＋Hunyuan 兵長（未提交）
+
+分支 master。
+
+### 使用者決定
+- 鏡頭：瞄準時越肩、飛行時追尾，命中時看一下巨人，停下後回到越肩。
+- 判定維持 2D 平面，高度只是畫面表現。
+- 角色模型直接換 Hunyuan 兵長。
+
+### 做了什麼
+- `scripts/view3d.gd`：
+  - `_update_camera`：越肩（後 4 m、高 2.3 m）與追尾（後 6 m、高 3.2 m）兩組距離。飛行方向用指數平滑轉向（`cam_turn` 3/s），速度越快 fov 加越多（最多 +8°），命中後 0.5 秒往巨人偏。
+  - 鏡頭不出牆：被牆截掉的距離改成升高 0.4 倍，視線同比例拉回兵長，避免開局時兵長在畫面外。
+  - `_fade_trees`：擋在鏡頭和兵長之間的樹淡出，到一半就隱藏。
+  - `drag_to_world`：拖曳照鏡頭方向換算；`press_hits` 改成畫面任何地方都能開始瞄準；按住期間鏡頭方向固定。
+  - `world_to_screen`：鏡頭背後的點回傳畫面外的位置。後頸紅點改成看「背對鏡頭」。
+  - 鏡頭參數都是 `@export`，在「Third-person camera」群組。
+- `scripts/levi_h3d.gd`（新）：載入 `assets/models/levi_h3d/` 的三個 FBX，切成 idle／aim／fly／glide／kick／land，拿掉腰部水平位移，縮放到 1.7 m。介面與 `mini_actor.gd` 相同；缺檔時 view3d 用 Kenney 兵長。
+- `.gitignore` 排除 `assets/models/levi_h3d/`：既有角色的同人造型，不放進公開 repo。
+- `scenes/view3d.tscn`：Kenney Skyboxes 的 `skybox-day`（`assets/sky/`，附授權，匯入時 `size_limit` 2048）。場外草地 60→300 m，避免從低角度看到地面邊緣。鏡頭 fov 40→62。
+- `main.gd`：`player.screen_to_world` 接 `drag_to_world`。
+- `LESSONS.md` 加兩條：Mixamo FBX 的尺寸、骨名與 root motion；Compatibility 下 `transparency` 只會變淡。
+- README：3D 第三人稱畫面一節、操作表、可調欄位、結構、與規格的差異。也修正「2.5D 預設關閉」的過時描述（`view_3d` 在 12-09 已改回 true，見本檔下方該日紀錄）。
+
+### 驗證
+- `tools/run_tests.sh prototypes/levi-strongest` → PASS play、PASS rules、PASS run。`test_run` 新增的檢查：
+  - `_test_view_3d`：鏡頭在兵長背後上方、兵長在畫面下方中間、離兵長很遠的地方按住也能瞄準、鏡頭朝東時往下拖會往東飛。
+  - `_test_levi_h3d`：1.7 m、瞄準蹲到底、發射、撞牆時腳朝牆、滑翔、落地、站起、腰部水平位移為 0；缺檔時印 SKIP。
+- 反向驗證：故意把 `kick` 的朝向改反，`test_run` 會 FAIL（「a wall bounce turns his feet to the wall」），改回後 PASS。
+- xvfb 實機截圖（`--script` 模擬一次拖曳發射）：越肩時看得到兵長蹲下、地上的軌跡與箭頭；飛行時樹不再擋住；可以看到兵長撞牆往上踢、滑翔與落地蹲姿。
+- `python3 -m unittest tests.test_repo_rules`：9 項中 1 項 FAIL（`test_ratchets_do_not_grow`）。被點名的 7 個檔案（`addons/proto_kit/` 的 hd2d_demo、perf_hud、scene_builder、sprite_inspector、vfx_gallery、parallax_layer.gdshaderinc，以及 `scripts/talent_tree.gd`）都和 HEAD 相同，是之前就有的問題，這次沒處理。這次新增的檔案都沒有被點名。
+
+### 已知限制
+- 鏡頭在命中瞬間往巨人偏、反彈時的轉向速度，只看過靜態截圖，**手感要使用者實際玩過再調**（欄位都在 `View3D` 的「Third-person camera」）。
+- 巨人擋在鏡頭前不會淡出，只處理了樹。
+- 撞牆時 Wall Pin 會讓兵長升到約 2 m，看起來像踩上牆頂再踢出去。
+- 還缺待機呼吸、斬擊、迴旋、受傷的動作；迴旋暫時用滑翔姿勢加身體旋轉。
+- 網頁版沒有重新匯出，`build/` 裡的版本早於這次與 /game-feel 的修改。有 Hunyuan 檔案時 pck 會多約 5.5 MB（網格 2.2 MB、貼圖 2.9 MB、天空 0.46 MB），9 萬頂點在手機上的效能未量測。
+
+## 2026-12-11（之三）：檢查兵長的 Mixamo 動作、加 3D 動作預覽頁（未提交）
+
+分支 master。
+
+### 使用者要求
+1. 檢查 `D:\repo\godot\hunyuan3d-colab\levi` 的 Mixamo 綁骨模型與動作，並讓使用者預覽。
+2. 想把 levi-strongest 換成第三人稱視角（已有 3D 模型，要看得到動作，會有一連串動作）。
+3. 在原型裡做一個 3D 動作預覽模組，不用再看影片。
+
+### 做了什麼
+- **檢查動作**（Godot 4.7 匯入後實際播放，對骨頭 pose 取樣）：
+  - 三個 FBX 同一副 33 骨的 Mixamo 骨架，Launch 的最後一格和 Wall 的第一格最大只差 0.1°。
+  - **模型匯入後只有 1.6 cm**（FBX 單位是 0.01），要在匯入設定改 root scale 100，或在 Blender 匯出前套用縮放。
+  - Launch 0～0.7 s 的蓄力與起跳合理；飛行段腳在前、身體後仰、雙手舉過頭，比較像吊繩，不像立體機動。
+  - Wall Pin 最後是半空中的蹲姿，離牆 0.3～0.5 m，沒有碰到牆；上攀時腰部側滑 26 cm；停住後腳還往上飄 5 cm。
+  - 模型有 9 萬個頂點，手機網頁版偏重。
+  - 預覽影片與關鍵格對照圖放在使用者的 `hunyuan3d-colab/levi/preview/`（側、正面斜角、高空三個視角）。
+- **動作預覽頁**：godot-kit 新增 `anim_inspector3d`（見 godot-kit PROGRESS 與 README），只把新檔案複製到本專案的 `addons/proto_kit/`。用法寫在 README「看 3D 動作」。
+- 第三人稱視角**還沒動**：要先和使用者確認鏡頭與操作的設計。
+
+### 驗證
+- godot-kit `proto_kit` 套件：新的 12 項全過；套件裡另有 3 項 `music` 失敗，HEAD 的乾淨副本同樣失敗。
+- 本專案用 xvfb 開預覽頁截圖看過。遊戲程式沒改，rules／play／run 沒重跑（沿用 12-11（之二）的 PASS）。
+
+### 下一步
+- 第三人稱視角已在（之四）完成。
+
+## 2026-12-11（之二）：手感補強 /game-feel（未提交）
+
+分支 master。使用者下 `/game-feel 這個遊戲`。先盤點每個事件已有的回饋（命中、擊殺、後頸、迴旋、擋刀、撞牆撞樹、撿東西、受傷都已經有多層回饋），只補缺的。
+
+### 做了什麼
+- **手機震動**（原本完全沒有）：`combat_feedback.gd` 用 kit 的 `haptics.gd`。三級：發射、空中轉向＝0；擊殺、擋刀＝1；後頸、迴旋、10 連斬以上、被打、Boss 時刻＝2。kit 自帶節流（70 ms、每秒 6 次），較強的不會被較弱的切斷。
+- **發射**（原本只有音效）：腳下噴煙＋一圈小塵環＋身體拉長（`pop = -0.8`，0.25 秒 back ease 彈回）。
+- **停下**（原本沒有）：一團小煙＋身體壓扁（`pop = 0.6`）。
+- **空中轉向**（原本完全沒有回饋）：發射音、反方向藍色噴氣、輕震、拉長 0.6。
+- **被打**：多一個擊殺等級的停頓（0.07 秒）。
+- **Boss 弱點全破、討伐**（原本只有橫幅／結算音）：`big_moment()`：最長停頓、震屏 0.9、大圓環與蒸氣、重震。
+- 拉長／壓扁只做在 2.5D（`view3d.gd` 沿模型的前後軸縮放）。一開始放在垂直軸，截圖發現從高空鏡頭幾乎看不出來，才改成沿飛行方向。
+
+### 驗證
+- `prototypes/godot-kit/tools/run_tests.sh prototypes/levi-strongest`：PASS play、PASS rules、PASS run。
+- 新測試 `test_play._test_launch_feel`：發射時 pop < -0.5 且輕震、擊殺震得比發射重、停下 pop > 0.3、0.4 秒後回到 0、被打時 `hit_stop_left > 0`。第一版在 READY 才讀 pop（太晚，停下後還有 RECOVERING），改成在 `shot_finished` 當下讀。
+- 離屏截圖（xvfb、2.5D、`--fixed-fps 60`）看過發射第 1 幀的拉長與噴煙、停下那幀的壓扁。截圖放 scratchpad，暫用的截圖腳本已刪。
+
+### 觀察（沒改）
+- 場上沒有巨人、只有樹時，以 500 力道斜射，彈板一直加速，飛了約 12.5 秒才停（規格寫 2～6 秒，上限 12 秒）。之前機器人整局沒碰到這個問題，但空場撞樹的時候可能飛太久，要試玩確認。
+- 手機震動沒有開關（設定頁還是「尚未開放」）；`haptics.enabled`、`shake.shake_scale` 是之後接設定用的。
+- 2D／iso 畫面沒有拉長壓扁。
+
+## 2026-12-11：網頁匯出（未提交）
+
+分支 master。使用者要求繼續進度、不被 3D 模型（Hunyuan3D）卡住，所以做與模型無關的 M6 項目：網頁版，讓手感可以在瀏覽器／手機試玩。遊戲程式沒改。
+
+### 做了什麼
+- 新增 `export_presets.cfg`（照抄 sugarcane-tanks 的 `Web` preset：nothreads、`all_resources`），排除 `tests/*`、`tools/*`、`art_src/*`（139 MB 原圖）、`docs/*`。
+- README「執行與測試」加網頁版指令。
+
+### 驗證
+- `prototypes/godot-kit/tools/web/build_web.sh prototypes/levi-strongest`：成功，pck 14.4 MB（貼圖 8.4、字型 3.4、場景 2.1），wasm 39.5 MB，zip 22 MB；IDBFS 補丁已套。
+- `web_probe.mjs`（headless Chromium，本機 http.server）：桌面與手機各 0 個問題、0 個失敗請求；點「開始」後兩者都進到第 1 關，2.5D 的 Kenney 模型、城牆、HUD、迴旋鈕都正常顯示；手機是真的觸控點擊。截圖在 scratchpad，沒放進專案。
+- 沒跑 rules／play／run：遊戲程式沒改，沿用 2026-12-10 的 PASS。
+
+### 未做／限制
+- 軟體 WebGL 量不到真實幀率；手機效能仍未驗證。
+- 沒上傳 itch.io（對外發布要使用者同意）。手機要試玩得走 itch.io Draft 頁或 `adb reverse`。
+- 字型 `jf-openhuninn` 未子集化（pck 裡 3.4 MB），要更小再跑 `subset_font.py`。
+
+### 下一步
+- 使用者決定要不要上 itch.io Draft 頁，在手機上試玩手感，再調 `combat_config.tres`。
+
 ## 2026-12-10：迴旋斬大絕、撞牆裂痕、巨人慢轉身與後頸爆擊、鋼索追擊、傷害數字彈跳（未提交）
 
 分支 master。這次只改戰鬥手感與表現，沒碰美術流程（12-09 的 Hunyuan3D 工作照舊等使用者）。

@@ -4,8 +4,22 @@ extends RefCounted
 ## offline time is paid by settle() in one call. settle() costs O(levels gained), not O(hits), so a server can
 ## run it on demand instead of ticking every player.
 
-const ATTACK_INTERVAL := 0.72
 const Journal = preload("res://scripts/sim/field_journal.gd")
+const CombatMath = preload("res://scripts/sim/combat_math.gd")
+const Move := preload("res://scripts/combat/skill_resource.gd")
+const Style := preload("res://scripts/combat/weapon_style_resource.gd")
+const Combo := preload("res://scripts/combat/combo_scheduler.gd")
+const MOVES := preload("res://resources/combat/moves.tres")
+const MAIN_SLOT := "@main"
+const WEAPON_STYLES := {
+	"sword": preload("res://resources/combat/sword.tres"),
+	"bow": preload("res://resources/combat/bow.tres"),
+	"staff": preload("res://resources/combat/staff.tres"),
+}
+const WEAPON_UPGRADES := {
+	"bow": {"wood_sword": "hunting_bow", "iron_sword": "hunting_bow", "steel_blade": "ash_bow", "broad_sword": "amber_bow", "star_sword": "star_bow"},
+	"staff": {"wood_sword": "willow_staff", "iron_sword": "willow_staff", "steel_blade": "crystal_staff", "broad_sword": "sun_staff", "star_sword": "star_staff"},
+}
 const BASE_MASTERY := 0.1
 const CRIT_CHANCE := 0.05
 const CRIT_MULT := 1.5
@@ -19,7 +33,7 @@ const BLUE_HEAL := 30
 const BLUE_PRICE := 30
 const START_POTIONS := 30
 const DEATH_XP_LOSS := 0.1  # share of this level's requirement
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 const AP_PER_LEVEL := 5
 const SP_PER_LEVEL := 3
 const REST_CHOICES := ["str", "dex", "keep"]  # where AP goes once DEX reaches the plan target
@@ -51,6 +65,14 @@ const ITEMS := {
 	"steel_blade": {"name": "鋼刃劍", "kind": "weapon", "watk": 32, "req": 12, "slots": 7, "sell": 1000, "icon": "katana_01", "tint": "9fd4ff"},
 	"broad_sword": {"name": "闊刃劍", "kind": "weapon", "watk": 42, "req": 18, "slots": 7, "sell": 5000, "icon": "short_sword_01", "tint": "ffd27a"},
 	"star_sword": {"name": "星紋劍", "kind": "weapon", "watk": 55, "req": 24, "slots": 7, "sell": 20000, "icon": "katana_01", "tint": "d9a8ff"},
+	"hunting_bow": {"name": "獵弓", "kind": "weapon", "family": "bow", "watk": 24, "req": 10, "slots": 7, "sell": 100, "icon": "bow_unloaded_01", "tint": "ffe3b5"},
+	"ash_bow": {"name": "白蠟弓", "kind": "weapon", "family": "bow", "watk": 32, "req": 12, "slots": 7, "sell": 1000, "icon": "bow_unloaded_01", "tint": "a3eccd"},
+	"amber_bow": {"name": "琥珀弓", "kind": "weapon", "family": "bow", "watk": 42, "req": 18, "slots": 7, "sell": 5000, "icon": "bow_unloaded_01", "tint": "ffc461"},
+	"star_bow": {"name": "星紋弓", "kind": "weapon", "family": "bow", "watk": 55, "req": 24, "slots": 7, "sell": 20000, "icon": "bow_unloaded_01", "tint": "c3adff"},
+	"willow_staff": {"name": "柳木杖", "kind": "weapon", "family": "staff", "watk": 24, "req": 10, "slots": 7, "sell": 100, "icon": "field_staff", "tint": "ffffff"},
+	"crystal_staff": {"name": "晶石杖", "kind": "weapon", "family": "staff", "watk": 32, "req": 12, "slots": 7, "sell": 1000, "icon": "field_staff", "tint": "a9c7ff"},
+	"sun_staff": {"name": "日輪杖", "kind": "weapon", "family": "staff", "watk": 42, "req": 18, "slots": 7, "sell": 5000, "icon": "field_staff", "tint": "ffd48a"},
+	"star_staff": {"name": "星紋杖", "kind": "weapon", "family": "staff", "watk": 55, "req": 24, "slots": 7, "sell": 20000, "icon": "field_staff", "tint": "efa4ff"},
 	"warden_crown": {"name": "森王冠", "kind": "hat", "def": 23, "req": 1, "slots": 5, "sell": 280, "icon": "pouch_LVL_03", "tint": "f4ce74"},
 	"cloth_cap": {"name": "布帽", "kind": "hat", "def": 6, "req": 5, "slots": 5, "sell": 60, "icon": "pouch_LVL_01", "tint": "ffffff"},
 	"cloth_shirt": {"name": "布衣", "kind": "top", "def": 12, "req": 5, "slots": 5, "sell": 120, "icon": "backpack_LVL_01", "tint": "ffffff"},
@@ -92,7 +114,9 @@ const SHOP := [["potion", 10, 250], ["blue_potion", 10, 300], ["wscroll_100", 1,
 	["iron_sword", 1, 2000], ["cloth_cap", 1, 1200], ["cloth_shirt", 1, 2500], ["cloth_shoes", 1, 1200],
 	["steel_blade", 1, 40000], ["leather_cap", 1, 24000], ["leather_armor", 1, 48000], ["leather_boots", 1, 20000],
 	["broad_sword", 1, 200000], ["iron_helm", 1, 240000], ["iron_mail", 1, 440000], ["iron_boots", 1, 200000],
-	["star_sword", 1, 900000]]
+	["star_sword", 1, 900000],
+	["hunting_bow", 1, 2000], ["ash_bow", 1, 40000], ["amber_bow", 1, 200000], ["star_bow", 1, 900000],
+	["willow_staff", 1, 2000], ["crystal_staff", 1, 40000], ["sun_staff", 1, 200000], ["star_staff", 1, 900000]]
 
 # Monster roles (spec §4.4, docs/research/maple-idle/monster-design-2026-12-01.md): fodder (weak, many), standard,
 # tank (slow heavy hits on a big HP pool, high defense, pays more) and hitter (fast hard hits, little HP).
@@ -131,15 +155,16 @@ const MOBS := {
 # ponytail: calibrated with tools/calibrate_walk.gd against the live field; tests/test_hunt_field.gd guards the
 # gap. Re-measure after changing a map scene, spawn points or run speed. `tint` grades the shared parallax.
 const MAPS := {
-	"town": {"name": "營地", "min_lv": 1, "walk": 0.0, "mobs": {}, "tint": "ffffff", "town": true},
-	"trail": {"name": "營地外林道", "min_lv": 1, "walk": 0.84, "mobs": {"green_snail": 4, "blue_snail": 3, "sprout": 2},
+	"town": {"name": "弓箭手村", "min_lv": 1, "walk": 0.0, "mobs": {}, "tint": "ffffff", "town": true},
+	"summit": {"name": "魔法森林村", "min_lv": 1, "walk": 0.0, "mobs": {}, "tint": "daeaff", "town": true},
+	"trail": {"name": "村外蝸牛小徑", "min_lv": 1, "walk": 0.95, "mobs": {"green_snail": 4, "blue_snail": 3, "sprout": 2},
 		"tint": "ffffff"},
-	"ridge": {"name": "高台草原", "min_lv": 5, "walk": 1.29, "mobs": {"red_snail": 4, "piglet": 4}, "tint": "fff0d8"},
-	"mushwood": {"name": "菇菇深林", "min_lv": 10, "walk": 0.48, "mobs": {"water_spirit": 5, "spike_shroom": 4},
+	"ridge": {"name": "高台草原", "min_lv": 5, "walk": 0.97, "mobs": {"red_snail": 4, "piglet": 4}, "tint": "fff0d8"},
+	"mushwood": {"name": "菇菇深林", "min_lv": 10, "walk": 1.01, "mobs": {"water_spirit": 5, "spike_shroom": 4},
 		"tint": "c8e8c8"},
 	"ruins": {"name": "枯木遺跡", "min_lv": 15, "walk": 0.86, "mobs": {"axe_stump": 3, "rot_shroom": 3, "dark_boar": 3},
 		"tint": "d8d0c8"},
-	"starfall": {"name": "星光坡", "min_lv": 22, "walk": 0.88, "mobs": {"star_pixie": 3, "imp": 3, "wing_monkey": 3},
+	"starfall": {"name": "星光坡", "min_lv": 22, "walk": 1.21, "mobs": {"star_pixie": 3, "imp": 3, "wing_monkey": 3},
 		"tint": "9aa0d8", "night": true},
 }
 
@@ -154,7 +179,7 @@ static func new_save(seed: int, now: float) -> Dictionary:
 		"equip": {"weapon": new_gear("wood_sword")}, "gear": [], "bag": {"potion": START_POTIONS}, "bag_slots": BAG_START,
 		"potion_pct": 35, "sell_overflow": false, "auto_blue": true, "restock": {"potion": 200, "blue_potion": 100}, "poison": [], "map": "trail", "kills": 0, "hp": 0.0, "dead": false,
 		"ap": 0, "plan": default_plan(), "job": "beginner", "job_lv": 1, "job_xp": 0, "sp": 0, "skills": {}, "main": "", "skill_auto": true,
-		"mp": 0.0, "buffs": {}, "seed": seed, "saved_at": now}
+		"combo": ["", "", MAIN_SLOT], "mp": 0.0, "buffs": {}, "seed": seed, "saved_at": now}
 	s.hp = float(max_hp(s))
 	s.mp = float(max_mp(s))
 	return s
@@ -203,8 +228,23 @@ static func migrate(s: Dictionary) -> bool:
 		s.job_lv = maxi(1, ceili(earned / float(SP_PER_LEVEL)))
 		s.job_xp = 0
 		s.v = 7
+	if s.get("v") == 7:
+		s.combo = [MAIN_SLOT, MAIN_SLOT, MAIN_SLOT] if s.main != "" else ["", "", MAIN_SLOT]
+		# The old ranged jobs fought with sword items. Retain their roll, upgrades, slots and lock.
+		s.equip.weapon.id = _drop_key(s, s.equip.weapon.id)
+		s.v = 8
 	s.merge({"potion_pct": 40, "sell_overflow": false})  # Preserve legacy drinking behavior.
-	return s.get("v") == SAVE_VERSION
+	if s.get("v") != SAVE_VERSION:
+		return false
+	if not s.get("combo") is Array or s.combo.size() != Combo.STEP_COUNT:
+		s.combo = ["", "", MAIN_SLOT]
+	var choices := combo_choices(s)
+	if s.main not in choices or s.main == MAIN_SLOT:
+		s.main = ""
+	for slot in Combo.STEP_COUNT:
+		if s.combo[slot] not in choices:
+			s.combo[slot] = ""
+	return true
 
 
 static func xp_to_next(lv: int) -> int:
@@ -246,6 +286,11 @@ static func skill_value(s: Dictionary, id: String, key: String) -> float:
 	var lv := skill_level(s, id)
 	if lv <= 0:
 		return 0.0
+	if MOVES.skills.has(id):
+		var move: Move = MOVES.skills[id]
+		if key == "mult":
+			return move.multiplier(lv)
+		return move.mana_cost(lv) if key == "mp" else 0.0
 	var v: Array = SKILLS[id][key]
 	return v[0] + v[1] * lv
 
@@ -270,11 +315,15 @@ static func job_options(s: Dictionary) -> Array:
 static func advance(s: Dictionary, job: String) -> bool:
 	for o in job_options(s):
 		if o.job == job and o.ok:
+			var previous_family := weapon_family(s)
 			s.job = job
 			s.job_lv = 1
 			s.job_xp = 0
 			if job == "archer":
 				s.plan.rest = "dex"
+			if weapon_family(s) != previous_family:
+				_wear(s, new_gear(_drop_key(s, "wood_sword")))
+				auto_equip(s)
 			s.sp += SP_PER_LEVEL
 			apply_skill_plan(s)
 			return true
@@ -311,7 +360,7 @@ static func max_hp(s: Dictionary) -> int:
 
 
 static func max_mp(s: Dictionary) -> int:
-	return (25 + s.lv * 6) if s.job == "mage" else (10 + s.lv * 4)
+	return (25 + s.lv * 6) if weapon_family(s) == "staff" else (10 + s.lv * 4)
 
 
 ## HP regenerated per second (always on, fighting or not).
@@ -340,11 +389,20 @@ static func buff_uptime(s: Dictionary) -> float:
 
 ## True when auto blue potions are on and in the bag, and something spends MP: skills never run dry.
 static func uses_blue(s: Dictionary) -> bool:
-	return s.auto_blue and s.bag.get("blue_potion", 0) > 0 and (_main_cost(s) > 0.0 or not learned_buffs(s).is_empty())
+	return s.auto_blue and s.bag.get("blue_potion", 0) > 0
 
 
-static func _main_cost(s: Dictionary) -> float:
-	return skill_value(s, s.main, "mp") if s.main != "" else 0.0
+static func weapon_family(s: Dictionary) -> String:
+	return JOBS[s.job].get("weapon", "sword")
+
+
+static func weapon_style(s: Dictionary) -> Style:
+	return WEAPON_STYLES[weapon_family(s)]
+
+
+static func usable_gear(s: Dictionary, key: String) -> bool:
+	var item: Dictionary = ITEMS[key]
+	return item.kind != "weapon" or item.get("family", "sword") == weapon_family(s)
 
 
 ## Buff strength: live buffs when `live` (s.buffs has time left), else the offline average (uptime × value).
@@ -380,9 +438,10 @@ static func armor(s: Dictionary) -> int:
 
 static func damage_range(s: Dictionary, live := true) -> Vector2i:
 	var w := watk(s, live)
-	var primary: float = s.dex if s.job == "archer" else s.str
-	var secondary: float = s.str if s.job == "archer" else s.dex
-	if s.job == "mage":
+	var family := weapon_family(s)
+	var primary: float = s.dex if family == "bow" else s.str
+	var secondary: float = s.str if family == "bow" else s.dex
+	if family == "staff":
 		primary = maxf(primary, max_mp(s) * 0.65)
 	var top := floori((primary * 4 + secondary) * w / 100.0)
 	var low := floori((primary * 4 * 0.9 * mastery(s) + secondary) * w / 100.0)
@@ -409,31 +468,64 @@ static func tick(s: Dictionary, dt: float) -> Array:
 	return cast
 
 
-## One attack on a monster: the main skill when MP allows, else the basic swing; final attack may add a hit.
-## Returns {"hits": [{"dmg", "crit"}], "skill": id or ""}.
-static func attack(s: Dictionary, mob_id: String, rng: RandomNumberGenerator) -> Dictionary:
-	var skill := ""
-	if s.main != "" and skill_level(s, s.main) > 0 and s.mp - _buff_reserve(s) >= skill_value(s, s.main, "mp"):
-		skill = s.main
-		s.mp -= skill_value(s, skill, "mp")
-		return {"hits": secondary_hits(s, mob_id, skill, rng), "skill": skill}
-	return {"hits": secondary_hits(s, mob_id, "", rng), "skill": ""}
+static func combo_choices(s: Dictionary) -> Array[String]:
+	var choices: Array[String] = ["", MAIN_SLOT]
+	for id in job_skills(s):
+		if MOVES.skills.has(id) and skill_level(s, id) > 0:
+			choices.append(id)
+	return choices
+
+
+static func combo_skill(s: Dictionary, slot: int) -> String:
+	var id: String = s.main if slot < 0 else s.combo[slot]
+	if id == MAIN_SLOT:
+		id = s.main
+	return id if MOVES.skills.has(id) and skill_level(s, id) > 0 else ""
+
+
+## Resolve the slot and pay once at cast start. Secondary targets and later strikes share the cast.
+static func begin_cast(s: Dictionary, slot: int) -> Dictionary:
+	var id := combo_skill(s, slot)
+	if id != "":
+		var cost := skill_value(s, id, "mp")
+		if s.mp - _buff_reserve(s) >= cost:
+			s.mp -= cost
+			return {"skill": id, "move": MOVES.skills[id], "level": skill_level(s, id)}
+	var move: Move = MOVES.basics[slot if slot >= 0 else 1]
+	return {"skill": "", "move": move, "level": 0}
+
+
+## Roll every strike of a cast for callers without a physics timeline.
+static func attack(s: Dictionary, mob_id: String, rng: RandomNumberGenerator, slot := -1) -> Dictionary:
+	var cast := begin_cast(s, slot)
+	var move: Move = cast.move
+	return {"hits": _roll_cast(s, mob_id, move, cast.level, rng), "skill": cast.skill, "interval": move.interval()}
 
 
 static func attack_reach(s: Dictionary) -> float:
-	return 96.0 if s.job in ["archer", "mage"] else 30.0
+	return weapon_style(s).reach
 
 
 static func max_targets(skill: String) -> int:
-	return SKILLS.get(skill, {}).get("targets", 1)
+	return MOVES.skills[skill].targets if MOVES.skills.has(skill) else 1
 
 
 static func secondary_hits(s: Dictionary, mob_id: String, skill: String, rng: RandomNumberGenerator) -> Array:
+	var move: Move = MOVES.skills.get(skill, MOVES.basics[1])
+	return _roll_cast(s, mob_id, move, skill_level(s, skill), rng)
+
+
+static func _roll_cast(s: Dictionary, mob_id: String, move: Move, level: int, rng: RandomNumberGenerator) -> Array:
 	var hits := []
-	var mult := skill_value(s, skill, "mult") if skill != "" else 1.0
-	for i in int(SKILLS.get(skill, {}).get("hits", 1)):
-		hits.append(_roll(s, mob_id, mult, rng))
-	if rng.randf() < skill_value(s, "final_attack", "extra"):
+	for strike in move.strike_frames.size():
+		hits.append_array(roll_strike(s, mob_id, move, level, strike, rng))
+	return hits
+
+
+static func roll_strike(s: Dictionary, mob_id: String, move: Move, level: int, strike: int,
+		rng: RandomNumberGenerator) -> Array:
+	var hits := [_roll(s, mob_id, move.multiplier(level), rng)]
+	if strike == move.strike_frames.size() - 1 and rng.randf() < skill_value(s, "final_attack", "extra"):
 		hits.append(_roll(s, mob_id, 1.0, rng))
 	return hits
 
@@ -516,20 +608,21 @@ static func poison_tick(s: Dictionary, dt: float) -> float:
 
 
 ## Seconds a monster attacks before the player is in melee reach (ranged monsters shoot while they walk in).
-static func lead_time(mob_id: String) -> float:
-	return (RANGED_REACH - MELEE_REACH) / RUN_SPEED if MOBS[mob_id].pattern == "ranged" else 0.0
+static func lead_time(mob_id: String, reach := MELEE_REACH) -> float:
+	return maxf(0.0, RANGED_REACH - reach) / RUN_SPEED if MOBS[mob_id].pattern == "ranged" else 0.0
 
 
 static func _hurt(roll: int, guard_mult: float, armor_cut: float) -> int:
 	return maxi(1, roundi(roll * guard_mult - armor_cut))
 
 
-## Drinks a blue potion when MP can't pay for the main skill plus buffs about to recast (auto blue on).
+## Drinks a blue potion when MP can't pay for the next cast plus buffs about to recast (auto blue on).
 ## Returns the MP restored (0 when none was drunk).
-static func auto_mana(s: Dictionary) -> int:
+static func auto_mana(s: Dictionary, slot := -1) -> int:
 	if not s.auto_blue or s.dead:
 		return 0
-	var need := _main_cost(s) + _buff_reserve(s)
+	var id := combo_skill(s, slot)
+	var need := skill_value(s, id, "mp") + _buff_reserve(s)
 	if need <= 0.0 or s.mp >= need:
 		return 0
 	return drink_mana(s)
@@ -547,53 +640,52 @@ static func drink_mana(s: Dictionary) -> int:
 
 # --- closed form -------------------------------------------------------------------------------------------
 
-## Per-attack damage moments Vector2(mean, mean of squares) against a monster, mixing the main skill (used a
-## share `f` of attacks) with the basic swing, plus final attack's chance of an extra basic hit.
-static func attack_moments(s: Dictionary, mob_id: String, f: float) -> Vector2:
-	var r := damage_range(s, false)
-	var def: int = MOBS[mob_id].def
-	var mult := skill_value(s, s.main, "mult") if s.main != "" else 1.0
-	var chance := crit_chance(s)
-	var basic := Vector2.ZERO
-	var skill := Vector2.ZERO
-	for d in range(r.x, r.y + 1):
-		basic += _moments(d, 1.0, def, chance)
-		skill += _moments(d, mult, def, chance)
-	basic /= r.y - r.x + 1
-	skill /= r.y - r.x + 1
-	basic *= hit_chance(s, mob_id)
-	skill *= hit_chance(s, mob_id)
-	var swings: int = SKILLS.get(s.main, {}).get("hits", 1)
-	skill = Vector2(swings * skill.x, swings * skill.y + swings * (swings - 1) * skill.x * skill.x)
-	var main := basic.lerp(skill, f)
-	var e := skill_value(s, "final_attack", "extra")
-	return Vector2(main.x + e * basic.x, main.y + e * (basic.y + 2.0 * main.x * basic.x))
+## Build the two endpoints of the MP mixture from the same three editable casts used in the field.
+static func _combo_profile(s: Dictionary) -> Dictionary:
+	var profile := {"casts": [], "basic_time": 0.0, "skill_time": 0.0, "cost": 0.0, "skill_share": 0.0, "extra_targets": 0.0}
+	for slot in Combo.STEP_COUNT:
+		var basic: Move = MOVES.basics[slot]
+		var id := combo_skill(s, slot)
+		var level := skill_level(s, id)
+		var paid: Move = MOVES.skills.get(id, basic)
+		profile.casts.append([basic, paid, level])
+		profile.basic_time += basic.interval() / Combo.STEP_COUNT
+		profile.skill_time += paid.interval() / Combo.STEP_COUNT
+		profile.cost += paid.mana_cost(level) / Combo.STEP_COUNT
+		profile.skill_share += 1.0 / Combo.STEP_COUNT if id != "" else 0.0
+		profile.extra_targets += float(paid.targets - 1) / Combo.STEP_COUNT
+	return profile
 
 
-## Vector2(mean, mean of squares) of one roll `d` times `mult` with the crit chance, after defense.
-static func _moments(d: int, mult: float, def: int, chance: float) -> Vector2:
-	var normal := maxi(1, floori(d * mult) - def)
-	var crit := maxi(1, floori(d * mult * CRIT_MULT) - def)
-	return Vector2((1.0 - chance) * normal + chance * crit,
-		(1.0 - chance) * normal * normal + chance * crit * crit)
-
-
-## Expected attacks to kill, with the renewal overshoot (the last hit overkills: E[X²] / 2E[X]²).
-static func expected_hits(s: Dictionary, mob_id: String, f := 0.0) -> float:
-	var m := attack_moments(s, mob_id, f)
-	return maxf(1.0, MOBS[mob_id].hp / m.x + m.y / (2.0 * m.x * m.x))
+static func _damage_profiles(s: Dictionary, mob_id: String, casts: Array) -> Dictionary:
+	var rolls := damage_range(s, false)
+	var defense: int = MOBS[mob_id].def
+	var accuracy := hit_chance(s, mob_id)
+	var crit := crit_chance(s)
+	var follow_up := skill_value(s, "final_attack", "extra")
+	var extra := CombatMath.moments(rolls, defense, accuracy, crit, CRIT_MULT, 1.0, 1, 0.0, Vector2.ZERO)
+	var basic_sum := Vector2.ZERO
+	var paid_sum := Vector2.ZERO
+	for pair in casts:
+		var basic: Move = pair[0]
+		var paid: Move = pair[1]
+		var base := CombatMath.moments(rolls, defense, accuracy, crit, CRIT_MULT,
+			basic.multiplier(0), basic.strike_frames.size(), follow_up, extra)
+		basic_sum += base
+		paid_sum += base if paid == basic else CombatMath.moments(rolls, defense, accuracy, crit, CRIT_MULT,
+			paid.multiplier(pair[2]), paid.strike_frames.size(), follow_up, extra)
+	return {"basic": basic_sum / casts.size(), "paid": paid_sum / casts.size()}
 
 
 ## Everything the closed form needs for this map at the current build:
 ##   rate: kills per second; shares: each mob's share of kills; hp_per_kill: HP potions must cover per kill;
-##   skill_share: share of attacks that use the main skill (MP-limited); blue_per_kill: blue potions per kill.
+##   skill_share: share of attacks that use a skill (MP-limited); blue_per_kill: blue potions per kill.
 ##
 ## HP wanders between the potion threshold and full: monster hits push it down, regen pushes it up and is
 ## wasted at full HP. Treating HP as a reflected random walk with drift μ and variance σ² per kill over the band
 ## D (threshold → full), the long-run push needed at the bottom is μ / (1 − e^(−2μD/σ²)) (σ²/2D when μ = 0).
-## Skill use: MP regen left after buffs pays for the main skill; f = min(1, regen × cycle / (attacks × cost)),
-## iterated because the attacks per kill depend on f. With blue potions f = 1 and the potions pay the MP that
-## regen doesn't. Still O(1) per call.
+## Mix the paid and fallback rotations by the share of planned skill casts that MP can cover. Iterate because
+## both the number of attacks and their durations affect the MP budget. With blue potions f stays at 1.
 static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	var spawns: Dictionary = MAPS[map_id].mobs
 	if spawns.is_empty():
@@ -602,20 +694,27 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	for id in spawns:
 		total += spawns[id]
 	var walk: float = MAPS[map_id].walk
-	var cost := _main_cost(s)
+	var profile := _combo_profile(s)
+	var moments := {}
+	for id in spawns:
+		moments[id] = _damage_profiles(s, id, profile.casts)
+	var cost: float = profile.cost
 	var blue := uses_blue(s)
 	var spare := maxf(0.0, mp_regen(s) - _buff_cost(s) * buff_uptime(s))
 	var f := 1.0 if cost > 0.0 else 0.0
 	var attacks := 0.0
+	var interval := 0.0
 	var cycle := 0.0
-	for i in 4:
+	for i in 5:
 		attacks = 0.0
-		cycle = 0.0
+		interval = lerpf(profile.basic_time, profile.skill_time, f)
 		for id in spawns:
-			var h := expected_hits(s, id, f)
-			attacks += spawns[id] / total * h
-			cycle += spawns[id] / total * (h * ATTACK_INTERVAL + walk)
-		if cost > 0.0 and not blue:
+			var m: Vector2 = moments[id].basic.lerp(moments[id].paid, f)
+			attacks += spawns[id] / total * CombatMath.expected_attacks(MOBS[id].hp, m)
+		cycle = attacks * interval + walk
+		if cost <= 0.0 or blue:
+			break
+		if i < 4:
 			f = minf(1.0, spare * cycle / (attacks * cost))
 	var blue_per_kill := 0.0
 	if blue:
@@ -628,11 +727,11 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	var guard := 1.0 - buff_value(s, "guard", false)
 	var cut := ARMOR_FACTOR * armor(s)
 	for id in spawns:
-		var ratio: float = ATTACK_INTERVAL / MOBS[id].atk
+		var ratio: float = interval / MOBS[id].atk
 		shares[id] = spawns[id] / total
-		var m := attack_moments(s, id, f)
-		var hits := expected_hits(s, id, f)
-		mean_time += shares[id] * (hits * ATTACK_INTERVAL + walk)
+		var m: Vector2 = moments[id].basic.lerp(moments[id].paid, f)
+		var hits := CombatMath.expected_attacks(MOBS[id].hp, m)
+		mean_time += shares[id] * (hits * interval + walk)
 		var hits_var: float = MOBS[id].hp * maxf(0.0, m.y - m.x * m.x) / pow(m.x, 3.0)  # renewal CLT
 		var d: Array = MOBS[id].dmg
 		var pattern: String = MOBS[id].pattern
@@ -649,16 +748,16 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 		dmg_mean /= d[1] - d[0] + 1
 		dmg_mean *= 1.0 - dodge_chance(s)
 		var dmg_var: float = (1.0 - dodge_chance(s)) * dmg_sq / (d[1] - d[0] + 1) - dmg_mean * dmg_mean
-		var mob_attacks: float = hits * ratio + lead_time(id) / MOBS[id].atk
+		var mob_attacks: float = hits * ratio + lead_time(id, attack_reach(s)) / MOBS[id].atk
 		var mob_attacks_var := hits_var * ratio * ratio + 1.0 / 6.0  # + the fractional attack at the end
 		var loss_var: float = mob_attacks * dmg_var + mob_attacks_var * dmg_mean * dmg_mean
-		var regen_var := pow(hp_regen * ATTACK_INTERVAL, 2.0) * hits_var
-		var cov := dmg_mean * ratio * hp_regen * ATTACK_INTERVAL * hits_var
+		var regen_var := pow(hp_regen * interval, 2.0) * hits_var
+		var cov := dmg_mean * ratio * hp_regen * interval * hits_var
 		nets[id] = mob_attacks * dmg_mean
 		vars[id] = maxf(0.0, loss_var + regen_var - 2.0 * cov)
 	# Nearby spawn groups occasionally share the same horizontal swing. Weight overlap by skill uptime.
 	var overlap := {"trail": 0.22, "ridge": 0.12, "mushwood": 0.16, "ruins": 0.18, "starfall": 0.14}
-	var targets: float = 1.0 + (max_targets(s.main) - 1) * f * overlap[map_id]
+	var targets: float = 1.0 + profile.extra_targets * f * overlap[map_id]
 	blue_per_kill /= targets
 	var rate := minf(targets / mean_time, total / RESPAWN_SECONDS)
 	var mu := -hp_regen / rate
@@ -676,7 +775,8 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 		hp_per_kill = sigma2 / (2.0 * band)
 	elif x > -60.0:
 		hp_per_kill = mu / (1.0 - exp(-x))
-	return {"rate": rate, "shares": shares, "hp_per_kill": hp_per_kill, "skill_share": f, "blue_per_kill": blue_per_kill}
+	return {"rate": rate, "shares": shares, "hp_per_kill": hp_per_kill,
+		"skill_share": f * profile.skill_share, "blue_per_kill": blue_per_kill}
 
 
 static func _buff_cost(s: Dictionary) -> float:
@@ -697,15 +797,16 @@ static func xp_rate(s: Dictionary, map_id: String) -> float:
 # --- rewards, stats, items ---------------------------------------------------------------------------------
 
 ## One kill's rewards. `items` counts everything (for reports); dropped gear also comes as rolled pieces in `gear`.
-static func kill_rewards(mob_id: String, rng: RandomNumberGenerator) -> Dictionary:
+static func kill_rewards(mob_id: String, rng: RandomNumberGenerator, s := {}) -> Dictionary:
 	var mob: Dictionary = MOBS[mob_id]
 	var items := {}
 	var gear := []
 	for drop in mob.drops:
 		if rng.randf() < drop[1]:
-			items[drop[0]] = items.get(drop[0], 0) + 1
-			if is_gear(drop[0]):
-				gear.append(new_gear(drop[0], rng))
+			var key := _drop_key(s, drop[0])
+			items[key] = items.get(key, 0) + 1
+			if is_gear(key):
+				gear.append(new_gear(key, rng))
 	var meso := rng.randi_range(mob.meso[0], mob.meso[1]) if rng.randf() < MESO_CHANCE else 0
 	return {"kills": 1, "species": {mob_id: 1}, "xp": mob.xp, "job_xp": mob_job_xp(mob_id), "meso": meso, "items": items, "gear": gear}
 
@@ -837,7 +938,15 @@ static func room_for(s: Dictionary, key: String) -> int:
 ## Wearable now and stronger than what that slot holds.
 static func _better(s: Dictionary, g: Dictionary) -> bool:
 	var slot: String = ITEMS[g.id].kind
-	return ITEMS[g.id].req <= s.lv and (not s.equip.has(slot) or gear_power(g) > gear_power(s.equip[slot]))
+	return (usable_gear(s, g.id) and ITEMS[g.id].req <= s.lv
+		and (not s.equip.has(slot) or gear_power(g) > gear_power(s.equip[slot])))
+
+
+static func _drop_key(s: Dictionary, key: String) -> String:
+	if s.is_empty():
+		return key
+	var weapons: Dictionary = WEAPON_UPGRADES.get(weapon_family(s), {})
+	return weapons.get(key, key)
 
 
 ## Wears gear `g`; the piece it replaces goes to the bag (even over capacity: worn gear is never destroyed).
@@ -871,6 +980,8 @@ static func equip_from_bag(s: Dictionary, index: int) -> String:
 	if index < 0 or index >= s.gear.size():
 		return "沒有裝備"
 	var g: Dictionary = s.gear[index]
+	if not usable_gear(s, g.id):
+		return "需要對應武器的職業"
 	if ITEMS[g.id].req > s.lv:
 		return "需要 Lv.%d" % ITEMS[g.id].req
 	s.gear.remove_at(index)
@@ -894,6 +1005,8 @@ static func restock(s: Dictionary, key: String) -> int:
 static func buy(s: Dictionary, index: int) -> String:
 	var row: Array = SHOP[index]
 	var key: String = row[0]
+	if not usable_gear(s, key):
+		return "需要對應武器的職業"
 	if ITEMS[key].get("req", 1) > s.lv:
 		return "需要 Lv.%d" % ITEMS[key].req
 	if s.meso < row[2]:
@@ -1107,7 +1220,7 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 			s.bag["blue_potion"] = blues - used
 			report.blues += used
 		left -= dt
-		var r := _batch(kills, k.shares, rng)
+		var r := _batch(kills, k.shares, rng, s)
 		var g := gain(s, r)
 		report.kills += r.kills
 		report.xp += r.xp
@@ -1134,7 +1247,7 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 	return report
 
 
-static func _batch(kills: int, shares: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+static func _batch(kills: int, shares: Dictionary, rng: RandomNumberGenerator, s: Dictionary) -> Dictionary:
 	var r := {"kills": kills, "species": {}, "xp": 0, "job_xp": 0, "meso": 0, "items": {}, "gear": []}
 	var ids := shares.keys()
 	var left := kills
@@ -1150,10 +1263,13 @@ static func _batch(kills: int, shares: Dictionary, rng: RandomNumberGenerator) -
 		r.meso += roundi(meso_kills * (mob.meso[0] + mob.meso[1]) / 2.0)
 		for drop in mob.drops:
 			var got := _binomial(n, drop[1], rng)
-			_add(r.items, drop[0], got)
-			if is_gear(drop[0]):
+			if got <= 0:
+				continue
+			var key := _drop_key(s, drop[0])
+			_add(r.items, key, got)
+			if is_gear(key):
 				for j in got:
-					r.gear.append(new_gear(drop[0], rng))
+					r.gear.append(new_gear(key, rng))
 	return r
 
 
