@@ -132,7 +132,7 @@ material_override = SubResource("ShaderMaterial_y0vp8")
 mesh = SubResource("PlaneMesh_p3if6")
 
 [node name="Outside" type="MeshInstance3D" parent="." unique_id=786400449]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
 material_override = SubResource("StandardMaterial3D_361i1")
 mesh = SubResource("PlaneMesh_465xx")
 

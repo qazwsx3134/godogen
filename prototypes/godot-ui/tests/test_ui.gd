@@ -122,6 +122,14 @@ func _init() -> void:
 	if not _ok(not demo.get_node("%Overlay").visible and Modal.top() == null, "ui_cancel closes the menu"): return
 	# 樣式只有一個來源：按鈕不再帶逐節點覆寫
 	if not _ok(not start.has_theme_stylebox_override("normal") and start.get_theme_stylebox("focus") is StyleBoxFlat, "parchment theme styles the buttons"): return
+	demo.get_node("%Menu/Items/Video").pressed.emit()
+	if not _ok(UiAnim.motion_scale == 0.0, "parchment menu uses shared motion settings"): return
+	demo.get_node("%Menu/Items/Video").pressed.emit()
+	TranslationServer.set_locale("zh_TW")
+	if not _ok(demo.tr("Fantasy showcase") == "奇幻介面展示", "Traditional Chinese showcase text"): return
+	demo.queue_free()
+	await process_frame
+	await create_timer(0.55).timeout
 	print("ALL PASS")
 	quit()
 

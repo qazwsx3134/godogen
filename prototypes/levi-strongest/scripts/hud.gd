@@ -67,7 +67,8 @@ func play_cut_in() -> void:
 
 
 func show_stage(text: String) -> void:
-	%StageLabel.text = text
+	var parts := text.split("　")
+	%StageLabel.text = "%s\n%s   %s" % [parts[1], parts[0], parts[2]] if parts.size() == 3 else text
 
 
 func show_run_exp(level: int, exp: int, need: int) -> void:
@@ -92,11 +93,16 @@ func flash_damage() -> void:
 ## The camera button shows the current 3D camera; hidden in the 2D view.
 func set_view_mode(top: bool, shown := true) -> void:
 	%ViewButton.visible = shown
-	%ViewButton.text = "俯視" if top else "越肩"
+	%ViewButton.text = "視角　俯視" if top else "視角　越肩"
 
 
 func set_paused(paused: bool, best_combo := 0, skills: Array[String] = []) -> void:
+	%PauseButton.focus_mode = Control.FOCUS_NONE if paused else Control.FOCUS_ALL
 	pause_panel.visible = paused
+	if paused:
+		%ResumeButton.grab_focus()
+	else:
+		%PauseButton.grab_focus(true)
 	%BestLabel.text = "最高 %d 連斬" % best_combo
 	%SkillList.text = "本局技能\n" + ("\n".join(skills) if not skills.is_empty() else "（還沒有）")
 

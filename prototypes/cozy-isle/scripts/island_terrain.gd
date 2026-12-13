@@ -2,21 +2,23 @@ class_name IslandTerrain
 extends RefCounted
 
 const MIN_GRID_SIZE: int = 12
-const MAX_GRID_SIZE: int = 20
+const GARDEN_SIZE := 24
+const STARTER_GRID_SIZE := 40
+const MAX_GRID_SIZE: int = 48
 const EXPAND_STEP: int = 4
 const ELEVATION_STEP: float = 0.55
 const MAX_ELEVATION: int = 3
 
-var grid_size: int = 12
+var grid_size: int = STARTER_GRID_SIZE
 var terrain_seed: int = 20261211
 
-## Vector2i(gx, gz) -> {base_type: "grass"|"water"|"cliff", elevation: 0..3, flora: "none"|"flower"|"tuft"|"pebble"}
+## Vector2i(gx, gz) -> {base_type: "grass"|"water"|"cliff", elevation: 0..3, flora: "none"|"flower"|"tuft"|"pebble"|"tree"}
 var cells: Dictionary = {}
 ## Vector2i(gx, gz) -> true（由盤面上的神社／鳥居自動鋪設的白砂石板參道）
 var shrine_ground: Dictionary = {}
 
 
-func _init(seed_value: int = 20261211, size: int = 12) -> void:
+func _init(seed_value: int = 20261211, size: int = STARTER_GRID_SIZE) -> void:
 	generate(seed_value, size)
 
 
@@ -24,7 +26,7 @@ func get_half_extent() -> float:
 	return float(grid_size) * 0.5
 
 
-func generate(seed_value: int, size: int = 12) -> void:
+func generate(seed_value: int, size: int = STARTER_GRID_SIZE) -> void:
 	terrain_seed = seed_value
 	grid_size = clampi(size, MIN_GRID_SIZE, MAX_GRID_SIZE)
 	cells.clear()
@@ -71,6 +73,18 @@ func generate(seed_value: int, size: int = 12) -> void:
 		for c_h: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 0)]:
 			cells[c_h] = {"base_type": "cliff", "elevation": 1, "flora": "tuft"}
 		cells[Vector2i(0, 0)]["elevation"] = 2
+	# A new island starts with a quiet, level heart where the first home can fit.
+	# Older 12–20 cell saves keep their original terrain shape when loaded.
+	if grid_size >= GARDEN_SIZE:
+		var clear_size: int = 8
+		var clear_start: int = (grid_size - clear_size) / 2
+		for gz_clear: int in range(clear_start, clear_start + clear_size):
+			for gx_clear: int in range(clear_start, clear_start + clear_size):
+				cells[Vector2i(gx_clear, gz_clear)] = {
+					"base_type": "grass",
+					"elevation": 0,
+					"flora": "none",
+				}
 
 
 func _sample_generated_cell(gx: int, gz: int, pond_center: Vector2, cliff_center: Vector2,
@@ -100,7 +114,9 @@ func _sample_generated_cell(gx: int, gz: int, pond_center: Vector2, cliff_center
 		var roll: float = rng.randf()
 		if roll < 0.22 + maxf(0.0, m * 0.12):
 			var kind_roll: float = rng.randf()
-			if kind_roll < 0.44:
+			if grid_size >= GARDEN_SIZE and kind_roll < 0.08:
+				flora = "tree"
+			elif kind_roll < 0.46:
 				flora = "tuft"
 			elif kind_roll < 0.80:
 				flora = "flower"
@@ -109,17 +125,17 @@ func _sample_generated_cell(gx: int, gz: int, pond_center: Vector2, cliff_center
 	return {"base_type": base_type, "elevation": elev, "flora": flora}
 
 
-## 向四周擴張島嶼（例如 12×12 -> 16×16 -> 20×20），原有地形保留於中央，外圈隨機生成新的起伏丘陵、水塘與植披
+## 向四周擴張島嶼（例如 24×24 -> 28×28 -> 32×32），原有地形保留於中央，外圈生成新的起伏丘陵、水塘與植披
 func expand_island(extra_seed: int = -1) -> int:
 	if grid_size >= MAX_GRID_SIZE:
 		return 0
 	var old_size: int = grid_size
 	var new_size: int = mini(MAX_GRID_SIZE, grid_size + EXPAND_STEP)
 	var shift: int = (new_size - old_size) / 2
-	var old_cells: Dictionary = cells.duplicate(true)
+	var old_cells := cells
 
 	grid_size = new_size
-	cells.clear()
+	cells = {}
 	var rand_seed: int = extra_seed if extra_seed >= 0 else int(Time.get_ticks_usec() & 0x7FFFFFFF)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rand_seed
@@ -156,8 +172,10 @@ func expand_island(extra_seed: int = -1) -> int:
 				var flora: String = "none"
 				if base_type != "water":
 					var roll: float = rng.randf()
-					if roll < 0.26:
-						flora = "tuft" if roll < 0.12 else ("flower" if roll < 0.21 else "pebble")
+					if n > 0.18 and roll < 0.25:
+						flora = "tree"
+					elif roll < 0.56:
+						flora = "tuft" if roll < 0.35 else ("flower" if roll < 0.50 else "pebble")
 				cells[Vector2i(gx, gz)] = {
 					"base_type": base_type,
 					"elevation": elev,
@@ -350,3 +368,63 @@ func _mark_shrine_cell(cell: Vector2i) -> void:
 	if not cells.has(cell) or is_water(cell):
 		return
 	shrine_ground[cell] = true
+
+
+## 新島北側的參道與源頭。和玩家編輯共用格子資料，讀檔時不重種。
+func plant_river_garden() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = terrain_seed
+	var stream := [7,7,6,6,6,5,4,4,5,6,8,10,12,13,13,14,15,15]
+	for z in range(GARDEN_SIZE):
+		for x in range(GARDEN_SIZE):
+			var cell := Vector2i(x, z)
+			var data: Dictionary = cells[cell]
+			var hill := z < 8 and x >= 5 and x <= 19
+			if hill:
+				var level := clampi(8 - z, 1, 3) if x in [10,11,12] else clampi(10 - z - absi(x-11)/6, 1, 3)
+				data = {"base_type":"grass", "elevation":level, "flora":"none"}
+				cells[cell] = data
+			if z >= 6 and absi(x - stream[z-6]) <= 1 and (z < 8 or z > 15 or x < 8):
+				cells[cell] = {"base_type":"water", "elevation":0, "flora":"none"}
+				continue
+			if is_water(cell) or (x >= 8 and x <= 15 and z >= 8 and z <= 15):
+				continue
+			var roll := rng.randf()
+			var woods := (hill and (x < 9 or x > 13)) or x < 3 or x > 20 or z >= 21
+			if z == 7 and x in [8,9,13,14,15,16,17]:
+				data.flora = "pebble"
+			elif (x == 13 and z in [2,5]) or (x == 9 and z == 5):
+				data.flora = "tree"
+			elif woods and roll < 0.25:
+				data.flora = "tree"
+			elif woods and roll < 0.44:
+				data.flora = "pebble"
+			else:
+				data.flora = "flower" if roll > 0.66 else "tuft"
+
+## 把庭園放在大島中央，外圍以同一組種子接續林地和下游。
+func grow_valley() -> int:
+	var margin := (STARTER_GRID_SIZE - GARDEN_SIZE) / 2
+	while grid_size < STARTER_GRID_SIZE:
+		expand_island(terrain_seed + grid_size)
+	var noise := FastNoiseLite.new()
+	noise.seed = terrain_seed
+	noise.frequency = 0.105
+	var rng := RandomNumberGenerator.new()
+	rng.seed = terrain_seed + 1
+	for c: Vector2i in cells:
+		if Rect2i(margin, margin, GARDEN_SIZE, GARDEN_SIZE).has_point(c):
+			continue
+		var south := c.y - margin - GARDEN_SIZE
+		var river_x := margin + 15.0 + 2.4 * sin(south * 0.55)
+		if south >= 0 and absf(c.x - river_x) < 1.75 + 0.8 * sin(south * 0.5):
+			cells[c] = {"base_type":"water", "elevation":0, "flora":"none"}
+		elif not is_water(c):
+			var sample := noise.get_noise_2d(c.x, c.y)
+			var roll := rng.randf()
+			if sample > 0.16 or c.y < margin:
+				cells[c].elevation = clampi(roundi(1.2 + sample * 3), 0, 3)
+				cells[c].flora = "tree" if roll < 0.21 else ("tuft" if roll < 0.8 else "flower")
+			elif roll < 0.32:
+				cells[c].flora = "flower" if sample < -0.2 else "tuft"
+	return margin

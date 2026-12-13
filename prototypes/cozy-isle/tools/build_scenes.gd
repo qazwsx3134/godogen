@@ -718,7 +718,7 @@ func _make_hud() -> CanvasLayer:
 	regen_btn.tooltip_text = "隨機生成新的水塘、高台與植披地形"
 	tl_hbox.add_child(regen_btn)
 	var expand_btn := _make_btn("ExpandIslandBtn", "＋擴島 12", 94, 32)
-	expand_btn.tooltip_text = "向外擴張浮空島（12×12 → 16×16 → 20×20）"
+	expand_btn.tooltip_text = "向外擴張浮空島（24×24 → 28×28 → 32×32）"
 	tl_hbox.add_child(expand_btn)
 
 	# --- 左側隱藏式地形雕刻抽屜（點底部 [⛰ 地形] 才彈出） ---
@@ -1023,6 +1023,8 @@ func _make_main() -> Node3D:
 	var cam_rig := Node3D.new()
 	cam_rig.name = "CameraRig"
 	cam_rig.set_script(CAMERA_SCRIPT)
+	cam_rig.set("distance", 64.0)
+	cam_rig.set("dof_focus_band", 8.0)
 	cam_rig.position = Vector3(0.0, 0.4, 0.0)
 	root.add_child(cam_rig)
 
@@ -1036,14 +1038,14 @@ func _make_main() -> Node3D:
 	cam.fov = 18.0
 	cam.near = 1.0
 	cam.far = 140.0
-	cam.position = Vector3(0.0, 0.0, 34.0)
+	cam.position = Vector3(0.0, 0.0, 64.0)
 	cam.current = true
 	var attrs := CameraAttributesPractical.new()
 	attrs.dof_blur_far_enabled = true
-	attrs.dof_blur_far_distance = 37.8
+	attrs.dof_blur_far_distance = 72.0
 	attrs.dof_blur_far_transition = 5.5
 	attrs.dof_blur_near_enabled = true
-	attrs.dof_blur_near_distance = 30.2
+	attrs.dof_blur_near_distance = 56.0
 	attrs.dof_blur_near_transition = 5.0
 	attrs.dof_blur_amount = 0.20
 	cam.attributes = attrs
@@ -1113,7 +1115,7 @@ func _make_main() -> Node3D:
 	fireflies.emitting = true
 	var ff_proc := ParticleProcessMaterial.new()
 	ff_proc.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	ff_proc.emission_box_extents = Vector3(5.6, 1.2, 5.6)
+	ff_proc.emission_box_extents = Vector3(11.0, 1.2, 11.0)
 	ff_proc.direction = Vector3(0.0, 1.0, 0.0)
 	ff_proc.spread = 180.0
 	ff_proc.gravity = Vector3(0.0, 0.04, 0.0)
@@ -1158,7 +1160,7 @@ func _make_main() -> Node3D:
 	motes.emitting = false
 	var dm_proc := ParticleProcessMaterial.new()
 	dm_proc.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	dm_proc.emission_box_extents = Vector3(5.8, 1.6, 5.8)
+	dm_proc.emission_box_extents = Vector3(11.0, 1.6, 11.0)
 	dm_proc.direction = Vector3(1.0, 0.15, 0.3)
 	dm_proc.spread = 35.0
 	dm_proc.gravity = Vector3(0.0, -0.02, 0.0)

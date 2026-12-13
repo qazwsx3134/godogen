@@ -1,107 +1,259 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/models/castle/tower-square.glb" id="1_605ug"]
-[ext_resource type="PackedScene" path="res://assets/models/castle/tower-square-top-roof-high-windows.glb" id="2_8erqo"]
-[ext_resource type="PackedScene" path="res://assets/models/mini-forest/rocks-high.glb" id="3_8pa6y"]
-[ext_resource type="PackedScene" path="res://assets/models/castle/flag-wide.glb" id="4_7mgpg"]
+[ext_resource type="PackedScene" path="res://scenes/props/medieval_house.tscn" id="5_house"]
+[ext_resource type="PackedScene" path="res://scenes/props/medieval_inn.tscn" id="6_inn"]
 
 [node name="Maria" type="Node3D" unique_id=1804237637]
+transform = Transform3D(1.6, 0, 0, 0, 1, 0, 0, 0, 1.6, 0, 0, 0)
 
 [node name="Anchor1" type="Marker3D" parent="." unique_id=1804961380]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, 0, -37.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -61)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
 [node name="Anchor2" type="Marker3D" parent="." unique_id=1072605570]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.25, 0, -37.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -61)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
 [node name="Anchor3" type="Marker3D" parent="." unique_id=615551536]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.125, 0, -2.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -46)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
 [node name="Anchor4" type="Marker3D" parent="." unique_id=1797248604]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.125, 0, -2.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -46)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
 [node name="Anchor5" type="Marker3D" parent="." unique_id=1614675819]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 23.625)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -19)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square2" type="Node3D" parent="." unique_id=159143388 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, -55)
+[node name="Anchor6" type="Marker3D" parent="." unique_id=339001156]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -19)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square-top-roof-high-windows2" type="Node3D" parent="." unique_id=1193958748 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, -55)
+[node name="Anchor7" type="Marker3D" parent="." unique_id=2137081132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 19)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square3" type="Node3D" parent="." unique_id=1056908147 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, -24)
+[node name="Anchor8" type="Marker3D" parent="." unique_id=1446113692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 19)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square-top-roof-high-windows3" type="Node3D" parent="." unique_id=1849066396 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, -24)
+[node name="Anchor9" type="Marker3D" parent="." unique_id=634272881]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 46)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square4" type="Node3D" parent="." unique_id=906212116 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, 7)
+[node name="Anchor10" type="Marker3D" parent="." unique_id=961746389]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 46)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square-top-roof-high-windows4" type="Node3D" parent="." unique_id=848859162 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, 7)
+[node name="Anchor11" type="Marker3D" parent="." unique_id=803175874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 61)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square5" type="Node3D" parent="." unique_id=486764879 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, -39, 0, 38)
+[node name="Anchor12" type="Marker3D" parent="." unique_id=1184974460]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 61)
+metadata/tree_obstacle = true
+metadata/radius_px = 10.0
 
-[node name="tower-square-top-roof-high-windows5" type="Node3D" parent="." unique_id=570937278 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -39, 36.68, 38)
+[node name="Anchor13" type="Marker3D" parent="." unique_id=1796390058]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -63)
+metadata/radius_px = 64.0
+metadata/building_obstacle = true
 
-[node name="rocks-high2" type="Node3D" parent="." unique_id=425282270 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(-0.6519631, 0, -3.9465103, 0, 4, 0, 3.9465103, 0, -0.6519631, -20, 0, -52)
+[node name="Anchor14" type="Marker3D" parent="." unique_id=1335364782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -42)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="rocks-high3" type="Node3D" parent="." unique_id=1129541117 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(-1.7287117, 0, -3.6071534, 0, 4, 0, 3.6071534, 0, -1.7287117, -21, 0, -46)
+[node name="Anchor15" type="Marker3D" parent="." unique_id=708375963]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -21)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="rocks-high4" type="Node3D" parent="." unique_id=1107722145 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(1.0665717, 0, -3.8551815, 0, 4, 0, 3.8551815, 0, 1.0665717, -18, 0, -39)
+[node name="Anchor16" type="Marker3D" parent="." unique_id=1349950935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 0)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="rocks-high5" type="Node3D" parent="." unique_id=555157227 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(3.3368936, 0, -2.2057068, 0, 4, 0, 2.2057068, 0, 3.3368936, -20, 0, -32)
+[node name="Anchor17" type="Marker3D" parent="." unique_id=1836900924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 21)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square6" type="Node3D" parent="." unique_id=453952475 instance=ExtResource("1_605ug")]
-transform = Transform3D(11, 0, 0, 0, 35, 0, 0, 0, 11, -13, 0, -57)
+[node name="Anchor18" type="Marker3D" parent="." unique_id=1095270683]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 42)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="flag-wide2" type="Node3D" parent="." unique_id=102161062 instance=ExtResource("4_7mgpg")]
-transform = Transform3D(0.007962743, 0, -9.999997, 0, 10, 0, 9.999997, 0, 0.007962743, -13, 45.85, -57)
+[node name="Anchor19" type="Marker3D" parent="." unique_id=795697112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 63)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square7" type="Node3D" parent="." unique_id=267157034 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, -55)
+[node name="Anchor20" type="Marker3D" parent="." unique_id=933026857]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -63)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square-top-roof-high-windows6" type="Node3D" parent="." unique_id=1208399373 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, -55)
+[node name="Anchor21" type="Marker3D" parent="." unique_id=76272183]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -42)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square8" type="Node3D" parent="." unique_id=1629231795 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, -24)
+[node name="Anchor22" type="Marker3D" parent="." unique_id=205239205]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -21)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square-top-roof-high-windows7" type="Node3D" parent="." unique_id=567064976 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, -24)
+[node name="Anchor23" type="Marker3D" parent="." unique_id=686260682]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 0)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square9" type="Node3D" parent="." unique_id=1174077779 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, 7)
+[node name="Anchor24" type="Marker3D" parent="." unique_id=360405618]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 21)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square-top-roof-high-windows8" type="Node3D" parent="." unique_id=1502882495 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, 7)
+[node name="Anchor25" type="Marker3D" parent="." unique_id=1217853165]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 42)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="tower-square10" type="Node3D" parent="." unique_id=1384900360 instance=ExtResource("1_605ug")]
-transform = Transform3D(10, 0, 0, 0, 28, 0, 0, 0, 10, 39, 0, 38)
+[node name="Anchor26" type="Marker3D" parent="." unique_id=1002611637]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 63)
+metadata/radius_px = 64.0
+metadata/building_obstacle = true
 
-[node name="tower-square-top-roof-high-windows9" type="Node3D" parent="." unique_id=1308366485 instance=ExtResource("2_8erqo")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, 39, 36.68, 38)
+[node name="Anchor27" type="Marker3D" parent="." unique_id=135434083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -50)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="rocks-high6" type="Node3D" parent="." unique_id=1951551270 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(-0.6519631, 0, -3.9465103, 0, 4, 0, 3.9465103, 0, -0.6519631, 20, 0, -52)
+[node name="Anchor28" type="Marker3D" parent="." unique_id=622728288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -25)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="rocks-high7" type="Node3D" parent="." unique_id=1216674553 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(-1.7287117, 0, -3.6071534, 0, 4, 0, 3.6071534, 0, -1.7287117, 21, 0, -46)
+[node name="Anchor29" type="Marker3D" parent="." unique_id=567017749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 0)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="rocks-high8" type="Node3D" parent="." unique_id=2090541013 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(1.0665717, 0, -3.8551815, 0, 4, 0, 3.8551815, 0, 1.0665717, 18, 0, -39)
+[node name="Anchor30" type="Marker3D" parent="." unique_id=1996013371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 25)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="rocks-high9" type="Node3D" parent="." unique_id=1380197256 instance=ExtResource("3_8pa6y")]
-transform = Transform3D(3.3368936, 0, -2.2057068, 0, 4, 0, 2.2057068, 0, 3.3368936, 20, 0, -32)
+[node name="Anchor31" type="Marker3D" parent="." unique_id=1742929891]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 50)
+metadata/radius_px = 64.0
+metadata/building_obstacle = true
 
-[node name="tower-square11" type="Node3D" parent="." unique_id=2039607314 instance=ExtResource("1_605ug")]
-transform = Transform3D(11, 0, 0, 0, 35, 0, 0, 0, 11, 13, 0, -57)
+[node name="Anchor32" type="Marker3D" parent="." unique_id=2144188577]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -50)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
 
-[node name="flag-wide3" type="Node3D" parent="." unique_id=1914273115 instance=ExtResource("4_7mgpg")]
-transform = Transform3D(0.007962743, 0, 9.999997, 0, 10, 0, -9.999997, 0, 0.007962743, 13, 45.85, -57)
+[node name="Anchor33" type="Marker3D" parent="." unique_id=1439241762]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -25)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
+
+[node name="Anchor34" type="Marker3D" parent="." unique_id=1009825797]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 0)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
+
+[node name="Anchor35" type="Marker3D" parent="." unique_id=1043332151]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 25)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
+
+[node name="Anchor36" type="Marker3D" parent="." unique_id=2147038779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 50)
+metadata/radius_px = 48.0
+metadata/building_obstacle = true
+
+[node name="InnNorthWest" parent="." unique_id=2146313575 instance=ExtResource("6_inn")]
+transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, -36, 0, -63)
+
+[node name="HouseNorthWest2" parent="." unique_id=923110077 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -36, 0, -42)
+
+[node name="HouseNorthWest3" parent="." unique_id=419754278 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -36, 0, -21)
+
+[node name="HouseNorthWest4" parent="." unique_id=1398809149 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -36, 0, 0)
+
+[node name="HouseNorthWest5" parent="." unique_id=72284738 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -36, 0, 21)
+
+[node name="HouseNorthWest6" parent="." unique_id=1170837759 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -36, 0, 42)
+
+[node name="HouseNorthWest7" parent="." unique_id=912195761 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -36, 0, 63)
+
+[node name="HouseNorthEast1" parent="." unique_id=312744368 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 36, 0, -63)
+
+[node name="HouseNorthEast2" parent="." unique_id=1873934741 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 36, 0, -42)
+
+[node name="HouseNorthEast3" parent="." unique_id=1599051156 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 36, 0, -21)
+
+[node name="HouseNorthEast4" parent="." unique_id=1590408499 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 36, 0, 0)
+
+[node name="HouseNorthEast5" parent="." unique_id=85901133 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 36, 0, 21)
+
+[node name="HouseNorthEast6" parent="." unique_id=625457623 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 36, 0, 42)
+
+[node name="InnSouthEast" parent="." unique_id=349772355 instance=ExtResource("6_inn")]
+transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, 36, 0, 63)
+
+[node name="HouseInnerWest1" parent="." unique_id=696675629 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -16, 0, -50)
+
+[node name="HouseInnerWest2" parent="." unique_id=1251086292 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -16, 0, -25)
+
+[node name="HouseInnerWest3" parent="." unique_id=589175514 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -16, 0, 0)
+
+[node name="HouseInnerWest4" parent="." unique_id=1001819713 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -16, 0, 25)
+
+[node name="InnInnerWest" parent="." unique_id=2140461126 instance=ExtResource("6_inn")]
+transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, -16, 0, 50)
+
+[node name="HouseInnerEast1" parent="." unique_id=1336773863 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 16, 0, -50)
+
+[node name="HouseInnerEast2" parent="." unique_id=1918169757 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 16, 0, -25)
+
+[node name="HouseInnerEast3" parent="." unique_id=1927664552 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 16, 0, 0)
+
+[node name="HouseInnerEast4" parent="." unique_id=1200141382 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 16, 0, 25)
+
+[node name="HouseInnerEast5" parent="." unique_id=1233273965 instance=ExtResource("5_house")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 16, 0, 50)

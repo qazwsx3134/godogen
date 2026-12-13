@@ -2,9 +2,9 @@ shader_type spatial;
 render_mode cull_back;
 
 // 借鏡 glsl-studies 程序石材／枯山水波紋：神社與鳥居放下時自動補鋪的白砂石板參道
-uniform vec4 sand_light : source_color = vec4(0.92, 0.89, 0.82, 1.0);
-uniform vec4 sand_dark : source_color = vec4(0.82, 0.78, 0.70, 1.0);
-uniform vec4 stone_color : source_color = vec4(0.68, 0.67, 0.64, 1.0);
+uniform vec4 sand_light : source_color = vec4(0.71, 0.65, 0.53, 1.0);
+uniform vec4 sand_dark : source_color = vec4(0.49, 0.46, 0.37, 1.0);
+uniform vec4 stone_color : source_color = vec4(0.46, 0.48, 0.41, 1.0);
 uniform float pixel_steps = 24.0;
 
 void fragment() {

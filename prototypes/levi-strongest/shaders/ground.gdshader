@@ -29,13 +29,23 @@ void fragment() {
 	g *= 0.75 + 0.5 * (vnoise(p * 0.7) * 0.65 + vnoise(p * 2.9) * 0.35);
 	g = mix(g, dirt.rgb, smoothstep(0.6, 0.85, vnoise(p * 0.4 + 7.0)) * dirt_amount);
 	if (courtyard) {
-		vec2 stones = UV * vec2(32.0, 96.0);
+		// Metres from the centre of the 135 x 240 district. The same surface also receives aim decals.
+		vec2 m = abs(UV - 0.5) * vec2(135.0, 240.0);
+		float road = min(m.x - 8.0, abs(m.x - 41.0) - 4.2);
+		float crossing = min(abs(m.y - 18.0), abs(m.y - 58.0)) - 3.6;
+		road = min(road, max(crossing, m.x - 57.0));
+		road = min(road, max(abs(m.y - 91.0) - 3.5, m.x - 43.0));
+		vec2 stones = UV * vec2(112.0, 284.0);
 		stones.x += 0.5 * mod(floor(stones.y), 2.0);
 		vec2 edge = abs(fract(stones) - 0.5);
 		float joint = smoothstep(0.45, 0.5, max(edge.x, edge.y));
 		float wear = vnoise(p * 9.0);
 		vec3 stone = vec3(0.33, 0.29, 0.24) * (0.75 + 0.25 * hash(floor(stones)) + wear * 0.18);
-		g = mix(stone * (1.0 - 0.32 * joint), dirt.rgb, smoothstep(0.55, 0.87, wear));
+		vec3 paving = stone * (1.0 - 0.32 * joint);
+		paving *= 0.81 + 0.16 * smoothstep(-1.0, 0.0, road);
+		paving += vec3(0.115, 0.094, 0.065) * (1.0 - smoothstep(0.26, 0.36, abs(road)));
+		vec3 verge = mix(g, dirt.rgb, smoothstep(0.14, 0.7, wear));
+		g = mix(paving, verge, smoothstep(0.35, 0.95, road + 0.35 * wear));
 	}
 	vec4 d = texture(decals, UV);
 	ALBEDO = mix(g, d.rgb, d.a);

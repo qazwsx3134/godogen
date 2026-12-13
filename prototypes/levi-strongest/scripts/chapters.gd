@@ -5,9 +5,26 @@ extends RefCounted
 
 const CHAPTERS := [
 	{"name": "第 1 章　牆外草原", "stages": 10, "hp_scale": 1.0, "extra": 0},
-	{"name": "第 2 章　巨木之森", "stages": 10, "hp_scale": 1.4, "extra": 2, "arena": preload("res://scenes/giant_forest.tscn")},
-	{"name": "第 3 章　瑪利亞之牆奪還戰", "stages": 10, "hp_scale": 1.7, "extra": 3, "arena": preload("res://scenes/maria.tscn")},
+	{"name": "第 2 章　巨木之森", "stages": 10, "hp_scale": 1.4, "extra": 2, "field_scale": 2.0, "bumpers": 24, "arena": preload("res://scenes/giant_forest.tscn")},
+	{"name": "第 3 章　瑪利亞之牆奪還戰", "stages": 10, "hp_scale": 1.7, "extra": 3, "field_scale": 2.0, "bumpers": 36, "arena": preload("res://scenes/maria.tscn")},
 ]
+# Each approach opens with a pair on the same shot ray, then bends around
+# a trunk or into a side street. Entries run from the south to the gate.
+const FOREST := [
+	[Vector2(540, 1530), Vector2(540, 1300), Vector2(565, 990), Vector2(465, 680), Vector2(520, 290)],
+	[Vector2(390, 1520), Vector2(240, 1280), Vector2(270, 1000), Vector2(170, 630), Vector2(240, 315)],
+	[Vector2(735, 1540), Vector2(930, 1320), Vector2(810, 1080), Vector2(735, 690), Vector2(845, 370)],
+]
+const STREETS := [
+	[Vector2(540, 1530), Vector2(540, 1300), Vector2(540, 960), Vector2(540, 600), Vector2(540, 225)],
+	[Vector2(355, 1470), Vector2(170, 1180), Vector2(205, 880), Vector2(250, 545), Vector2(210, 235)],
+	[Vector2(725, 1470), Vector2(910, 1180), Vector2(875, 880), Vector2(830, 545), Vector2(870, 235)],
+]
+# Front pair, second pair, far flank. Rotate the opening after each encounter.
+const APPROACHES := [[0,1,2], [1,0,2], [2,0,1], [1,2,0], [0,2,1],
+	[2,1,0], [0,1,2], [1,2,0], [2,0,1]]
+
+
 ## Stages that end with the angel (heal or one skill).
 const ANGEL_STAGES := [2, 7]
 const ELITE_STAGE := 5
@@ -46,4 +63,17 @@ static func stage(chapter: int, stage_no: int) -> WaveDefinition:
 		w.armored = 1 if stage_no >= 8 or (chapter > 0 and stage_no >= 4) else 0
 	w.initial = w.normal + w.abnormal + w.armored
 	w.max_alive = w.initial
+	if chapter in [1, 2] and not is_boss(chapter, stage_no):
+		var lanes := FOREST if chapter == 1 else STREETS
+		var order: Array = APPROACHES[stage_no - 1]
+		for lane in order:
+			for depth in 4:
+				w.formation.append(lanes[lane][depth])
+		for lane in order:
+			w.formation.append(lanes[lane][4])
+		# Leave a quiet flank after the elite and before each angel.
+		if stage_no in [2, 6, 7]:
+			w.initial = 4
+			w.max_alive = 4
+			w.spawn_interval = 2.5
 	return w

@@ -38,7 +38,7 @@ script = ExtResource("2_kpd4p")
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.13333334, 0.19215687, 0.22745098, 1)
+color = Color(0.090196, 0.176471, 0.176471, 1)
 
 [node name="Glow" type="TextureRect" parent="." unique_id=1306397460]
 modulate = Color(0.55, 0.72, 0.74, 0.35)
@@ -194,20 +194,20 @@ delay_between_element = 0.06
 
 [node name="Continue" parent="Margin/Layout/Row/Side/Menu" unique_id=2054341655 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(150, 52)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"OutlineButton"
-text = "Continue"
+text = "Card table"
 shadow_dir = 2
 
 [node name="NewGame" parent="Margin/Layout/Row/Side/Menu" unique_id=1404690225 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(150, 52)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"TextButton"
-text = "New game"
+text = "Reset preview"
 shadow_dir = 2
 
 [node name="Shadow" parent="Margin/Layout/Row/Side/Menu/NewGame" index="0" unique_id=1203882103]
@@ -217,7 +217,7 @@ offset_bottom = 6.0
 
 [node name="Options" parent="Margin/Layout/Row/Side/Menu" unique_id=1515842205 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(150, 52)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"TextButton"

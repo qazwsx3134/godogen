@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "Kenney retro-fantasy-kit + retro-urban-kit 積木組裝配方。修改後執行 tools/assemble_kit_buildings.gd 即可產出可編輯 .tscn，或直接在 Godot 編輯器微調產出的 .tscn。",
+  "notes": "Kenney retro-fantasy-kit + retro-urban-kit + Quaternius Medieval Village Pack 組裝配方。修改後執行 tools/assemble_kit_buildings.gd 即可產出可編輯 .tscn，或直接在 Godot 編輯器微調產出的 .tscn。",
   "buildings": [
     {
       "id": "cottage",
@@ -97,6 +97,71 @@
         {"pos": [0.44, 0.52, 0.90], "size": [0.44, 0.36, 0.06]},
         {"pos": [-0.44, 1.38, 0.90], "size": [0.36, 0.34, 0.06]},
         {"pos": [0.90, 0.52, -0.44], "size": [0.06, 0.34, 0.36]}
+      ]
+    },
+    {
+      "id": "hillside_home",
+      "scene": "res://scenes/buildings/hillside_home.tscn",
+      "root_name": "HillsideHome",
+      "footprint": [2, 2],
+      "scale_all": 0.66,
+      "contact_shadow": [1.9, 1.9],
+      "skirt_size": [1.8, 0.68, 1.8],
+      "parts": [
+        {"glb": "res://assets/models/medieval-village/House_2.fbx", "pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}
+      ]
+    },
+    {
+      "id": "island_inn",
+      "scene": "res://scenes/buildings/island_inn.tscn",
+      "root_name": "IslandInn",
+      "footprint": [3, 3],
+      "scale_all": 0.69,
+      "contact_shadow": [2.8, 2.8],
+      "skirt_size": [2.8, 0.75, 2.8],
+      "parts": [
+        {"glb": "res://assets/models/medieval-village/Inn.fbx", "pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}
+      ],
+      "night_windows": [
+        {"pos": [-0.72, 1.18, 1.18], "size": [0.32, 0.28, 0.06]},
+        {"pos": [0.72, 1.18, 1.18], "size": [0.32, 0.28, 0.06]}
+      ]
+    },
+    {
+      "id": "windmill",
+      "scene": "res://scenes/buildings/windmill.tscn",
+      "root_name": "Windmill",
+      "footprint": [3, 3],
+      "scale_all": 0.72,
+      "contact_shadow": [2.7, 2.7],
+      "skirt_size": [2.7, 0.85, 2.7],
+      "parts": [
+        {"glb": "res://assets/models/medieval-village/Mill.fbx", "pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}
+      ]
+    },
+    {
+      "id": "garden_pavilion",
+      "scene": "res://scenes/buildings/garden_pavilion.tscn",
+      "root_name": "GardenPavilion",
+      "footprint": [2, 2],
+      "scale_all": 1.35,
+      "contact_shadow": [2.0, 2.0],
+      "skirt_size": [1.9, 0.65, 1.9],
+      "parts": [
+        {"glb": "res://assets/models/medieval-village/Gazebo.fbx", "pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]},
+        {"glb": "res://assets/models/medieval-village/Well.fbx", "pos": [0.70, 0.0, 0.30], "rot": [0.0, 15.0, 0.0], "scale": [0.70, 0.70, 0.70]},
+        {"glb": "res://assets/models/medieval-village/Bench_1.fbx", "pos": [-0.68, 0.0, 0.36], "rot": [0.0, 90.0, 0.0], "scale": [0.75, 0.75, 0.75]}
+      ]
+    },
+    {
+      "id": "ancient_grove",
+      "scene": "res://scenes/buildings/ancient_grove.tscn",
+      "root_name": "AncientGrove",
+      "footprint": [3, 3],
+      "contact_shadow": [3.2, 3.2],
+      "parts": [
+        {"glb": "res://assets/models/trees/Tree_1.fbx", "pos": [-0.45, 0.0, 0.05], "rot": [0.0, -9.0, 0.0], "scale": [0.42, 0.44, 0.42]},
+        {"glb": "res://assets/models/trees/Tree_5.fbx", "pos": [0.48, 0.0, -0.16], "rot": [0.0, 12.0, 0.0], "scale": [0.30, 0.32, 0.30]}
       ]
     }
   ]

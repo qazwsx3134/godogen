@@ -1,19 +1,56 @@
 [gd_scene format=3]
 
+[ext_resource type="Material" path="res://scenes/maps/earth_shelf.tres" id="shelf_mat"]
 [ext_resource type="Texture2D" path="res://art/final/ground.png" id="1_vi6u0"]
 [ext_resource type="PackedScene" path="res://scenes/waystone.tscn" id="2_5qy28"]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_5qy28"]
-size = Vector2(1600, 115)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bw05g"]
-size = Vector2(260, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_6pvmj"]
-size = Vector2(360, 8)
+[ext_resource type="Texture2D" path="res://art/final/props/item_rack.png" id="3_0b02x"]
+[ext_resource type="Texture2D" path="res://art/final/props/cook_rack.png" id="4_x0158"]
+[ext_resource type="Texture2D" path="res://art/final/props/street_lamp.png" id="5_28x8u"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_0b02x"]
+size = Vector2(4160, 115)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xvev4"]
 size = Vector2(260, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_a35xm"]
+size = Vector2(180, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sj7ii"]
+size = Vector2(200, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_5e054"]
+size = Vector2(320, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pwyvv"]
+size = Vector2(180, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7fs85"]
+size = Vector2(240, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tl883"]
+size = Vector2(180, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_smaft"]
+size = Vector2(300, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f83cf"]
+size = Vector2(200, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_oqocs"]
+size = Vector2(220, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_prwp3"]
+size = Vector2(240, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7v7jd"]
+size = Vector2(310, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3fvos"]
+size = Vector2(230, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6v4ri"]
+size = Vector2(240, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_x0158"]
 size = Vector2(20, 500)
@@ -22,73 +59,289 @@ size = Vector2(20, 500)
 size = Vector2(20, 500)
 
 [node name="Map" type="Node2D" unique_id=67684634]
-metadata/width = 1600.0
+metadata/width = 4160.0
 
 [node name="Ground" type="StaticBody2D" parent="." unique_id=1255499634]
 position = Vector2(0, 214)
 
 [node name="Surface" type="Sprite2D" parent="Ground" unique_id=543644396]
+modulate = Color(0.8392157, 0.8039216, 0.7411765, 1)
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 0, 1600, 120)
+region_rect = Rect2(0, 0, 4160, 120)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=1328726052]
-position = Vector2(800, 57.5)
-shape = SubResource("RectangleShape2D_5qy28")
+position = Vector2(2080, 57.5)
+shape = SubResource("RectangleShape2D_0b02x")
 
 [node name="Platforms" type="Node2D" parent="." unique_id=1305149770]
 
-[node name="Platform1" type="StaticBody2D" parent="Platforms" unique_id=830755186]
-position = Vector2(200, 152)
+[node name="Shelf01" type="StaticBody2D" parent="Platforms" unique_id=1376052382]
+position = Vector2(120, 160)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Surface" type="Sprite2D" parent="Platforms/Platform1" unique_id=1454256185]
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf01" unique_id=581952530]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 0, 260, 26)
+region_rect = Rect2(0, 0, 260, 40)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform1" unique_id=2077652942]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf01" unique_id=2091793919]
 position = Vector2(130, 4)
-shape = SubResource("RectangleShape2D_bw05g")
+shape = SubResource("RectangleShape2D_xvev4")
 one_way_collision = true
 
-[node name="Platform2" type="StaticBody2D" parent="Platforms" unique_id=653207329]
-position = Vector2(620, 152)
+[node name="Shelf02" type="StaticBody2D" parent="Platforms" unique_id=1218879216]
+position = Vector2(420, 106)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Surface" type="Sprite2D" parent="Platforms/Platform2" unique_id=947763797]
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf02" unique_id=1606964769]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 0, 360, 26)
+region_rect = Rect2(0, 0, 180, 40)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform2" unique_id=358109855]
-position = Vector2(180, 4)
-shape = SubResource("RectangleShape2D_6pvmj")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf02" unique_id=1471935160]
+position = Vector2(90, 4)
+shape = SubResource("RectangleShape2D_a35xm")
 one_way_collision = true
 
-[node name="Platform3" type="StaticBody2D" parent="Platforms" unique_id=384063328]
-position = Vector2(1180, 152)
+[node name="Shelf03" type="StaticBody2D" parent="Platforms" unique_id=1706597336]
+position = Vector2(640, 160)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Surface" type="Sprite2D" parent="Platforms/Platform3" unique_id=301000691]
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf03" unique_id=1850526139]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
 texture_repeat = 2
 texture = ExtResource("1_vi6u0")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 0, 260, 26)
+region_rect = Rect2(0, 0, 200, 40)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Platform3" unique_id=1406480338]
-position = Vector2(130, 4)
-shape = SubResource("RectangleShape2D_0b02x")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf03" unique_id=79141765]
+position = Vector2(100, 4)
+shape = SubResource("RectangleShape2D_sj7ii")
+one_way_collision = true
+
+[node name="Shelf04" type="StaticBody2D" parent="Platforms" unique_id=722878702]
+position = Vector2(880, 160)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf04" unique_id=163095513]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 320, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf04" unique_id=1142293238]
+position = Vector2(160, 4)
+shape = SubResource("RectangleShape2D_5e054")
+one_way_collision = true
+
+[node name="Shelf05" type="StaticBody2D" parent="Platforms" unique_id=1599390478]
+position = Vector2(1240, 106)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf05" unique_id=2006962931]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 180, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf05" unique_id=1384285483]
+position = Vector2(90, 4)
+shape = SubResource("RectangleShape2D_pwyvv")
+one_way_collision = true
+
+[node name="Shelf06" type="StaticBody2D" parent="Platforms" unique_id=1681457648]
+position = Vector2(1460, 52)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf06" unique_id=1570034057]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 240, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf06" unique_id=1414802215]
+position = Vector2(120, 4)
+shape = SubResource("RectangleShape2D_7fs85")
+one_way_collision = true
+
+[node name="Shelf07" type="StaticBody2D" parent="Platforms" unique_id=707118889]
+position = Vector2(1740, 52)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf07" unique_id=199920247]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 180, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf07" unique_id=679570973]
+position = Vector2(90, 4)
+shape = SubResource("RectangleShape2D_tl883")
+one_way_collision = true
+
+[node name="Shelf08" type="StaticBody2D" parent="Platforms" unique_id=1404250975]
+position = Vector2(1960, 106)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf08" unique_id=614059011]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 300, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf08" unique_id=279381736]
+position = Vector2(150, 4)
+shape = SubResource("RectangleShape2D_smaft")
+one_way_collision = true
+
+[node name="Shelf09" type="StaticBody2D" parent="Platforms" unique_id=1742786053]
+position = Vector2(2300, 160)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf09" unique_id=258692378]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf09" unique_id=1050865057]
+position = Vector2(100, 4)
+shape = SubResource("RectangleShape2D_f83cf")
+one_way_collision = true
+
+[node name="Shelf10" type="StaticBody2D" parent="Platforms" unique_id=2142167242]
+position = Vector2(2540, 160)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf10" unique_id=183586175]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 220, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf10" unique_id=1625163779]
+position = Vector2(110, 4)
+shape = SubResource("RectangleShape2D_oqocs")
+one_way_collision = true
+
+[node name="Shelf11" type="StaticBody2D" parent="Platforms" unique_id=1308214180]
+position = Vector2(2800, 106)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf11" unique_id=1798365418]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 240, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf11" unique_id=1351986095]
+position = Vector2(120, 4)
+shape = SubResource("RectangleShape2D_prwp3")
+one_way_collision = true
+
+[node name="Shelf12" type="StaticBody2D" parent="Platforms" unique_id=661759896]
+position = Vector2(3080, 106)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf12" unique_id=1869201265]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 310, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf12" unique_id=398098472]
+position = Vector2(155, 4)
+shape = SubResource("RectangleShape2D_7v7jd")
+one_way_collision = true
+
+[node name="Shelf13" type="StaticBody2D" parent="Platforms" unique_id=1358193286]
+position = Vector2(3430, 52)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf13" unique_id=1135779055]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 230, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf13" unique_id=136722804]
+position = Vector2(115, 4)
+shape = SubResource("RectangleShape2D_3fvos")
+one_way_collision = true
+
+[node name="Shelf14" type="StaticBody2D" parent="Platforms" unique_id=1444314856]
+position = Vector2(3700, 106)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf14" unique_id=1125398216]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8456471, 0.8117647, 0.75152946, 1)
+texture_repeat = 2
+texture = ExtResource("1_vi6u0")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 240, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf14" unique_id=301778448]
+position = Vector2(120, 4)
+shape = SubResource("RectangleShape2D_6v4ri")
 one_way_collision = true
 
 [node name="Walls" type="StaticBody2D" parent="." unique_id=1936128650]
@@ -98,7 +351,7 @@ position = Vector2(-10, 0)
 shape = SubResource("RectangleShape2D_x0158")
 
 [node name="East" type="CollisionShape2D" parent="Walls" unique_id=1762461570]
-position = Vector2(1610, 0)
+position = Vector2(4170, 0)
 shape = SubResource("RectangleShape2D_28x8u")
 
 [node name="Start" type="Marker2D" parent="." unique_id=664711964]
@@ -107,34 +360,91 @@ position = Vector2(120, 214)
 [node name="Spawns" type="Node2D" parent="." unique_id=512431696]
 
 [node name="Spawn1" type="Marker2D" parent="Spawns" unique_id=1533043698]
-position = Vector2(140, 214)
+position = Vector2(226, 214)
 
 [node name="Spawn2" type="Marker2D" parent="Spawns" unique_id=1674222840]
-position = Vector2(300, 152)
+position = Vector2(300, 160)
 
 [node name="Spawn3" type="Marker2D" parent="Spawns" unique_id=759703712]
-position = Vector2(520, 214)
+position = Vector2(389, 214)
 
 [node name="Spawn4" type="Marker2D" parent="Spawns" unique_id=481412166]
-position = Vector2(700, 152)
+position = Vector2(478, 106)
 
 [node name="Spawn5" type="Marker2D" parent="Spawns" unique_id=2095137299]
-position = Vector2(1080, 214)
+position = Vector2(1300, 106)
 
 [node name="Spawn6" type="Marker2D" parent="Spawns" unique_id=2021433854]
-position = Vector2(1300, 152)
+position = Vector2(1800, 52)
 
 [node name="Spawn7" type="Marker2D" parent="Spawns" unique_id=299689054]
-position = Vector2(1520, 214)
+position = Vector2(2380, 160)
 
 [node name="Spawn8" type="Marker2D" parent="Spawns" unique_id=1164358491]
-position = Vector2(880, 152)
+position = Vector2(3150, 106)
 
 [node name="Spawn9" type="Marker2D" parent="Spawns" unique_id=234717908]
-position = Vector2(1000, 214)
+position = Vector2(3810, 106)
+
+[node name="Patrol1" type="Marker2D" parent="Spawns" unique_id=2055322609]
+position = Vector2(710, 214)
+
+[node name="Patrol2" type="Marker2D" parent="Spawns" unique_id=1605625294]
+position = Vector2(915, 214)
+
+[node name="Patrol3" type="Marker2D" parent="Spawns" unique_id=1347660421]
+position = Vector2(1160, 214)
+
+[node name="Patrol4" type="Marker2D" parent="Spawns" unique_id=1221659839]
+position = Vector2(1710, 214)
+
+[node name="Patrol5" type="Marker2D" parent="Spawns" unique_id=843721299]
+position = Vector2(1890, 214)
+
+[node name="Patrol6" type="Marker2D" parent="Spawns" unique_id=1877150335]
+position = Vector2(2100, 214)
+
+[node name="Patrol7" type="Marker2D" parent="Spawns" unique_id=949509246]
+position = Vector2(2610, 214)
+
+[node name="Patrol8" type="Marker2D" parent="Spawns" unique_id=952677123]
+position = Vector2(2770, 214)
+
+[node name="Patrol9" type="Marker2D" parent="Spawns" unique_id=367568881]
+position = Vector2(3510, 214)
 
 [node name="Npcs" type="Node2D" parent="." unique_id=402566738]
 
 [node name="Waystone" type="Node2D" parent="Npcs" unique_id=292959813 instance=ExtResource("2_5qy28")]
-position = Vector2(1530, 214)
+position = Vector2(3990, 214)
 metadata/tag = "傳送石碑"
+
+[node name="Scenery" type="Node2D" parent="." unique_id=8361792]
+
+[node name="RuinedSupplyCacheWest" type="Sprite2D" parent="Scenery" unique_id=96691444]
+modulate = Color(0.8235294, 0.78431374, 0.7176471, 1)
+z_index = -1
+position = Vector2(590, 167.92)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("3_0b02x")
+
+[node name="RuinedCookSite" type="Sprite2D" parent="Scenery" unique_id=2145948032]
+modulate = Color(0.84705883, 0.79607844, 0.73333335, 1)
+z_index = -1
+position = Vector2(1930, 170.48)
+scale = Vector2(0.68, 0.68)
+texture = ExtResource("4_x0158")
+
+[node name="RuinedSupplyCacheEast" type="Sprite2D" parent="Scenery" unique_id=645618077]
+modulate = Color(0.8156863, 0.77254903, 0.7058824, 1)
+z_index = -1
+position = Vector2(3000, 166.64)
+scale = Vector2(0.74, 0.74)
+texture = ExtResource("3_0b02x")
+
+[node name="FallenWatchLamp" type="Sprite2D" parent="Scenery" unique_id=410253825]
+modulate = Color(0.8352941, 0.7882353, 0.72156864, 1)
+z_index = -1
+position = Vector2(3120, 139.76)
+scale = Vector2(0.58, 0.58)
+texture = ExtResource("5_28x8u")

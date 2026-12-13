@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal sound_requested(sound: StringName)
 signal landed(impact_speed: float)
 
+const DOLL_STEP := 8.0
 const RUN_DISTANCE_PER_CEL := 2.0
 ## Collision layer of one-way platforms the player can drop through.
 const PLATFORM_LAYER := 2
@@ -43,6 +44,7 @@ var _air_jump_available := false
 var _coyote_remaining := 0.0
 var _jump_buffer_remaining := 0.0
 var _run_distance := 0.0
+var stride_distance := 0.0
 var _dash_remaining := 0.0
 var _dash_cd := 0.0
 var _dash_dir := 1.0
@@ -143,11 +145,13 @@ func _update_animation(direction: float) -> void:
 func _update_run_cel(motion: float) -> void:
 	var facing_left := motion < 0.0
 	if _art.animation != &"run" or facing_left != _art.flip_h:
+		stride_distance = 0.0
 		_run_distance = 0.0
 		_art.pause()
 		_art.animation = &"run"
 		_art.flip_h = facing_left
 	else:
+		stride_distance = fposmod(stride_distance + absf(motion), 4.0 * DOLL_STEP)
 		_run_distance = fposmod(_run_distance + absf(motion), _run_cycle_distance)
 	_art.frame = floori(_run_distance / RUN_DISTANCE_PER_CEL)
 	# Cancel motion between cels on the art only, so the planted foot stays put.

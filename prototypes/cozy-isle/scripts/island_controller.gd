@@ -1,11 +1,16 @@
 class_name IslandController
 extends Node3D
+const Meadow = preload("res://assets/flora/meadow.gd")
 
+signal sculpted(tool: String, water: bool)
 signal state_changed
 signal pending_changed(active: bool, info: Dictionary)
 signal item_committed(item_id: String, is_move: bool)
 signal item_landed(item_id: String, footprint_size: Vector2i)
 signal item_removed(item_id: String)
+
+const TREE_1_SCENE: PackedScene = preload("res://assets/models/trees/Tree_1.fbx")
+const TREE_5_SCENE: PackedScene = preload("res://assets/models/trees/Tree_5.fbx")
 
 @export var auto_rotate_enabled: bool = true
 @export_range(0.0, 30.0, 0.5) var auto_rotate_speed_deg: float = 6.5
@@ -15,7 +20,7 @@ signal item_removed(item_id: String)
 		_update_grid_overlay()
 
 var grid: IslandGrid = IslandGrid.new()
-var terrain: IslandTerrain = IslandTerrain.new(20261211, 12)
+var terrain: IslandTerrain = IslandTerrain.new(20261211, IslandTerrain.STARTER_GRID_SIZE)
 var night_omni_enabled: bool = true
 
 ## 地形雕刻模式："none" | "raise" | "lower" | "water"
@@ -53,9 +58,10 @@ var _shrine_sand_mat: ShaderMaterial = null
 var _pond_bed_mat: StandardMaterial3D = null
 var _cliff_grass_mat: Material = null
 var _cliff_rock_mat: StandardMaterial3D = null
-var _flora_tuft_mat: StandardMaterial3D = null
-var _flora_flower_mat: StandardMaterial3D = null
-var _flora_pebble_mat: StandardMaterial3D = null
+@onready var meadow := $Meadow as Meadow
+var _patches: Dictionary = {}
+var _ground_contact: ImageTexture
+var _canopies: Dictionary = {}
 var _dust_burst_count: int = 0
 
 var _lamp_strength: float = 0.0
@@ -116,7 +122,14 @@ func set_auto_rotate(enabled: bool) -> void:
 	state_changed.emit()
 
 
+func point_at_cell(cell: Vector2i) -> void:
+	var cursor := Vector2(cell) + Vector2(0.5, 0.5)
+	_cliff_grass_mat.set_shader_parameter("cursor", cursor)
+	_water_mat.set_shader_parameter("cursor", cursor)
+
+
 func set_sculpt_tool(tool_name: String) -> void:
+	point_at_cell(Vector2i(-2, -2))
 	if tool_name != "none":
 		cancel_pending(false)
 	sculpt_tool = tool_name
@@ -125,7 +138,7 @@ func set_sculpt_tool(tool_name: String) -> void:
 	state_changed.emit()
 
 
-## 島嶼擴張（12×12 → 16×16 → 20×20），原有建築與地形平移保留於正中央
+## 島嶼擴張，原有建築與地形平移保留於正中央
 func expand_island() -> bool:
 	cancel_pending(false)
 	var shift: int = terrain.expand_island()
@@ -163,7 +176,9 @@ func sculpt_at_cell(cell: Vector2i) -> bool:
 	_refresh_shrine_and_flora()
 	var center: Vector3 = IslandGrid.cell_to_local_center(cell.x, cell.y, Vector2i.ONE, grid.grid_size)
 	center.y = maxf(0.0, terrain.get_surface_y(cell))
-	_spawn_landing_dust(center, Vector2i.ONE)
+	var water := terrain.is_water(cell)
+	_spawn_landing_dust(center, Vector2i.ONE, water)
+	sculpted.emit(sculpt_tool, water)
 	state_changed.emit()
 	return true
 
@@ -202,13 +217,37 @@ func load_terrain_from_save(size: int, seed_val: int, saved_cells: Dictionary) -
 	_rebuild_terrain_visuals()
 
 
-## 整體等比縮放 IslandTerrain 根節點，讓四邊木框 RimN/S/E/W、岩底與 GridOverlay 同步對齊到新島最外緣，絕不留下舊邊界線！
+## 重新生成視覺地形；用於開局建立好的陸地 footprint 寫回高度資料後。
+func refresh_terrain_visuals() -> void:
+	grid.grid_size = terrain.grid_size
+	_sync_static_island_scale()
+	_rebuild_terrain_visuals()
+
+
+## 岩層厚度和格線範圍與目前島寬同步。
 func _sync_static_island_scale() -> void:
+	$IslandBody.rebuild(terrain.grid_size, terrain.terrain_seed)
 	var ratio: float = float(terrain.grid_size) / 12.0
 	if _static_terrain_node != null:
 		_static_terrain_node.scale = Vector3(ratio, 1.0, ratio)
 	if _grid_overlay_mat != null:
 		_grid_overlay_mat.set_shader_parameter("grid_cells", float(terrain.grid_size))
+	var pick_shape := get_node_or_null("PickArea/PickShape") as CollisionShape3D
+	if pick_shape != null and pick_shape.shape is BoxShape3D:
+		var box := (pick_shape.shape as BoxShape3D).duplicate() as BoxShape3D
+		box.size = Vector3(float(terrain.grid_size), box.size.y, float(terrain.grid_size))
+		pick_shape.shape = box
+	var particle_extent: float = float(terrain.grid_size) * 0.46
+	for vfx_name: String in ["%FirefliesVFX", "%DayMotesVFX"]:
+		var particles := get_node_or_null(vfx_name) as GPUParticles3D
+		if particles == null or not (particles.process_material is ParticleProcessMaterial):
+			continue
+		var material := (particles.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial
+		var extents: Vector3 = material.emission_box_extents
+		extents.x = particle_extent
+		extents.z = particle_extent
+		material.emission_box_extents = extents
+		particles.process_material = material
 
 
 func set_lighting_levels(lamp_strength: float, window_strength: float) -> void:
@@ -798,21 +837,13 @@ func _init_terrain_materials() -> void:
 
 	_cliff_rock_mat = StandardMaterial3D.new()
 	_cliff_rock_mat.albedo_texture = load("res://assets/textures/retro/wall_rock.png") as Texture2D
-	_cliff_rock_mat.albedo_color = Color(0.86, 0.84, 0.80)
+	_cliff_rock_mat.albedo_color = Color(0.75, 0.84, 0.75)
+	_cliff_rock_mat.uv1_triplanar = true
+	_cliff_rock_mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
 	_cliff_rock_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	_cliff_rock_mat.roughness = 0.93
 
-	_flora_tuft_mat = StandardMaterial3D.new()
-	_flora_tuft_mat.albedo_color = Color(0.42, 0.72, 0.36)
-	_flora_tuft_mat.roughness = 0.92
 
-	_flora_flower_mat = StandardMaterial3D.new()
-	_flora_flower_mat.albedo_color = Color(0.98, 0.84, 0.42)
-	_flora_flower_mat.roughness = 0.85
-
-	_flora_pebble_mat = StandardMaterial3D.new()
-	_flora_pebble_mat.albedo_color = Color(0.76, 0.75, 0.72)
-	_flora_pebble_mat.roughness = 0.92
 
 
 ## 以平滑連續高度場網格（每格細分 2×2 頂點）建立真實有機地形＋連續自然水塘面（僅 2 個 Draw Call！）
@@ -823,6 +854,10 @@ func _rebuild_terrain_visuals() -> void:
 		_terrain_dyn_root.remove_child(child)
 		child.queue_free()
 	_flora_nodes.clear()
+	_patches.clear()
+	var side := terrain.grid_size
+	if meadow.capacity != side * side:
+		meadow.reserve(side * side, AABB(Vector3(-side*0.5-1,-1,-side*0.5-1),Vector3(side+2,6,side+2)))
 
 	_shrine_patches_root = Node3D.new()
 	_shrine_patches_root.name = "ShrinePatches"
@@ -915,10 +950,21 @@ func _rebuild_terrain_visuals() -> void:
 			var data: Dictionary = terrain.get_cell_data(c)
 			var base_type: String = str(data["base_type"])
 			var flora: String = str(data["flora"])
+			if base_type == "water" and gz > 0 and terrain.get_elevation(c + Vector2i.UP) >= 2:
+				var height := terrain.get_surface_y(c + Vector2i.UP) + 0.04
+				var fall := preload("res://scenes/cascade.tscn").instantiate() as MeshInstance3D
+				fall.position = IslandGrid.cell_to_local_center(gx, gz, Vector2i.ONE, gs) + Vector3(0, (height - 0.11)*0.5, -0.41)
+				fall.rotation.x = -atan2(1.1, height + 0.11)
+				fall.scale = Vector3(1.0, Vector2(1.1, height + 0.11).length(), 1.0)
+				_terrain_dyn_root.add_child(fall)
 			if flora != "none" and base_type != "water":
 				var center: Vector3 = IslandGrid.cell_to_local_center(gx, gz, Vector2i.ONE, gs)
-				var f_node: Node3D = _make_flora_prop(flora, gx, gz)
 				var sy: float = _sample_smooth_height(float(gx) + 0.5, float(gz) + 0.5, gs)
+				if flora == "flower" or flora == "tuft":
+					center.y = maxf(0.0, sy)
+					_patches[c] = [center,3 if flora == "tuft" else (0 if gx % 4 else 2)]
+					continue
+				var f_node: Node3D = _make_flora_prop(flora, gx, gz)
 				f_node.position = Vector3(center.x, maxf(0.0, sy), center.z)
 				_terrain_dyn_root.add_child(f_node)
 				_flora_nodes[c] = f_node
@@ -977,43 +1023,43 @@ func _make_flora_prop(kind: String, gx: int, gz: int) -> Node3D:
 	var h: int = posmod(gx * 37 + gz * 91, 100)
 	var ox: float = (float(h % 9) - 4.0) * 0.055
 	var oz: float = (float((h / 9) % 9) - 4.0) * 0.055
-	if kind == "tuft":
-		for i: int in range(3):
-			var mi := MeshInstance3D.new()
-			var b := BoxMesh.new()
-			b.size = Vector3(0.08, 0.16 + float(i) * 0.03, 0.08)
-			mi.mesh = b
-			mi.position = Vector3(ox + (float(i) - 1.0) * 0.11, 0.08, oz + float(i % 2) * 0.08)
-			mi.rotation_degrees = Vector3(0.0, float(i * 35), 10.0 - float(i) * 8.0)
-			mi.material_override = _flora_tuft_mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			holder.add_child(mi)
-	elif kind == "flower":
-		var stem := MeshInstance3D.new()
-		var sb := BoxMesh.new()
-		sb.size = Vector3(0.16, 0.10, 0.16)
-		stem.mesh = sb
-		stem.position = Vector3(ox, 0.05, oz)
-		stem.material_override = _flora_tuft_mat
-		stem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		holder.add_child(stem)
-		var petal := MeshInstance3D.new()
-		var pb := BoxMesh.new()
-		pb.size = Vector3(0.10, 0.07, 0.10)
-		petal.mesh = pb
-		petal.position = Vector3(ox + 0.03, 0.13, oz - 0.02)
-		petal.material_override = _flora_flower_mat
-		petal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		holder.add_child(petal)
+	if kind == "tree":
+		var tree_scene: PackedScene = TREE_1_SCENE if h % 2 == 0 else TREE_5_SCENE
+		var tree := tree_scene.instantiate() as Node3D
+		if tree != null:
+			tree.scale = Vector3.ONE * (0.36 + float(h % 5) * 0.055)
+			if gx == 9 and gz == 5:
+				tree.position.x -= 0.6
+			tree.rotation_degrees.y = float(h * 13)
+			for mesh: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+				if mesh.mesh.get_surface_count() < 2:
+					continue
+				var blossom := h % 7 == 0 or (gx == 9 and gz == 5)
+				var tint := Color.WHITE if blossom else (Color("296254") if h % 3 == 0 else Color("407157"))
+				var key := [tree_scene, tint]
+				if not _canopies.has(key):
+					var canopy := mesh.mesh.surface_get_material(1).duplicate() as StandardMaterial3D
+					if blossom:
+						var petals := ShaderMaterial.new()
+						petals.shader = preload("res://shaders/blossom.gdshader")
+						petals.set_shader_parameter("leaves", canopy.albedo_texture)
+						_canopies[key] = petals
+					else:
+						canopy.albedo_color = tint
+						_canopies[key] = canopy
+				mesh.set_surface_override_material(1, _canopies[key])
+			holder.add_child(tree)
 	else:
-		var peb := MeshInstance3D.new()
-		var pb := BoxMesh.new()
-		pb.size = Vector3(0.20, 0.08, 0.16)
-		peb.mesh = pb
-		peb.position = Vector3(ox, 0.04, oz)
+		var peb := preload("res://assets/models/forest/stones.glb").instantiate() as Node3D
+		peb.scale = Vector3.ONE * (0.58 + 0.11 * (h % 5))
+		if terrain.get_elevation(Vector2i(gx,gz)) >= 2 and terrain.get_elevation(Vector2i(gx,gz+1)) == 0:
+			peb.scale = Vector3(1.65, 2.4 + 0.22 * (h % 4), 1.72)
+			peb.position = Vector3(ox, -1.22, 0.45)
+		else:
+			peb.position = Vector3(ox, -0.02, oz)
+		for rock: MeshInstance3D in peb.find_children("*", "MeshInstance3D", true, false):
+			rock.material_override = _cliff_rock_mat
 		peb.rotation_degrees.y = float(h * 3)
-		peb.material_override = _flora_pebble_mat
-		peb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(peb)
 	return holder
 
@@ -1029,6 +1075,16 @@ func _refresh_shrine_and_flora() -> void:
 			"rot": pending_rot,
 		})
 	terrain.recompute_shrine_grounds(all_items)
+	# One texel per cell. Linear filtering softens the edge at the foundation.
+	var mask := Image.create(grid.grid_size, grid.grid_size, false, Image.FORMAT_R8)
+	for item in all_items:
+		var extent := BuildingCatalog.get_size(item.id, item.rot)
+		mask.fill_rect(Rect2i(Vector2i(item.gx, item.gz), extent), Color.WHITE)
+	if _ground_contact == null or _ground_contact.get_width() != grid.grid_size:
+		_ground_contact = ImageTexture.create_from_image(mask)
+		_cliff_grass_mat.set_shader_parameter("ground_contact", _ground_contact)
+	else:
+		_ground_contact.update(mask)
 
 	if _shrine_patches_root != null and is_instance_valid(_shrine_patches_root):
 		for child: Node in _shrine_patches_root.get_children():
@@ -1039,6 +1095,21 @@ func _refresh_shrine_and_flora() -> void:
 			var cell: Vector2i = cell_var
 			var center: Vector3 = IslandGrid.cell_to_local_center(cell.x, cell.y, Vector2i.ONE, terrain.grid_size)
 			var sy: float = terrain.get_surface_y(cell)
+			var stepped := false
+			for direction: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
+				var next := cell + direction
+				if not terrain.is_shrine_ground(next) or terrain.get_elevation(next) >= terrain.get_elevation(cell):
+					continue
+				var rise := sy - terrain.get_surface_y(next)
+				for j in 4:
+					var offset := float(j) / 4.0
+					var slab := preload("res://assets/models/retro/floor-steps.glb").instantiate() as Node3D
+					slab.position = center + Vector3(direction.x * offset, sy - rise * offset - 0.11, direction.y * offset)
+					slab.scale = Vector3(0.91, 1.0, 0.29) if direction.x == 0 else Vector3(0.29, 1.0, 0.91)
+					_shrine_patches_root.add_child(slab)
+				stepped = true
+			if stepped and terrain.is_shrine_ground(cell + Vector2i.UP) and terrain.get_elevation(cell + Vector2i.UP) > terrain.get_elevation(cell):
+				continue
 			var mi := MeshInstance3D.new()
 			mi.mesh = patch_mesh
 			mi.position = Vector3(center.x, sy + 0.015, center.z)
@@ -1047,6 +1118,12 @@ func _refresh_shrine_and_flora() -> void:
 			_shrine_patches_root.add_child(mi)
 
 	# 裝飾植披自動避讓：有建築或有神社白砂參道就隱藏，清空後自動長回
+	for key: Vector2i in meadow.cells.keys():
+		if not _patches.has(key) or grid.get_uid_at(key) != -1 or terrain.is_shrine_ground(key):
+			meadow.erase_cell(key)
+	for key: Vector2i in _patches:
+		if grid.get_uid_at(key) == -1 and not terrain.is_shrine_ground(key):
+			meadow.set_cell(key, _patches[key][0], _patches[key][1])
 	for cell_var: Variant in _flora_nodes.keys():
 		var cell: Vector2i = cell_var
 		var fnode: Node3D = _flora_nodes[cell] as Node3D
@@ -1057,6 +1134,8 @@ func _refresh_shrine_and_flora() -> void:
 
 
 func is_flora_visible_at(cell: Vector2i) -> bool:
+	if meadow.cells.has(cell):
+		return true
 	if not _flora_nodes.has(cell):
 		return false
 	var fnode: Node3D = _flora_nodes[cell] as Node3D
@@ -1068,56 +1147,28 @@ func get_dust_burst_count() -> int:
 
 
 ## /game-feel：建築物從上往下落地瞬間，於腳底四周噴出一圈柔和暖灰白「塵土飛揚」3D 粒子
-func _spawn_landing_dust(local_pos: Vector3, footprint_size: Vector2i) -> void:
-	if _buildings_root == null:
+func _spawn_landing_dust(local_pos: Vector3, footprint_size: Vector2i, water := false) -> void:
+	if _buildings_root == null or UiAnim.motion_scale == 0.0:
 		return
 	_dust_burst_count += 1
 	var is_large: bool = (footprint_size.x * footprint_size.y) >= 4
-	var dust := GPUParticles3D.new()
-	dust.name = "LandingDust"
-	dust.position = local_pos + Vector3(0.0, 0.08, 0.0)
-	dust.one_shot = true
-	dust.explosiveness = 0.92
-	dust.amount = 24 if is_large else 16
-	dust.lifetime = 0.58
-	dust.randomness = 0.35
-
-	var proc := ParticleProcessMaterial.new()
-	proc.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	proc.emission_ring_axis = Vector3(0.0, 1.0, 0.0)
-	proc.emission_ring_height = 0.06
-	proc.emission_ring_radius = 0.92 if is_large else 0.46
-	proc.emission_ring_inner_radius = 0.55 if is_large else 0.24
-	proc.direction = Vector3(0.0, 0.55, 0.0)
-	proc.spread = 85.0
-	proc.radial_velocity_min = 0.95 if is_large else 0.65
-	proc.radial_velocity_max = 1.95 if is_large else 1.35
-	proc.initial_velocity_min = 0.45
-	proc.initial_velocity_max = 1.05
-	proc.gravity = Vector3(0.0, -0.45, 0.0)
-	proc.damping_min = 2.4
-	proc.damping_max = 3.6
-	proc.scale_min = 0.85 if is_large else 0.65
-	proc.scale_max = 1.55 if is_large else 1.15
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0.95, 0.92, 0.84, 0.88))
-	grad.add_point(0.55, Color(0.86, 0.84, 0.76, 0.55))
-	grad.set_color(1, Color(0.82, 0.80, 0.74, 0.0))
-	var grad_tex := GradientTexture1D.new()
-	grad_tex.gradient = grad
-	proc.color_ramp = grad_tex
-	dust.process_material = proc
-
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.14, 0.14, 0.14)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.95, 0.93, 0.86, 1.0)
-	mesh.material = mat
-	dust.draw_pass_1 = mesh
-	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dust := preload("res://scenes/landing_dust.tscn").instantiate() as GPUParticles3D
+	dust.position = local_pos + Vector3.UP * 0.08
+	if water:
+		var spray := dust.process_material as ParticleProcessMaterial
+		spray.color = Color(0.42, 0.88, 1.0)
+		spray.spread = 38.0
+		spray.initial_velocity_max = 1.28
+		spray.radial_velocity_max = 0.85
+	if is_large:
+		dust.amount = 34
+		var proc := dust.process_material as ParticleProcessMaterial
+		proc.emission_ring_radius = 0.92
+		proc.emission_ring_inner_radius = 0.55
+		proc.radial_velocity_min = 0.72
+		proc.radial_velocity_max = 1.55
+		proc.scale_min = 0.45
+		proc.scale_max = 0.86
 	_buildings_root.add_child(dust)
 	dust.emitting = true
 

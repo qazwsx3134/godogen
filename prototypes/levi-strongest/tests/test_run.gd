@@ -60,6 +60,7 @@ func _run() -> void:
 	await _test_profile()
 	await _test_gear()
 	await _test_hub()
+	await _test_large_chapter_fields()
 	await _test_iso_view()
 	await _test_view_3d()
 	await _test_levi_h3d()
@@ -830,6 +831,91 @@ func _test_hub() -> void:
 	await _frames(2)
 
 
+## Chapters 2–3: full-size world geometry, camera framing, boundaries, spawn/gate positions and map-specific bumpers.
+func _test_large_chapter_fields() -> void:
+	MainScript.view_3d = true
+	for chapter in [1, 2]:
+		if main:
+			main.queue_free()
+			main = null
+			await _frames(2)
+		MainScript.chapter = chapter
+		main = (load(MAIN) as PackedScene).instantiate()
+		main.run_seed = 1234
+		root.add_child(main)
+		current_scene = main
+		await _frames(2)
+		var map_name := "巨木之森" if chapter == 1 else "瑪利亞之牆"
+		var expected_bumpers := 24 if chapter == 1 else 36
+		_expect(main.playfield.size == Vector2(1080, 1920), "%s has a doubled 1080×1920 playable field" % map_name)
+		_expect(main.wave.field == main.playfield, "%s wave spawns use the expanded bounds" % map_name)
+		_expect(main.bumpers.get_child_count() == expected_bumpers, "%s instantiates %d map collision anchors" % [map_name, expected_bumpers])
+		_expect(main.player.position.is_equal_approx(Vector2(540, 1760)) and main.gate.position.is_equal_approx(Vector2(540, 60)),
+			"%s rebases the player spawn and gate to the enlarged field" % map_name)
+		_expect(main.get_node("Walls/Top").shape.size == Vector2(1120, 40) and main.get_node("Walls/Left").shape.size == Vector2(40, 1920),
+			"%s has matching expanded collision boundaries" % map_name)
+		_expect(main.get_node("Camera").zoom.is_equal_approx(Vector2(0.5, 0.5)), "%s fallback camera frames the full field" % map_name)
+		var view: Node3D = main.get_node("View3D")
+		var ground := view.get_node("Ground") as MeshInstance3D
+		_expect((ground.mesh as PlaneMesh).size == Vector2(135, 240), "%s 3D ground and decal plane cover the whole world" % map_name)
+		view.set_top_down(true)
+		_expect(view.camera.position.is_equal_approx(Vector3(0, 250, 0)), "%s top-down camera stays centred over the expanded world" % map_name)
+		if chapter == 1:
+			var forest := view.get_node("GiantForest")
+			for node in forest.get_children():
+				if node.name.begins_with("Tree_") or node.name.begins_with("Tree-"):
+					_expect(absf(node.global_position.x) > 67.5 or absf(node.global_position.z) > 120.0, "decorative trunks remain beyond playable bounds")
+			for i in expected_bumpers:
+				_expect(view._trees[i].position.is_equal_approx(view.to3(main.bumpers.get_child(i).position)), "playable trees match collision shapes")
+			var distant_canopies := forest.get_node("DistantCanopies") as MultiMeshInstance3D
+			_expect(absf(forest.scale.x * forest.distant_positions()[0].x) > 67.5,
+				"forest LOD trees start outside the playable width")
+			_expect(not distant_canopies.visible, "top-down hides distant forest crowns")
+		else:
+			var maria := view.get_node("Maria")
+			for i in 12:
+				_expect(view._trees[i].scene_file_path.contains("/trees/") and absf(view._trees[i].position.x) > 10.0, "street trees leave the central avenue clear")
+			var houses := 0
+			var inns := 0
+			for child in maria.get_children():
+				if child.scene_file_path.ends_with("medieval_house.tscn"):
+					houses += 1
+				elif child.scene_file_path.ends_with("medieval_inn.tscn"):
+					inns += 1
+			_expect(houses == 21 and inns == 3, "Maria's walled district contains 21 reusable houses and 3 inns")
+			_expect(main.bumpers.get_child(12).radius() == 64.0 and main.bumpers.get_child(13).radius() == 48.0,
+				"house obstacle radii match Inn and House_2 footprints")
+			_expect(view._trees[12] == null and view._trees[13] == null, "house collision anchors do not add duplicate 3D columns")
+		view.set_top_down(false)
+		for number in range(1, 10):
+			var def := Chapters.stage(chapter, number)
+			var origin := Vector2(540, 1760)
+			main.wave.frozen = true
+			main.wave.start(def, 1234, origin)
+			await _frames(2)
+			main.wave.frozen = false
+			_expect(main.wave.titans.size() == def.initial, "opening formation size")
+			for i in main.wave.titans.size():
+				_expect(main.wave.titans[i].position == def.formation[i], "%s %d slot %d is safe" % [map_name, number, i])
+			for i in 2:
+				var point := def.formation[i]
+				_expect(main.wave.titans[i].kind == &"normal", "pass-through opening")
+				_expect(main.player._torso_ahead(origin, point - origin) == main.wave.titans[i],
+					"%s %d clear relay %d" % [map_name, number, i])
+				origin = point
+			if number in [2, 6, 7]:
+				_expect(main.wave.titans.size() == 4 and not main.wave.pending.is_empty(), "recovery limits pressure")
+				main.wave.titans[0].remove()
+				main.wave.tick(2.6, Vector2(540, 1760))
+				_expect(main.wave.titans.back().position.distance_to(def.formation[4]) < 100.0, "reserve enters next lane")
+	if main:
+		main.queue_free()
+		main = null
+		await _frames(2)
+	MainScript.chapter = 0
+	MainScript.view_3d = false
+
+
 ## The default 2D view (Isometric Miniature sprites): one sprite per titan, sprites sort by y, pressing Levi's upper
 ## body aims, and his sprite turns to the launch direction.
 func _test_iso_view() -> void:
@@ -907,9 +993,9 @@ func _test_view_3d() -> void:
 		var view := battle.get_node("%View3D")
 		var arena := view.get_node("GiantForest" if ch == 1 else "Maria")
 		_expect(view.get_node("Walls").visible == (ch == 2), "chapter perimeter")
-		for i in 5:
+		for i in battle.bumpers.get_child_count():
 			var anchor := arena.get_node("Anchor%d" % (i + 1))
-			_expect(view.to3(battle.bumpers.get_child(i).position).is_equal_approx(anchor.position), "chapter bumper projection")
+			_expect(view.to3(battle.bumpers.get_child(i).position).is_equal_approx(anchor.global_position), "chapter bumper projection")
 		battle.queue_free()
 		await _frames(2)
 	MainScript.chapter = 0
@@ -979,9 +1065,17 @@ func _test_view_3d() -> void:
 	var side: Vector2 = view.drag_to_world(Vector2(300, 300)) - view.drag_to_world(Vector2(200, 300))
 	_expect(pull.normalized().is_equal_approx(Vector2.RIGHT) and is_equal_approx(pull.length(), 100.0)
 		and side.normalized().is_equal_approx(Vector2.DOWN), "drags map relative to the camera (%s, %s)" % [pull, side])
+	var gauge := main.hud.get_node("%Gear") as Control
+	gauge.show_gear(0.16, 0.72, 3)
+	_expect(gauge.get_node("LowGas").visible and gauge.get_node("LowGas").text == "16%", "low gas includes percentage")
+	gauge.show_gear(0.2, 0.72, 3)
+	_expect(not gauge.get_node("LowGas").visible, "warning clears at twenty percent")
 	var view_button: Button = main.hud.get_node("%ViewButton")
-	_expect(view_button.visible and view_button.text == "越肩" and not view.top_down, "the 3D view starts over the shoulder")
+	_expect(not view_button.is_visible_in_tree() and view_button.text.ends_with("越肩") and not view.top_down, "the 3D view starts over the shoulder")
+	main.set_paused(true)
+	_expect(view_button.is_visible_in_tree() and main.hud.get_node("%ResumeButton").has_focus(), "pause exposes camera and focuses resume")
 	view_button.pressed.emit()
+	main.set_paused(false)
 	var crown: MeshInstance3D = view._tree_meshes[0][0]
 	_expect(crown.get_surface_override_material(1) == view.NO_LEAVES and crown.material_overlay == null,
 		"top-down hides the tree crowns and their hit flash")
@@ -989,7 +1083,7 @@ func _test_view_3d() -> void:
 	var clips := Array(titan_anim.get_animation_list())
 	clips.sort()
 	_expect(clips == ["attack-melee-right", "die", "idle", "walk"], "titans carry only their four UAL clips (%s)" % [clips])
-	_expect(view.top_down and view_button.text == "俯視" and view._levi.scale.x > 1.0,
+	_expect(view.top_down and view_button.text.ends_with("俯視") and view._levi.scale.x > 1.0,
 		"the camera button switches to the top-down view")
 	var saved: RefCounted = Profile.new()
 	saved.load_save(0)

@@ -25,6 +25,12 @@ extends Resource
 ## reel and the waist gas pull him at full speed. 0 time = no creep.
 @export var hook_fire_time := 0.08
 @export var hook_creep := 0.3
+## Cable length is finite. If the intended flight line has no solid in reach, the hook searches nearby side angles
+## and anchors to the first wall/tree there and swings through the tangent.
+@export var rope_max_length := 500.0
+@export var rope_side_angle_deg := 90.0
+@export_range(0.0, 1200.0, 10.0) var jet_acceleration := 390.0
+@export_range(5.0, 110.0, 1.0) var release_angle_deg := 36.0
 
 @export_group("Surfaces")
 @export var wall_restitution := 0.92

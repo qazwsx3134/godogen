@@ -23,7 +23,7 @@ func _ready() -> void:
 			s[i].set_item(start_items[i], start_counts[i] if i < start_counts.size() else 1)
 	%Loot.pressed.connect(func():
 		var s2 := add_item(loot_pool.pick_random())
-		if s2:  # 獎勵：放射爆開
+		if s2 and UiAnim.motion_scale > 0.0:  # 獎勵：放射爆開
 			UiAnim.burst(s2))
 	%Close.pressed.connect(func(): closed.emit())
 

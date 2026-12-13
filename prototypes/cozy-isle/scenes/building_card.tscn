@@ -18,35 +18,35 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[node name="BuildingCard" type="PanelContainer" unique_id=733447511]
-custom_minimum_size = Vector2(98, 66)
+[node name="BuildingCard" type="PanelContainer" unique_id=1933410015]
+custom_minimum_size = Vector2(117, 75)
 theme_override_styles/panel = SubResource("StyleBoxFlat_byu54")
 script = ExtResource("1_byu54")
 
-[node name="Stack" type="Control" parent="." unique_id=1948237036]
+[node name="Stack" type="Control" parent="." unique_id=1702570579]
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="Stack" unique_id=1294995465]
+[node name="VBox" type="VBoxContainer" parent="Stack" unique_id=862883023]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/separation = 2
 alignment = 1
 
-[node name="Swatch" type="ColorRect" parent="Stack/VBox" unique_id=293555856]
+[node name="Swatch" type="ColorRect" parent="Stack/VBox" unique_id=1627161145]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 color = Color(0.84, 0.42, 0.28, 1)
 
-[node name="TitleLabel" type="Label" parent="Stack/VBox" unique_id=1783175530]
+[node name="TitleLabel" type="Label" parent="Stack/VBox" unique_id=456235485]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "暖木小舍"
 horizontal_alignment = 1
 
-[node name="SizeLabel" type="Label" parent="Stack/VBox" unique_id=946860045]
+[node name="SizeLabel" type="Label" parent="Stack/VBox" unique_id=53569156]
 unique_name_in_owner = true
 modulate = Color(0.84, 0.86, 0.9, 0.85)
 layout_mode = 2
@@ -54,7 +54,7 @@ theme_override_font_sizes/font_size = 11
 text = "2×2"
 horizontal_alignment = 1
 
-[node name="HitButton" type="Button" parent="Stack" unique_id=466199057]
+[node name="HitButton" type="Button" parent="Stack" unique_id=637273421]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0

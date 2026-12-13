@@ -78,6 +78,9 @@ func _init() -> void:
 	key.pressed = true
 	root.push_input(key)
 	if not _ok(icon.visible and label.visible and icon.texture.resource_path.ends_with("keyboard_enter.png"), "keyboard prompt"): return
+	demo.queue_free()
+	await process_frame
+	await create_timer(0.55).timeout
 	print("ALL PASS")
 	quit(0)
 

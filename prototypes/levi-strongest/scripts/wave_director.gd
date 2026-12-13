@@ -21,6 +21,7 @@ var frozen := false
 
 var _def: WaveDefinition
 var _rng := RandomNumberGenerator.new()
+var _formation: Array[Vector2] = []
 var _spawn_left := 0.0
 var _next_id := 1
 
@@ -28,6 +29,7 @@ var _next_id := 1
 func start(definition: WaveDefinition, rng_seed: int, avoid: Vector2) -> void:
 	clear_all()
 	_def = definition
+	_formation = definition.formation.duplicate()
 	_rng.seed = rng_seed
 	pending.clear()
 	for i in definition.normal:
@@ -36,8 +38,10 @@ func start(definition: WaveDefinition, rng_seed: int, avoid: Vector2) -> void:
 		pending.append(&"abnormal")
 	for i in definition.armored:
 		pending.append(&"armored")
-	for i in range(pending.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
+	# Solid enemies reflect the player. Keep the opening relay passable.
+	var reserved := 0 if _formation.is_empty() else mini(2, definition.normal)
+	for i in range(pending.size() - 1, reserved, -1):
+		var j := _rng.randi_range(reserved, i)
 		var tmp := pending[i]
 		pending[i] = pending[j]
 		pending[j] = tmp
@@ -116,6 +120,12 @@ func _spawn(kind: StringName, at: Vector2) -> Node2D:
 
 ## Authored slots first (with jitter), then random spots; null when nothing is safe.
 func _pick_spot(avoid: Vector2, free_slots: Array) -> Variant:
+	# Keep authored pairs collinear. A player moving into a reserve position
+	# can invalidate it, so check again at the actual reinforcement tick.
+	while not _formation.is_empty():
+		var point: Vector2 = _formation.pop_front()
+		if _is_safe(point, avoid):
+			return point
 	while not free_slots.is_empty():
 		var at: Vector2 = free_slots.pop_back() + Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * SLOT_JITTER
 		if _is_safe(at, avoid):

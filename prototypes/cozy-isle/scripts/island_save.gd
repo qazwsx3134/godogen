@@ -47,7 +47,7 @@ static func load_state(path: String = DEFAULT_PATH) -> Dictionary:
 		t_cells = raw_t
 	return {
 		"version": SAVE_VERSION,
-		"grid_size": clampi(int(data.get("grid_size", 12)), 12, 20),
+		"grid_size": clampi(int(data.get("grid_size", 12)), IslandTerrain.MIN_GRID_SIZE, IslandTerrain.MAX_GRID_SIZE),
 		"terrain_seed": int(data.get("terrain_seed", 20261211)),
 		"terrain_cells": t_cells,
 		"auto_rotate": bool(data.get("auto_rotate", true)),

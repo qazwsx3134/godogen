@@ -62,25 +62,25 @@ emission_energy_multiplier = 2.0
 [sub_resource type="BoxMesh" id="BoxMesh_ogmeh"]
 size = Vector3(0.06, 0.34, 0.34)
 
-[node name="Watchtower" type="Node3D" unique_id=244110167]
+[node name="Watchtower" type="Node3D" unique_id=467877549]
 script = ExtResource("1_acvyd")
 item_id = "watchtower"
 
-[node name="Visual" type="Node3D" parent="." unique_id=484431443]
+[node name="Visual" type="Node3D" parent="." unique_id=1078947805]
 
-[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=197481687]
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=2137707934]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
 material_override = SubResource("StandardMaterial3D_1kfaf")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_u6fvr")
 
-[node name="FoundationSkirt" type="MeshInstance3D" parent="Visual" unique_id=185203658]
+[node name="FoundationSkirt" type="MeshInstance3D" parent="Visual" unique_id=2021487083]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.575, 0)
 visible = false
 material_override = SubResource("StandardMaterial3D_aek8t")
 mesh = SubResource("BoxMesh_dfa2w")
 
-[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=264539769]
+[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=970263988]
 transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0, 0)
 
 [node name="tower_base_00" type="Node3D" parent="Visual/KitAssembly" unique_id=1867998688 instance=ExtResource("3_l4oot")]
@@ -97,28 +97,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.86, 0)
 [node name="detail_barrel_04" type="Node3D" parent="Visual/KitAssembly" unique_id=56134987 instance=ExtResource("7_gt8d3")]
 transform = Transform3D(0.6278518, 0, 0.16823237, 0, 0.65, 0, -0.16823237, 0, 0.6278518, 0.6, 0, 0.55)
 
-[node name="NightWin_00" type="MeshInstance3D" parent="Visual" unique_id=1779883327]
+[node name="NightWin_00" type="MeshInstance3D" parent="Visual" unique_id=688174816]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0.65)
 material_override = SubResource("StandardMaterial3D_mb62x")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_rws7m")
 metadata/night_glow = true
 
-[node name="NightWin_01" type="MeshInstance3D" parent="Visual" unique_id=110231818]
+[node name="NightWin_01" type="MeshInstance3D" parent="Visual" unique_id=1703249848]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, -0.65)
 material_override = SubResource("StandardMaterial3D_v6rxv")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_gskcp")
 metadata/night_glow = true
 
-[node name="NightWin_02" type="MeshInstance3D" parent="Visual" unique_id=1525839836]
+[node name="NightWin_02" type="MeshInstance3D" parent="Visual" unique_id=181008409]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 2.85, 0)
 material_override = SubResource("StandardMaterial3D_o7sdh")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_7clf4")
 metadata/night_glow = true
 
-[node name="NightWin_03" type="MeshInstance3D" parent="Visual" unique_id=1096067825]
+[node name="NightWin_03" type="MeshInstance3D" parent="Visual" unique_id=84222347]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 2.85, 0)
 material_override = SubResource("StandardMaterial3D_l1rsj")
 cast_shadow = 0

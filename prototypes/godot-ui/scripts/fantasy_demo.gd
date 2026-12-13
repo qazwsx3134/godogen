@@ -6,27 +6,20 @@ signal quest_accepted
 
 
 func _ready() -> void:
+	%Continue.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/demo.tscn"))
+	%NewGame.pressed.connect(func(): get_tree().reload_current_scene())
 	%Accept.pressed.connect(_on_accept)
 	%Options.pressed.connect(%SettingsModal.open)
 	%Back.pressed.connect(%SettingsModal.close)
-	%MotionStyle.pressed.connect(func():
-		UiAnim.profile = UiAnim.Profile.PREMIUM if UiAnim.profile == UiAnim.Profile.CASUAL else UiAnim.Profile.CASUAL
-		_refresh_settings())
-	%ReduceMotion.pressed.connect(func():
-		UiAnim.motion_scale = 1.0 if UiAnim.motion_scale == 0.0 else 0.0
-		_refresh_settings())
-	_refresh_settings()
+	preload("res://scripts/motion_options.gd").connect_buttons(%MotionStyle, %ReduceMotion)
 	# 主選單預設停在 Continue：焦點先隱藏，玩家一按方向鍵或手把就出現
 	%Continue.grab_focus(true)
 
 
-func _refresh_settings() -> void:
-	%MotionStyle.text = "Motion: " + ("Casual" if UiAnim.profile == UiAnim.Profile.CASUAL else "Premium")
-	%ReduceMotion.text = "Reduce motion: " + ("On" if UiAnim.motion_scale == 0.0 else "Off")
-
-
 func _on_accept() -> void:
 	%Accept.text = "Quest accepted"
+	if %Accept.has_focus():
+		%Continue.grab_focus()
 	%Accept.disabled = true
 	%Title.text = "Quest — in progress"
 	quest_accepted.emit()

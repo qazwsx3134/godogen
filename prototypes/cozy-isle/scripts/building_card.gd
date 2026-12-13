@@ -46,6 +46,10 @@ func set_selected(active: bool) -> void:
 
 
 func _on_hit_gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept"):
+		_button.accept_event()
+		card_selected.emit(item_id)
+		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index != MOUSE_BUTTON_LEFT:

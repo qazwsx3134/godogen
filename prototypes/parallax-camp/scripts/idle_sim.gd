@@ -55,7 +55,7 @@ const POISON_SHARE := 0.5
 const POISON_SECONDS := 3.0
 const RANGED_REACH := 96.0
 const MELEE_REACH := 30.0  # the player's attack reach (hunt_field ATTACK_RANGE)
-const RUN_SPEED := 162.0  # player.gd run_speed: how long a ranged monster shoots before the player arrives
+const RUN_SPEED := 114.0  # player.gd run_speed: how long a ranged monster shoots before the player arrives
 
 # Icons are MorbidEmber items (MIT), shared and told apart by tint until the real art lands. `sell` is what the
 # shop pays. Gear: `req` level, `slots` for scrolls. Scrolls: `fits` weapon or armor, `rate` of success, `plus`.
@@ -156,13 +156,13 @@ const MOBS := {
 # gap. Re-measure after changing a map scene, spawn points or run speed. `tint` grades the shared parallax.
 const MAPS := {
 	"town": {"name": "弓箭手村", "min_lv": 1, "walk": 0.0, "mobs": {}, "tint": "ffffff", "town": true},
-	"summit": {"name": "魔法森林村", "min_lv": 1, "walk": 0.0, "mobs": {}, "tint": "daeaff", "town": true},
-	"trail": {"name": "村外蝸牛小徑", "min_lv": 1, "walk": 0.95, "mobs": {"green_snail": 4, "blue_snail": 3, "sprout": 2},
+	"summit": {"name": "魔法森林村", "min_lv": 3, "walk": 0.0, "mobs": {}, "tint": "daeaff", "town": true},
+	"trail": {"name": "村外蝸牛小徑", "min_lv": 1, "walk": 1.51, "mobs": {"green_snail": 4, "blue_snail": 3, "sprout": 2},
 		"tint": "ffffff"},
 	"ridge": {"name": "高台草原", "min_lv": 5, "walk": 0.97, "mobs": {"red_snail": 4, "piglet": 4}, "tint": "fff0d8"},
 	"mushwood": {"name": "菇菇深林", "min_lv": 10, "walk": 1.01, "mobs": {"water_spirit": 5, "spike_shroom": 4},
 		"tint": "c8e8c8"},
-	"ruins": {"name": "枯木遺跡", "min_lv": 15, "walk": 0.86, "mobs": {"axe_stump": 3, "rot_shroom": 3, "dark_boar": 3},
+	"ruins": {"name": "枯木遺跡", "min_lv": 15, "walk": 1.60, "mobs": {"axe_stump": 3, "rot_shroom": 3, "dark_boar": 3},
 		"tint": "d8d0c8"},
 	"starfall": {"name": "星光坡", "min_lv": 22, "walk": 1.21, "mobs": {"star_pixie": 3, "imp": 3, "wing_monkey": 3},
 		"tint": "9aa0d8", "night": true},

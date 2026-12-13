@@ -9,9 +9,17 @@ const Move := preload("res://scripts/combat/skill_resource.gd")
 @onready var _front: MeshInstance2D = %Front
 @onready var _tracks: AnimationPlayer = %Tracks
 
+const AttackPath := preload("res://scripts/field/attack_path.gd")
+const INNER := 0.30
 var _delivery: int
 var _size := 1.0
 var _color := Color.WHITE
+
+
+func _ready() -> void:
+	const ARC := "res://art/placeholder_har/combat_arc.webp"
+	if ResourceLoader.exists(ARC):
+		_front.material.set_shader_parameter(&"arc_art", load(ARC))
 
 
 func begin(style: Style, move: Move, gear_tint: Color, at: Vector2) -> void:
@@ -47,10 +55,19 @@ func blade(at: Vector2, facing: float, angle: float, reach: float, half_angle: f
 	_set_material(_front, 0)
 	var mat := _front.material as ShaderMaterial
 	mat.set_shader_parameter(&"blade_half_angle", half_angle)
+	mat.set_shader_parameter(&"blade_inner", INNER)
 	var scale_to_reach := Vector2.ONE * (reach * 2.0) / (_front.mesh as QuadMesh).size
 	_front.global_transform = Transform2D(angle * facing, scale_to_reach * Vector2(facing, 1.0), 0.0, at)
 	_front.show()
 	_play(&"blade")
+
+
+func blade_contacts(mobs: Array[Node]) -> Array[Dictionary]:
+	if not _front.visible or _front.material.get_shader_parameter(&"shape") != 0:
+		return []
+	var half_size := (_front.mesh as QuadMesh).size * 0.5
+	var frame := _front.global_transform.scaled_local(half_size)
+	return AttackPath.blade(mobs, frame, _front.material.get_shader_parameter(&"blade_half_angle"), INNER)
 
 
 func burst(at: Vector2, radius: float) -> void:

@@ -12,9 +12,11 @@ var nodes: Array[Dictionary] = []
 ## Adjacency list: edges[from_id] = Array[Dictionary]
 ## Edge: {type: String, from_id: int, to_id: int, takeoff_x: float, land_x: float, cost: float}
 var edges: Dictionary = {}
+# One graph belongs to one hunter. Keep its takeoff decision through the apex.
+var _landing := -1
 
 
-static func bake_from_map(map_root: Node, max_jump_height := 96.0, max_jump_dx := 132.0):
+static func bake_from_map(map_root: Node, max_jump_height := 68.0, max_jump_dx := 86.0):
 	var g = new()
 	if map_root == null:
 		return g
@@ -29,7 +31,7 @@ static func bake_from_map(map_root: Node, max_jump_height := 96.0, max_jump_dx :
 	return g
 
 
-static func from_rects(rects: Array[Rect2], ground_y := INF, max_jump_height := 96.0, max_jump_dx := 132.0):
+static func from_rects(rects: Array[Rect2], ground_y := INF, max_jump_height := 68.0, max_jump_dx := 86.0):
 	var g = new()
 	for r in rects:
 		var is_one_way := absf(r.position.y - ground_y) > 2.0
@@ -70,7 +72,7 @@ func _local_to_map(node: Node2D) -> Vector2:
 	return p
 
 
-func build_edges(max_jump_height := 96.0, max_jump_dx := 132.0) -> void:
+func build_edges(max_jump_height := 68.0, max_jump_dx := 86.0) -> void:
 	for i in nodes.size():
 		edges[i] = []
 	for i in nodes.size():
@@ -80,7 +82,7 @@ func build_edges(max_jump_height := 96.0, max_jump_dx := 132.0) -> void:
 				continue
 			var b: Dictionary = nodes[j]
 			var dy: float = a.y - b.y # > 0 means b is higher than a
-			if dy > 4.0 and dy <= max_jump_height:
+			if (dy > 4.0 or (is_zero_approx(dy) and _horizontal_gap(a, b) > 0.0)) and dy <= max_jump_height:
 				var gap := _horizontal_gap(a, b)
 				if gap <= max_jump_dx:
 					var overlap_lo := maxf(a.x_min, b.x_min + EDGE_MARGIN)
@@ -213,7 +215,14 @@ func find_path(from_pos: Vector2, to_pos: Vector2) -> Array[Dictionary]:
 func compute_steer(pos: Vector2, vel: Vector2, on_floor: bool, can_air_jump: bool, target_pos: Vector2) -> Dictionary:
 	var dx := target_pos.x - pos.x
 	var dy := target_pos.y - pos.y
-	if absf(dy) < SAME_LEVEL_TOL:
+	if on_floor:
+		_landing = -1
+	elif _landing >= 0:
+		var shelf := nodes[_landing]
+		var aim := clampf(target_pos.x, shelf.x_min + EDGE_MARGIN, shelf.x_max - EDGE_MARGIN)
+		var second_jump := can_air_jump and vel.y > -40.0 and (pos.y > float(shelf.y) - 3.0 or absf(aim - pos.x) > 40.0)
+		return {"drive": signf(aim - pos.x) if absf(aim - pos.x) > 4 else 0.0, "want_jump": second_jump, "want_drop": false}
+	if absf(dy) < SAME_LEVEL_TOL and platform_at(pos) == platform_at(target_pos):
 		return {"drive": signf(dx) if absf(dx) > 4.0 else 0.0, "want_jump": false, "want_drop": false}
 
 	var path := find_path(pos, target_pos)
@@ -232,6 +241,7 @@ func compute_steer(pos: Vector2, vel: Vector2, on_floor: bool, can_air_jump: boo
 		if on_floor:
 			if absf(gx - pos.x) > 4.0:
 				return {"drive": signf(gx - pos.x), "want_jump": false, "want_drop": false}
+			_landing = step.to_id
 			return {"drive": signf(step.land_x - pos.x) if absf(step.land_x - pos.x) > 6.0 else 0.0, "want_jump": true, "want_drop": false}
 		var air_dx: float = clampf(target_pos.x, to_plat.x_min + EDGE_MARGIN, to_plat.x_max - EDGE_MARGIN) - pos.x
 		var want_air: bool = vel.y > -40.0 and can_air_jump and pos.y > float(to_plat.y) - 2.0
@@ -246,7 +256,7 @@ func compute_steer(pos: Vector2, vel: Vector2, on_floor: bool, can_air_jump: boo
 		return {"drive": signf(gx - pos.x), "want_jump": false, "want_drop": false}
 
 	# walk_off
-	return {"drive": signf(step.takeoff_x - pos.x), "want_jump": false, "want_drop": false}
+	return {"drive": signf(step.land_x - pos.x), "want_jump": false, "want_drop": false}
 
 
 static func _horizontal_gap(a: Dictionary, b: Dictionary) -> float:

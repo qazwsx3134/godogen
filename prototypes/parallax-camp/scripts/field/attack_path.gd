@@ -3,22 +3,21 @@ extends RefCounted
 const Mob := preload("res://scripts/mob.gd")
 
 
-static func blade(mobs: Array[Node], origin: Vector2, facing: float, angle: float,
-		half_angle: float, reach: float) -> Array[Mob]:
-	var hits: Array[Mob] = []
-	var axis := Vector2(facing, 0.0).rotated(angle * facing)
+## The visible annular ribbon is expressed in normalized Front mesh coordinates.
+static func blade(mobs: Array[Node], frame: Transform2D, half_angle: float, inner: float) -> Array[Dictionary]:
+	var contacts: Array[Dictionary] = []
+	var inverse := frame.affine_inverse()
 	for mob: Mob in mobs:
 		if not mob.alive:
 			continue
-		var offset := mob.hurt_center() - origin
-		if offset.x * facing < 0.0:
-			continue
-		var nearest_ray := axis.rotated(clampf(axis.angle_to(offset), -half_angle, half_angle))
-		var nearest_point := nearest_ray * clampf(offset.dot(nearest_ray), 0.0, reach)
-		if offset.distance_squared_to(nearest_point) <= pow(mob.world_hurt_radius(), 2):
-			hits.append(mob)
-	_sort_nearest(hits, origin)
-	return hits
+		var center := mob.hurt_center()
+		var local := inverse * center
+		var ray := Vector2.from_angle(clampf(local.angle(), -half_angle, half_angle))
+		var nearest := frame * (ray * clampf(local.dot(ray), inner, 1.0))
+		if nearest.distance_squared_to(center) <= pow(mob.world_hurt_radius(), 2):
+			contacts.append({"mob": mob, "point": nearest, "distance": local.length_squared()})
+	contacts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.distance < b.distance)
+	return contacts
 
 
 ## Test the swept projectile against each hurtbox in the order it reaches them.
@@ -30,7 +29,7 @@ static func projectile(mobs: Array[Node], from: Vector2, to: Vector2, radius: fl
 			continue
 		var center := mob.hurt_center()
 		var padding := mob.world_hurt_radius() + radius
-		var contact := 0.0 if from.distance_squared_to(center) <= padding * padding else +			Geometry2D.segment_intersects_circle(from, to, center, padding)
+		var contact := 0.0 if from.distance_squared_to(center) <= padding * padding else Geometry2D.segment_intersects_circle(from, to, center, padding)
 		if contact >= 0.0:
 			hits.append({"mob": mob, "time": contact})
 	hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.time < b.time)

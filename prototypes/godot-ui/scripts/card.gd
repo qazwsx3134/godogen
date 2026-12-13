@@ -12,7 +12,7 @@ func _ready() -> void:
 
 
 func _lift(up: bool) -> void:
-	if disabled:
+	if disabled or UiAnim.motion_scale <= 0.0:
 		return
 	UiAnim.enable(self)
 	z_index = 1 if up else 0

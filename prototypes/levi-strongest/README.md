@@ -2,9 +2,25 @@
 
 ## 第 2、3 章戰場
 
-第 2 章「巨木之森」採交錯樹幹，第 3 章「瑪利亞之牆奪還戰」採雙塔、石板路與五根反彈柱。兩張皆為原創配置，沿用 540×960 戰鬥範圍。完整景觀使用 3D 越肩與俯視模式。逐章通關解鎖，也可在開發版主畫面按 F1 → Hub → 解鎖全部章節（會存檔）。
+鋼索接觸掛點時，雙線在 0.14 秒內由亮鋼色退回深灰。掛住巨人和地形使用不同音色，重擊疊加低頻。可在 `scenes/main.tscn` 的 Feedback 勾選 `reduced_motion` 停用鏡頭震動及鋼索閃光。
 
-編輯 `scenes/giant_forest.tscn` 或 `scenes/maria.tscn` 的 Anchor1～5，XZ 位置決定碰撞與畫面。城塔及旗幟取自 Kenney Castle Kit 2.0（CC0，見 `assets/models/castle/License.txt`）。章節回歸用 `godot --headless --fixed-fps 60 -s tests/test_run.gd`。
+第 2 章「巨木之森」與第 3 章「瑪利亞之牆奪還戰」使用 **1080×1920 px（135×240 m）** 戰場，是第 1 章的兩倍寬、兩倍深。戰鬥邊界、出怪點、兵長出生點、Boss 位置、閘門、地面與 3D 鏡頭都跟著場地尺寸調整。完整景觀使用 3D 越肩與俯視模式。逐章通關解鎖，也可在開發版主畫面按 F1 → Hub → 解鎖全部章節（會存檔）。
+
+巨木森林用 24 個互動樹幹碰撞點、近景 Quaternius 巨木與場地外的低面數 MultiMesh 遠景；最遠景不投影，俯視會隱藏樹冠。瑪利亞之牆內有 House_2 與 Inn 的 24 棟房屋、配套碰撞點、中央大道、兩條側街、六條橫街和 12 棵行道樹。房屋模型取自 Quaternius Medieval Village Pack（CC0），授權見素材資料夾的 `License.txt`。編輯 `scenes/giant_forest.tscn` 的 Anchor1～24、`scenes/maria.tscn` 的 Anchor1～36，XZ 位置決定碰撞位置；House/Inn Anchor 的 `radius_px` metadata 設定房屋碰撞半徑。可重用模型包裝場景在 `scenes/props/`。章節回歸用 `godot --headless --fixed-fps 60 -s tests/test_run.gd`。
+
+### 換索路線與遭遇
+
+從南端 (540, 1760) 出發，先找同一直線上的兩隻普通巨人。第一勾和第二勾各在 500 px 射程內。森林中線穿過樹隙後向左繞，兩翼沿不規則林緣轉入。城內中線沿大道直達北門，斜射兩翼可以切進側街。清場後經北門推進。這些方向描述的是開場位置，巨人開始移動後仍要修正航向。
+
+| 關卡 | 開場方向 | 節奏 |
+|---|---|---|
+| 1–3 | 中、左、右 | 直線連掛，左路分批練習，右路加入奇行種 |
+| 4–5 | 左、中 | 側翼混編後進入精英關 |
+| 6–7 | 右、中 | 每次最多四隻在場，每 2.5 秒檢查空位並補一隻 |
+| 8–9 | 左、右 | 三路同時施壓，保留可穿越的起手線 |
+| 10 | 首領 | 沿用弱點戰 |
+
+第 2 關也採用四隻上限。總數維持章節設定，清場要包含候補。編輯 `scripts/chapters.gd` 的 FOREST、STREETS 與 APPROACHES 可調整路線和順序。用 `tests/test_run.gd` 檢查兩章的初始掛點、遮擋和增援。
 
 彈弓動作原型：拖曳反方向放開，讓兵長在競技場裡反彈、穿刺巨人、累積連斬。規格見 repo 根目錄的 [`docs/LEVI_FAN_GAME_SPEC.md`](../../docs/LEVI_FAN_GAME_SPEC.md)。
 
@@ -35,7 +51,7 @@ Fx／HitFx（z 2）：刀光、火花在角色上面
 
 `main.gd` 的 `view_3d` 設成 false 改用上面的 2D 斜視角畫面。
 
-遊戲邏輯仍是 2D（540×960 px 的場地）；畫面是一層 3D，**比例照進擊的巨人**（使用者 2026-12-11）：1 m＝8 px（`look.gd` 的 `PX_PER_M`），場地 67.5×120 m；兵長 1.6 m、一般巨人 7 m、奇行種 9 m、硬質化 10 m、Boss 15 m（`look.gd` 的 `HEIGHT`，`scenes/actors/*.tscn` 的 `height` 同值）；城牆 50 m（`Walls` 節點 Y 方向放大）；巨木 80 m、樹幹粗細等於 2D 的樹碰撞圓（`View3D` 的 `tree_height`）。8 px/m 是讓一般巨人的 20 px 碰撞圓約等於 7 m 巨人的身體。南側原本為了舊的高空鏡頭沒有牆，改第三人稱後補上 `WallSouth1`～`11`。城牆 50 m 的影子很長，陽光改成高度 70°、從東北東照下（影子主要落在東側，出生點附近有光）。`Walls`、`GroundDeco`、`OutsideDeco` 三組整組放大 5 倍（原本 40 px/m），改 `PX_PER_M` 時要跟著改這三組和 `Ground` 的大小（測試會檢查地面）。
+遊戲邏輯仍是 2D（第 1 章 540×960 px；第 2、3 章 1080×1920 px）；畫面是一層 3D，**比例照進擊的巨人**（使用者 2026-12-11）：1 m＝8 px（`look.gd` 的 `PX_PER_M`），第 1 章場地 67.5×120 m、第 2、3 章 135×240 m；兵長 1.6 m、一般巨人 7 m、奇行種 9 m、硬質化 10 m、Boss 15 m（`look.gd` 的 `HEIGHT`，`scenes/actors/*.tscn` 的 `height` 同值）；城牆 50 m（`Walls` 節點 Y 方向放大）；巨木約 98 m、樹幹粗細等於 2D 的樹碰撞圓（`View3D` 的 `tree_height`）。8 px/m 是讓一般巨人的 20 px 碰撞圓約等於 7 m 巨人的身體。南側原本為了舊的高空鏡頭沒有牆，改第三人稱後補上 `WallSouth1`～`11`。城牆 50 m 的影子很長，陽光改成高度 70°、從東北東照下（影子主要落在東側，出生點附近有光）。`Walls`、`GroundDeco`、`OutsideDeco` 三組整組放大 5 倍（原本 40 px/m），改 `PX_PER_M` 時要跟著改這三組和 `Ground` 的大小（測試會檢查地面）。
 
 ```
 2D 模擬（main.tscn：兵長、巨人、樹、牆，碰撞與命中都在這裡）
@@ -54,13 +70,15 @@ HUD（CanvasLayer 2）在最上面
 ```
 
 - 根 viewport 用 `canvas_cull_mask` 藏起 2D 世界（`Main` 的 visibility layer 是 2），2D 身體的畫法由 `scripts/look.gd` 的 `bodies_2d` 關掉；離開戰鬥時還原。
-- **兩種鏡頭**（使用者 2026-12-11）：HUD 右上角暫停鈕左邊的按鈕切換，顯示目前的鏡頭（「越肩」／「俯視」）；選擇存在帳號存檔（`profile.gd` 的 `view`），下一局沿用。切換時取消正在拉的瞄準。2D 斜視角畫面沒有這顆按鈕。
+- **兩種鏡頭**（使用者 2026-12-11）：按右上暫停、Esc 或 P，選「視角」切換，顯示目前的鏡頭（「越肩」／「俯視」）；選擇存在帳號存檔（`profile.gd` 的 `view`），下一局沿用。切換時取消正在拉的瞄準。2D 斜視角畫面沒有這顆按鈕。
 - **俯視**（`set_top_down`）：從場地中央正上方 250 m 往下看，北方朝上；視野比場地多 25%（`top_margin`），四周看得到城牆內側的牆面。拖曳換算用地面座標（`screen_to_world`）。兵長從上面看太小，俯視時畫成 5 倍大（`top_levi_scale`，使用者 2026-12-11 同意不照比例），外面再畫白圈＋面向短線。俯視時隱藏巨木的樹冠（葉片 surface 換成 `shaders/discard.tres`，並拿掉受擊閃白），只留樹幹與枝幹，否則樹冠會蓋住半個場地和底下的巨人。俯視時關掉遠景霧，否則 250 m 的霧會讓整個場地發灰。斜角俯視試過：南牆和 80 m 巨木會擋住大片場地，所以維持正上方。
 - **畫面風格**（使用者 2026-12-11：原本太卡通）：
   - 城牆改用 `shaders/stone_wall.gdshader`：以世界座標鋪 4×1.6 m 的錯縫石塊，每塊明暗略有不同，靠地面 10 m 較暗；不靠貼圖，所以拉高到 50 m 也不會變形。由 `view3d.gd` 的 `wall_material` 套到 `Walls` 底下所有模型。原本被拉長成 50 m 的紅旗拿掉了。
   - 天空改用 `ProceduralSkyMaterial` 的灰藍色天空，加遠景霧（每 m 0.004），並把整體飽和度調到 0.78、對比 1.08（`Environment` 的 adjustment）。
   - 地面在 `shaders/ground.gdshader` 加兩層 value noise，草地有明暗區塊和磨損的泥土色塊（`dirt`、`dirt_amount`）；場外地面也調暗。
-  - 巨木：Quaternius 的 `Tree_1`、`Tree_5`（388／901 三角形），樹冠從一半高度以上才開始、寬度約樹幹的 6–9 倍。松樹試過：枝葉從地面長起、寬度是樹幹的 12 倍，放大到 80 m 會蓋住整個場地。材質是 `assets/models/trees/bark.tres`、`tree_leaves.tres`（葉片 alpha scissor、雙面），在兩個 FBX 的 `.import` 指定。
+  - 巨木：Quaternius 的 `Tree_1`、`Tree_5`（388／901 三角形），樹冠從一半高度以上才開始、寬度約樹幹的 6–9 倍。松樹試過：枝葉從地面長起、寬度是樹幹的 12 倍，放大到 80 m 會蓋住整個場地。材質是 `assets/models/trees/bark.tres`、`tree_leaves.tres`（葉片 alpha scissor、雙面），在兩個 FBX 的 `.import` 指定。可重用巨木包裝場景：`scenes/props/giant_tree.tscn`。
+  - **巨木之森**：近景樹與既有 Quaternius 巨木沿場地兩側交錯；場地外以低面數 5 邊樹幹／樹冠 MultiMesh 補深度，最近一排在可玩區外、遠景不投影，俯視會隱藏遠景樹冠。遠景程式在 `scripts/giant_forest.gd`。
+  - **瑪利亞之牆**：24 棟 House_2／Inn 房屋分列中央大道兩側，配套圓形碰撞近似房屋佔地；模型包裝場景在 `scenes/props/medieval_house.tscn`、`medieval_inn.tscn`，Quaternius Medieval Village Pack CC0 模型複製於 `assets/models/medieval-village/`。模型採頂點／內嵌材質，沒有載入 MegaKit 的 2K–4K 貼圖。
   - 場地小物件（`GroundDeco`，Kenney）乘上 `nature_tint`（較深、較不鮮豔的綠）。
   - 巨人：UAL2 的人體模型（13.7k 三角形、65 骨，無貼圖），`tint` 直接當膚色：一般、奇行種膚色，硬質化灰，Boss 紅。動作只留 4 段，由匯入腳本 `tools/ual_titans_import.gd` 改名：走＝`Zombie_Walk_Fwd`、待機＝`Zombie_Idle`、預備攻擊＝`Zombie_Scratch`、死亡＝`Hit_Knockback`（再沉入地面）。匯入結果 389 KB（整包 43 段時 1.1 MB）。
 - **手機效能**（使用者 2026-12-11：這個遊戲要在手機上玩）：一關最多約 10 隻巨人，13.7k × 10 ≈ 140k 三角形的骨架網格，匯入時自動產生 LOD，俯視的遠距離會用低面數版本；巨木每棵 400–900 三角形；貼圖都在 768² 以下。巨人和樹都投影子，所以實際繪製量約兩倍。還沒在手機上量過幀率；如果太重，先關巨人的影子或換低面數人體。Medieval Village MegaKit 的貼圖是 2048–4096²，之後做城區關卡要先壓到 512–1024。
@@ -156,11 +174,13 @@ Boss 後頸被斬 → 「討伐！」→ 通關結算（解鎖下一章）
 
 ### 立體機動：勾索與腰間噴氣（使用者 2026-12-11）
 
-- 每次發射、反彈、空中轉向，兵長都先往**正前方射出勾索**，勾在他身體會撞到的第一個實體上（牆、樹、奇行種或硬質化巨人的身體）。用兵長的身體形狀掃過去找（`test_move`），不是細射線，所以擦過樹幹時也勾在他真正撞到的地方。
+- 普通發射會優先勾住路線上射程內、沒有地形遮擋的第一隻活巨人。巨人橫移時會拉偏航向，瞄準預覽按巨人當前位置推算。飛過身體中心就立即換索，接往下一隻巨人或周圍地形，保留速度。換索無需擊殺或解鎖天賦。
+- 發射、反彈與空中轉向時，先沿預計移動路線用角色碰撞形狀尋找接觸點。鋼索的平面上限為 500 px（62.5 m）。正前方沒有掛點時，左右每 6° 掃描一次，最多到 90°。側掛時先收索，拉緊後繞支點轉向，鬆索後保留切線速度。通關後瞄準開放的出口時優先朝門前進。若範圍內無可掛的表面，沿慣性滑行並每 0.12 秒重試。森林的隱形邊界不提供掛點。
+- 在 `scripts/combat_config.gd` 的 Grapple 組調整 `rope_max_length`、`rope_side_angle_deg`。街道在 `shaders/ground.gdshader` 與地面共用座標，保留地面瞄準線和警示圖案。
 - 勾索飛出去的 0.08 秒內，兵長只用三成速度前進；勾到之後由捲索和腰間噴氣拉出去，恢復全速。數值在 `combat_config.tres` 的 Grapple 組（`hook_fire_time`、`hook_creep`；時間設 0 就沒有這段）。拖曳預覽的虛線也算進這段，跟實際飛行一致。
-- 撞到東西、飛過錨點（例如穿過砍得進去的硬質化巨人）、停下，或追擊勾到巨人時放開。
-- 畫面：兩條鋼索（立體機動裝置左右兩支，相隔 1 m）從腰間射到錨點，3D 畫面裡勾在 5 m 高的地方；3D 的兵長腰後噴白煙（`view3d.tscn` 的 `GasJet`，24 顆粒子，只在捲索時噴，俯視時不噴）。追擊（天賦）的鋼索也改成兩條。
-- 傷害、速度上限、反彈規則都沒變，只是每次出發多了約 0.06 秒的前置。
+- 側掛時腰部噴氣沿切線加速。鋼索張力只改變運動方向，沒有瓦斯仍可利用慣性擺盪。預設轉過 36° 後鬆索，Inspector 的 `jet_acceleration` 和 `release_angle_deg` 控制加速度和脫鉤角。正對錨點且無橫向速度時維持直線收索。
+- 兩條深鐵灰鋼索從左右腰間投影至掛點。飛行且尚有氣體時，`view3d.tscn` 的 GasJet 和 GasJetRight 跟隨左右腰部插槽向後噴氣。
+- 戰鬥與瞄準預覽共用 `CombatRules.Swing` 的平面運動計算。3D 高度和俯仰由表現層處理。
 
 ### 裝備（永久保留）
 
@@ -231,7 +251,9 @@ godot --path prototypes/levi-strongest res://addons/proto_kit/anim_inspector3d.t
 
 | Scene | 內容 | 在編輯器裡可以調 |
 |---|---|---|
-| `scenes/main.tscn` | 全螢幕場地 `Ground`（540×960）、畫面外四面牆 `Walls`、`Bumpers`（5 棵樹）、`SpawnSlots`（12 個出怪點）、`Pickups`（掉落物）、`Titans`（執行時放生成的巨人）、`BossSpot`（Boss 的位置）、`Gate`（清關後的閘門，`gate.gd`）、`Levi`、飄字與刀光層 `Fx`、像素打擊特效 `HitFx`（kit 的 `pixel_vfx.gd`）、震屏用的 `Camera`、`Sfx`、`Clock`、`WaveDirector`、`Feedback`、`Hud` | 樹與出怪點的位置（直接拖）、牆的形狀、Boss 與閘門的位置、`Gate` 的大小、`Main` 的 `config`、`playfield`、`run_seed`（0 = 每局隨機）、`HitFx` 的像素大小與色盤 |
+| `scenes/main.tscn` | 全螢幕場地 `Ground`（第 1 章 540×960；第 2、3 章執行時擴成 1080×1920）、四面碰撞邊界 `Walls`、`Bumpers`（各章碰撞點）、`SpawnSlots`（12 個出怪點）、`Pickups`（掉落物）、`Titans`（執行時放生成的巨人）、`BossSpot`（Boss 的位置）、`Gate`（清關後的閘門，`gate.gd`）、`Levi`、飄字與刀光層 `Fx`、像素打擊特效 `HitFx`（kit 的 `pixel_vfx.gd`）、震屏用的 `Camera`、`Sfx`、`Clock`、`WaveDirector`、`Feedback`、`Hud` | 章節 2、3 的尺寸與邊界由 `scripts/chapters.gd` 設定；地圖碰撞點編輯對應 arena scene 的 Anchors；`Main` 的 `config`、`playfield`、`run_seed`（0 = 每局隨機）、`HitFx` 的像素大小與色盤 |
+| `scenes/giant_forest.tscn`、`scenes/maria.tscn` | 巨木之森與瑪利亞之牆區域；Anchor1～12 是互動樹木，瑪利亞 Anchor13～36 是房屋碰撞點 | 拖曳 Anchor 的 XZ 位置；瑪利亞房屋碰撞半徑由 `radius_px` metadata 設定 |
+| `scenes/props/giant_tree.tscn`、`medieval_house.tscn`、`medieval_inn.tscn` | 可重用的巨木、House_2 與 Inn 模型包裝場景 | 在 wrapper 裡調整來源模型與縮放；來源和授權見 `assets/models/trees/`、`assets/models/medieval-village/` |
 | `scenes/levi.tscn` | 兵長 `CharacterBody2D`＋身體碰撞圓（半徑 10） | 碰撞圓 |
 | `scenes/titan.tscn` | 巨人：根節點是傷害目標，`%Body` 是給奇行種與硬質化巨人用的實體（EnemySolid，一般巨人時關閉）；外觀、甲殼、預警紅圈、受擊反應與血條都是程式畫的 | 數值由 `combat_config.tres` 依種類設定（`normal_*`／`abnormal_*`／`armored_*`） |
 | `scenes/pickup.tscn` | 掉落物（瓦斯罐／刀刃），程式畫的圖示 | `kind` |
@@ -311,3 +333,7 @@ godot --path prototypes/levi-strongest res://addons/proto_kit/anim_inspector3d.t
 - 2026-12-08 重做前的機器人整局（M3 版）：三局都勝利，戰鬥時間 125～134 秒，21 發殺 66 隻。
 - 2026-12-08 重做後的機器人整局（`--fixed-fps 60`，種子 11／22／33；每次瞄最近的巨人最大力道發射，氣力滿就迴旋，不點天賦，存檔用 `user://bot_talents.json`）：三局都勝利，戰鬥時間 371～392 秒（約 6 分鐘，落在規格的 3～8 分鐘），51～55 發殺 64 隻，最高連斬 6～8；第 2 波最久（約 130 秒）；打完時備用刀都用完（剩的刀 70～80% 銳利）、瓦斯剩 3～4.3 罐，三局都滿血、各得 4 點。機器人不會站著發呆，所以受傷頻率不代表真人。
 - 其餘待手動試玩後填寫（規格 §12 的試玩指標）。
+
+巨木之森的 Meadow 使用[共用花草批次](../godot-assets/flora/README.md)。可在場景設定每格株數、植株尺寸與散布半徑，中央保留通行路線。
+
+`scenes/hud.tscn` 的 Gear/LowGas 控制低氣量百分比的字體和位置。低於 20% 時顯示警告三角形與百分比，補充到 20% 即收起。手把 Start 可切換暫停。

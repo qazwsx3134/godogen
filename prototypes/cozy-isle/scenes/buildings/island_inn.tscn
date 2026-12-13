@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_rloh1"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_stone.png" id="2_y34q8"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Inn.fbx" id="3_qq2mm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e08qo"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_owaxa"]
+size = Vector2(2.8, 2.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bd32v"]
+albedo_color = Color(0.92, 0.9, 0.86, 1)
+albedo_texture = ExtResource("2_y34q8")
+roughness = 0.92
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_fgxsn"]
+size = Vector3(2.8, 0.75, 2.8)
+
+[node name="IslandInn" type="Node3D" unique_id=353669381]
+script = ExtResource("1_rloh1")
+item_id = "island_inn"
+
+[node name="Visual" type="Node3D" parent="." unique_id=2053523619]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=2115234710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_e08qo")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_owaxa")
+
+[node name="FoundationSkirt" type="MeshInstance3D" parent="Visual" unique_id=670871055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.375, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_bd32v")
+mesh = SubResource("BoxMesh_fgxsn")
+
+[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=935999174]
+transform = Transform3D(0.69, 0, 0, 0, 0.69, 0, 0, 0, 0.69, 0, 0, 0)
+
+[node name="Inn_00" type="Node3D" parent="Visual/KitAssembly" unique_id=365973644 instance=ExtResource("3_qq2mm")]

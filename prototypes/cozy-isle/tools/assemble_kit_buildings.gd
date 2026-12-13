@@ -1,6 +1,6 @@
 extends SceneTree
-## Kenney Retro Fantasy + Urban 積木組裝工具
-## 讀取 res://data/building_recipes.json，將多個 GLB 零件拼成可編輯 .tscn，
+## Kenney Retro Fantasy + Urban + Quaternius Medieval Village 組裝工具
+## 讀取 res://data/building_recipes.json，將多個 GLB／FBX 零件拼成可編輯 .tscn，
 ## 自動套用 Nearest 像素濾鏡、統一暖微調色調、接觸暗影、高台石基與夜間暖光窗。
 ## Run: Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --script res://tools/assemble_kit_buildings.gd
 
@@ -67,7 +67,7 @@ func _assemble_one(recipe: Dictionary) -> void:
 		var skirt := _make_skirt(Vector3(float(sk[0]), float(sk[1]), float(sk[2])))
 		visual.add_child(skirt)
 
-	# 3. 拼裝所有 Kenney GLB 零件（掛在 KitAssembly 容器下並統一縮放對齊格寬）
+	# 3. 拼裝 GLB／FBX 模型零件（掛在 KitAssembly 容器下並統一縮放對齊格寬）
 	var assembly := Node3D.new()
 	assembly.name = "KitAssembly"
 	assembly.scale = Vector3(scale_all, scale_all, scale_all)
@@ -79,14 +79,14 @@ func _assemble_one(recipe: Dictionary) -> void:
 		if not (p_raw is Dictionary):
 			continue
 		var p: Dictionary = p_raw
-		var glb_path: String = str(p.get("glb", ""))
-		var packed: PackedScene = load(glb_path) as PackedScene
+		var model_path: String = str(p.get("glb", ""))
+		var packed: PackedScene = load(model_path) as PackedScene
 		if packed == null:
-			push_error("Missing GLB part: " + glb_path)
+			push_error("Missing model part: " + model_path)
 			_failed += 1
 			continue
 		var inst: Node3D = packed.instantiate() as Node3D
-		inst.name = "%s_%02d" % [glb_path.get_file().get_basename().replace("-", "_"), idx]
+		inst.name = "%s_%02d" % [model_path.get_file().get_basename().replace("-", "_"), idx]
 		var pos_a: Array = p.get("pos", [0.0, 0.0, 0.0])
 		var rot_a: Array = p.get("rot", [0.0, 0.0, 0.0])
 		var scl_a: Array = p.get("scale", [1.0, 1.0, 1.0])

@@ -5,8 +5,49 @@
 [ext_resource type="Script" path="res://scripts/gear_gauge.gd" id="3_047uy"]
 [ext_resource type="Script" path="res://scripts/skill_button.gd" id="4_5pdws"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_quiet"]
+bg_color = Color(0.095, 0.14, 0.24, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.32, 0.43, 0.56, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6fi6k"]
+content_margin_top = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.09411765, 0.12941177, 0.16862746, 0.8039216)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hd3ao"]
 bg_color = Color(0.45, 0.85, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uo2fv"]
+bg_color = Color(0.09411765, 0.14901961, 0.20784314, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.83137256, 0.47843137, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
+bg_color = Color(0.12, 0.2, 0.32, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.84, 0.5, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
 
 [node name="Hud" type="CanvasLayer" unique_id=927765218]
 layer = 2
@@ -34,7 +75,6 @@ script = ExtResource("2_uo2fv")
 
 [node name="Gear" type="Control" parent="." unique_id=1221857022]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.85)
 layout_mode = 3
 anchors_preset = 0
 offset_left = 14.0
@@ -43,6 +83,20 @@ offset_right = 214.0
 offset_bottom = 88.0
 mouse_filter = 2
 script = ExtResource("3_047uy")
+
+[node name="LowGas" type="Label" parent="Gear" unique_id=2028631635]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 140.0
+offset_top = -6.0
+offset_right = 140.0
+offset_bottom = -6.0
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 0.6745098, 0.53333336, 1)
+theme_override_colors/font_outline_color = Color(0.09411765, 0.14901961, 0.20784314, 1)
+theme_override_constants/outline_size = 5
+text = "! 16%"
 
 [node name="SkillButton" type="Button" parent="." unique_id=379226040]
 unique_name_in_owner = true
@@ -61,31 +115,16 @@ script = ExtResource("4_5pdws")
 
 [node name="PauseButton" type="Button" parent="." unique_id=2081576221]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.55)
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -64.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = 60.0
-focus_mode = 0
+offset_left = -84.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 84.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_quiet")
 theme_override_font_sizes/font_size = 22
-text = "II"
-
-[node name="ViewButton" type="Button" parent="." unique_id=1739402215]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.55)
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -142.0
-offset_top = 12.0
-offset_right = -72.0
-offset_bottom = 60.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 20
-text = "越肩"
+text = "Ⅱ"
 
 [node name="Banner" type="Label" parent="." unique_id=1598836488]
 unique_name_in_owner = true
@@ -93,13 +132,13 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -250.0
-offset_top = 420.0
+offset_top = 154.0
 offset_right = 250.0
-offset_bottom = 23.0
+offset_bottom = 245.0
+theme_override_font_sizes/font_size = 36
 theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 36
 text = "全滅！"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -109,8 +148,12 @@ autowrap_mode = 3
 unique_name_in_owner = true
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 8.0
+offset_left = 20.0
+offset_top = 8.0
+offset_right = -20.0
+offset_bottom = 13.0
 mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_6fi6k")
 theme_override_styles/fill = SubResource("StyleBoxFlat_hd3ao")
 max_value = 4.0
 show_percentage = false
@@ -121,29 +164,29 @@ offset_left = 176.0
 offset_top = 14.0
 offset_right = 176.0
 offset_bottom = 14.0
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.6, 0.95, 0.55, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
 text = "Lv 1"
 vertical_alignment = 1
 
 [node name="StageLabel" type="Label" parent="." unique_id=1783221719]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.7)
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -170.0
-offset_top = 96.0
-offset_right = 170.0
-offset_bottom = 23.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 24.0
+offset_right = -98.0
+offset_bottom = 78.0
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 17
 text = "第 1 章　1／10"
-horizontal_alignment = 1
+horizontal_alignment = 2
 vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="PausePanel" type="ColorRect" parent="." unique_id=122869526]
 unique_name_in_owner = true
@@ -159,6 +202,7 @@ anchor_bottom = 1.0
 
 [node name="Frame" type="PanelContainer" parent="PausePanel/Center" unique_id=703853265]
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_uo2fv")
 
 [node name="Pad" type="MarginContainer" parent="PausePanel/Center/Frame" unique_id=912648800]
 layout_mode = 2
@@ -189,8 +233,8 @@ vertical_alignment = 1
 [node name="SkillList" type="Label" parent="PausePanel/Center/Frame/Pad/Box" unique_id=902444474]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.7, 0.95, 1, 1)
 text = "本局技能"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -199,13 +243,26 @@ vertical_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 64)
 layout_mode = 2
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 theme_override_font_sizes/font_size = 28
 text = "繼續"
+
+[node name="ViewButton" type="Button" parent="PausePanel/Center/Frame/Pad/Box" unique_id=1739402215]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 60)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_quiet")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+theme_override_font_sizes/font_size = 23
+text = "越肩"
 
 [node name="QuitButton" type="Button" parent="PausePanel/Center/Frame/Pad/Box" unique_id=781482672]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 64)
 layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_quiet")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+theme_override_colors/font_color = Color(1, 0.73, 0.65, 1)
 theme_override_font_sizes/font_size = 28
 text = "放棄這局"
 
@@ -238,8 +295,8 @@ theme_override_constants/separation = 18
 [node name="ChoiceHeader" type="Label" parent="ChoicePanel/Center/Frame/Pad/Box" unique_id=1682859666]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 text = "升級！選一個技能"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -334,8 +391,8 @@ theme_override_constants/separation = 18
 [node name="ResultTitle" type="Label" parent="ResultsPanel/Center/Frame/Pad/Box" unique_id=944005743]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 theme_override_font_sizes/font_size = 44
+theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 text = "通關！"
 horizontal_alignment = 1
 vertical_alignment = 1

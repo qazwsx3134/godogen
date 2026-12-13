@@ -55,75 +55,75 @@ size = Vector3(0.5, 0.09, 0.08)
 [sub_resource type="BoxMesh" id="BoxMesh_35cxl"]
 size = Vector3(0.5, 0.09, 0.08)
 
-[node name="WoodFence" type="Node3D" unique_id=858583028]
+[node name="WoodFence" type="Node3D" unique_id=1527509243]
 script = ExtResource("1_7oa4w")
 item_id = "wood_fence"
 is_fence = true
 
-[node name="Visual" type="Node3D" parent="." unique_id=1168831947]
+[node name="Visual" type="Node3D" parent="." unique_id=803105289]
 
-[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=1411373498]
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=1570642348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
 material_override = SubResource("StandardMaterial3D_02ver")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_qurcm")
 
-[node name="CenterPost" type="MeshInstance3D" parent="Visual" unique_id=1936207049]
+[node name="CenterPost" type="MeshInstance3D" parent="Visual" unique_id=2017416594]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, 0)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_kqcpx")
 
-[node name="PostCap" type="MeshInstance3D" parent="Visual" unique_id=1286310157]
+[node name="PostCap" type="MeshInstance3D" parent="Visual" unique_id=1352156600]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 material_override = SubResource("StandardMaterial3D_rtc3p")
 mesh = SubResource("BoxMesh_kqlud")
 
-[node name="RailN" type="Node3D" parent="Visual" unique_id=1148270256]
+[node name="RailN" type="Node3D" parent="Visual" unique_id=1781128478]
 visible = false
 
-[node name="Upper" type="MeshInstance3D" parent="Visual/RailN" unique_id=1225749103]
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailN" unique_id=1823786848]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, -0.25)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_6mn3m")
 
-[node name="Lower" type="MeshInstance3D" parent="Visual/RailN" unique_id=249688701]
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailN" unique_id=1452590589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, -0.25)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_76gij")
 
-[node name="RailS" type="Node3D" parent="Visual" unique_id=1408967188]
+[node name="RailS" type="Node3D" parent="Visual" unique_id=1419336565]
 visible = false
 
-[node name="Upper" type="MeshInstance3D" parent="Visual/RailS" unique_id=1797692920]
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailS" unique_id=1944854181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.25)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_qds7r")
 
-[node name="Lower" type="MeshInstance3D" parent="Visual/RailS" unique_id=1235690900]
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailS" unique_id=1211989347]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0.25)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_wrqev")
 
-[node name="RailE" type="Node3D" parent="Visual" unique_id=1165330592]
+[node name="RailE" type="Node3D" parent="Visual" unique_id=985895090]
 
-[node name="Upper" type="MeshInstance3D" parent="Visual/RailE" unique_id=1455382233]
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailE" unique_id=1238068437]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.44, 0)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_j2m63")
 
-[node name="Lower" type="MeshInstance3D" parent="Visual/RailE" unique_id=1957896215]
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailE" unique_id=2019974918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.22, 0)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_6nq3u")
 
-[node name="RailW" type="Node3D" parent="Visual" unique_id=79752808]
+[node name="RailW" type="Node3D" parent="Visual" unique_id=719268988]
 
-[node name="Upper" type="MeshInstance3D" parent="Visual/RailW" unique_id=1591197563]
+[node name="Upper" type="MeshInstance3D" parent="Visual/RailW" unique_id=752360000]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.44, 0)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_ty6q6")
 
-[node name="Lower" type="MeshInstance3D" parent="Visual/RailW" unique_id=427255877]
+[node name="Lower" type="MeshInstance3D" parent="Visual/RailW" unique_id=508550708]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.22, 0)
 material_override = SubResource("StandardMaterial3D_brwi3")
 mesh = SubResource("BoxMesh_35cxl")

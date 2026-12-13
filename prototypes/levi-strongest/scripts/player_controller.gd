@@ -55,9 +55,14 @@ var air_turns_left := 0
 var preview: PackedVector2Array = []
 ## Pursuit grapple: the titan Levi is reeling toward (steers him until hit, lost, or `pursuit_hook_time` runs out).
 var hook_target: Node2D = null
-## Grapple anchor fired straight ahead at each launch, bounce and air turn (cfg Grapple). Let go once Levi hits
-## something, passes it, lands or a pursuit hooks a titan.
+## Grapple anchor fired at each launch, bounce and air turn (cfg Grapple). The first choice is straight ahead; when
+## there is no reachable surface on that line, a nearby surface supports an arc.
+## Let go once Levi hits something, releases on the tangent, lands or a pursuit hooks a titan.
+## A pass-through hook tracks the torso, independently of the pursuit talent.
+var titan_anchor: Node2D = null
 var anchor := Vector2.ZERO
+var _swing := Rules.Swing.new()
+var exit_zone := Rect2()
 var anchored := false
 var hook_wait := 0.0  ## > 0 while the hook is still flying out (Levi creeps)
 
@@ -67,6 +72,7 @@ var _aim_point := Vector2.ZERO
 var _recover_left := 0.0
 var _last_hit := {}  # titan id -> flight_time of last hit (per shot)
 var _trail: PackedVector2Array = []
+var _next_hook_check := 0.0
 var _probe := KinematicCollision2D.new()
 
 var _facing := Vector2.UP
@@ -152,7 +158,10 @@ func set_enabled(enabled: bool) -> void:
 ## Between waves only: back to a safe spot, no motion.
 func reset_to(at: Vector2) -> void:
 	global_position = at
+	exit_zone = Rect2()
+	_swing.attach(Vector2.INF)
 	anchored = false
+	titan_anchor = null
 	anchor = at
 	hook_target = null
 	hook_wait = 0.0
@@ -288,6 +297,7 @@ func _begin_air_turn(id: int, world: Vector2) -> void:
 	_incoming = velocity
 	velocity = Vector2.ZERO
 	anchored = false
+	titan_anchor = null
 	state = State.REAIM
 	clock.aiming = true
 	_update_preview()
@@ -341,14 +351,83 @@ func launch(v: Vector2) -> void:
 	_fire_hook()
 
 
-## Shoots the grapple straight along the velocity onto the first solid Levi's body would hit (the walls always stop
-## it). A body sweep, not a thin ray, so the anchor is where he will really strike, even on a glancing tree.
-func _fire_hook() -> void:
-	var reach := velocity.normalized() * (bounds.size.length() + 100.0)
-	anchor = _probe.get_position() if test_move(global_transform, reach, _probe) else global_position + reach
-	anchored = true
-	hook_wait = cfg.hook_fire_time
-	hook_fired.emit(anchor)
+func _fire_hook(relay := false) -> void:
+	_next_hook_check = flight_time + 0.12
+	if not relay:
+		hook_wait = cfg.hook_fire_time
+	titan_anchor = _torso_ahead(global_position, velocity)
+	_swing.attach(titan_anchor.global_position if titan_anchor else _find_anchor(global_position, velocity))
+	anchored = _swing.point != Vector2.INF
+	if anchored:
+		anchor = _swing.point
+		hook_fired.emit(anchor)
+
+
+## Normal titans have no solid collider. Sweep their body circles in shot
+## order and reject anything hidden by a wall or a tree.
+func _torso_ahead(pos: Vector2, v: Vector2) -> Node2D:
+	var dir := v.normalized()
+	var nearest: Node2D = null
+	var first := INF
+	for titan in titans:
+		if not is_instance_valid(titan) or titan.dead or titan.is_queued_for_deletion():
+			continue
+		var offset: Vector2 = titan.global_position - pos
+		if offset.dot(dir) <= 0.0 or offset.length() > cfg.rope_max_length or offset.length() <= titan.radius:
+			continue
+		var t := Rules.sweep_hit(pos, pos + dir * cfg.rope_max_length, titan.global_position, titan.radius)
+		if t < 0.0 or t > first or (t == first and titan.id >= nearest.id):
+			continue
+		if test_move(Transform2D(0.0, pos), offset, _probe) and _probe.get_collider().get_parent() != titan:
+			continue
+		first = t
+		nearest = titan
+	return nearest
+
+
+func _track_torso() -> void:
+	if not anchored or is_same(titan_anchor, null):
+		return
+	if is_instance_valid(titan_anchor) and not titan_anchor.dead and not titan_anchor.is_queued_for_deletion():
+		var offset := titan_anchor.global_position - global_position
+		if offset.dot(velocity) > 0.0 and offset.length() <= cfg.rope_max_length:
+			anchor = titan_anchor.global_position
+			_swing.point = anchor
+			return
+	# Launch the next cable without resetting the rider's speed or creep timer.
+	_fire_hook(true)
+
+
+func _find_anchor(pos: Vector2, v: Vector2) -> Vector2:
+	if v.is_zero_approx():
+		return Vector2.INF
+	var dir := v.normalized()
+	var from := Transform2D(0.0, pos)
+	# On a clear exit line, coast until the forward hook reaches the wall.
+	# A side swing would pull the player away from the open doorway.
+	var aims_at_exit := false
+	if exit_zone.has_area() and dir.y < 0.0:
+		var t := (exit_zone.get_center().y - pos.y) / dir.y
+		aims_at_exit = t > 0.0 and exit_zone.has_point(pos + dir * t)
+	for step in range(1 if aims_at_exit else ceili(cfg.rope_side_angle_deg / 6.0) + 1):
+		var angle := deg_to_rad(minf(step * 6.0, cfg.rope_side_angle_deg))
+		for side in range(1 if step == 0 else 2):
+			var ray := dir.rotated(angle if side == 0 else -angle)
+			if not test_move(from, ray * cfg.rope_max_length, _probe):
+				continue
+			if _probe.get_collider().get_meta(&"boundary_only", false):
+				continue
+			var at := _probe.get_position()
+			var offset := at - pos
+			if offset.length() <= cfg.rope_max_length and offset.dot(v) > 0.0:
+				return at
+	return Vector2.INF
+
+
+func jet_direction() -> Vector2:
+	if anchored and hook_wait <= 0.0 and not _swing.jet.is_zero_approx():
+		return _swing.jet
+	return velocity.normalized()
 
 
 ## Share of the velocity Levi moves at: he creeps while the hook flies out, the reel then pulls at full speed.
@@ -386,9 +465,20 @@ func _fly(dt: float) -> void:
 	spin_left = maxf(spin_left - dt, 0.0)
 	_spin_angle += dt * 42.0
 	_steer_hook(dt)
+	_track_torso()
 	if not spinning() and hook_target == null:  # the spin and the grapple reel keep their speed
 		velocity = Rules.damp(velocity, cfg.damping, dt)
-	var motion := velocity * dt * _pace(hook_wait)
+	var seconds := dt * _pace(hook_wait)
+	if anchored and is_instance_valid(titan_anchor) and hook_wait <= 0.0:
+		velocity = Rules.torso_pull(velocity, anchor - global_position, seconds)
+	var motion := velocity * seconds
+	if anchored and titan_anchor == null and hook_wait <= 0.0:
+		motion = _swing.advance(global_position, velocity, seconds, gas > 0.0, cfg)
+		velocity = _swing.velocity
+		if _swing.point == Vector2.INF:
+			anchored = false
+			titan_anchor = null
+			_next_hook_check = flight_time + 0.12
 	for i in cfg.max_impacts_per_tick:
 		_update_armor_exceptions()
 		var from := global_position
@@ -402,8 +492,12 @@ func _fly(dt: float) -> void:
 		if motion.length() < 0.01:
 			break
 	hook_wait -= dt
-	if anchored and (anchor - global_position).dot(velocity) <= 0.0:  # passed it (a titan that let him through)
+	_track_torso()
+	if anchored and anchor.distance_to(global_position) > cfg.rope_max_length:
 		anchored = false
+		titan_anchor = null
+	if not anchored and hook_target == null and flight_time >= _next_hook_check:
+		_fire_hook(true)
 	_keep_inside()
 	_trail.append(global_position)
 	if _trail.size() > TRAIL_POINTS:
@@ -545,6 +639,7 @@ func _try_pursuit(from: Vector2) -> void:
 	velocity = dir * speed
 	hook_target = target
 	anchored = false
+	titan_anchor = null
 	_hook_left = cfg.pursuit_hook_time
 	_pursuits += 1
 	_last_pursuit = flight_time
@@ -560,7 +655,9 @@ func _steer_hook(dt: float) -> void:
 		hook_target = null
 		return
 	var to := hook_target.global_position - global_position
-	if to.length() > 1.0:
+	if to.length() > cfg.rope_max_length:
+		hook_target = null
+	elif to.length() > 1.0:
 		velocity = to.normalized() * velocity.length()
 
 
@@ -574,7 +671,7 @@ func pursuit_target(from: Vector2, forward: Vector2) -> Node2D:
 			continue
 		var to: Vector2 = titan.global_position - from
 		var d := to.length()
-		if d > cfg.pursuit_radius or d < 0.01 or forward.dot(to / d) < cone:
+		if d > cfg.pursuit_radius or global_position.distance_to(titan.global_position) > cfg.rope_max_length or d < 0.01 or forward.dot(to / d) < cone:
 			continue
 		var ray := PhysicsRayQueryParameters2D.create(from, titan.global_position, collision_mask, [get_rid()])
 		if not space.intersect_ray(ray).is_empty():
@@ -592,6 +689,7 @@ func _settle(reason: StringName) -> void:
 	spin_left = 0.0
 	hook_target = null
 	anchored = false
+	titan_anchor = null
 	_trail = PackedVector2Array()
 	shot_finished.emit(shot_id, combo, reason)
 
@@ -620,11 +718,33 @@ func predict(v: Vector2) -> PackedVector2Array:
 	var travelled := 0.0
 	var rebounds := 0
 	var wait := cfg.hook_fire_time
-	while travelled < cfg.preview_length and rebounds <= cfg.preview_rebounds:
+	var swing := Rules.Swing.new()
+	var torso := _torso_ahead(pos, v)
+	swing.attach(Vector2.INF if torso else _find_anchor(pos, v))
+	var retry := 0.12
+	var fuel := gas
+	var elapsed := 0.0
+	while elapsed < cfg.max_flight_time and travelled < cfg.preview_length and rebounds <= cfg.preview_rebounds:
+		elapsed += dt
+		fuel = maxf(0.0, fuel - cfg.gas_drain * abilities.gas_drain_multiplier() * dt)
 		v = Rules.damp(v, cfg.damping, dt)
 		if v.length() < cfg.stop_speed:
 			break
-		var motion := v * dt * _pace(wait)
+		var seconds := dt * _pace(wait)
+		if wait <= 0.0 and torso != null:
+			var incoming := v
+			v = Rules.torso_pull(v, torso.global_position - pos, seconds)
+			if absf(incoming.angle_to(v)) > 0.0005:
+				points.append(pos)
+		var motion := v * seconds
+		if wait <= 0.0 and swing.point != Vector2.INF:
+			var previous := v
+			motion = swing.advance(pos, v, seconds, fuel > 0.0, cfg)
+			v = swing.velocity
+			if absf(previous.angle_to(v)) > 0.0005:
+				points.append(pos)
+			if swing.point == Vector2.INF:
+				retry = elapsed + 0.12
 		for i in cfg.max_impacts_per_tick:
 			var from := Transform2D(0.0, pos)
 			if not test_move(from, motion, _probe):
@@ -637,16 +757,25 @@ func predict(v: Vector2) -> PackedVector2Array:
 			rebounds += 1
 			var collider := _probe.get_collider()
 			var left := _probe.get_remainder().length() / maxf(motion.length(), 0.001)
-			if collider != null and collider.has_method(&"bump") and gas > 0.0:
+			if collider != null and collider.has_method(&"bump") and fuel > 0.0:
+				fuel = maxf(fuel - cfg.tree_gas_cost, 0.0)
 				var speed := minf(maxf(v.length() * cfg.bumper_restitution, cfg.tree_min_speed + abilities.tree_speed_bonus()), cfg.speed_cap)
 				v = Rules.reflect(v, _probe.get_normal(), 1.0, cfg.speed_cap).normalized() * speed
 			else:
 				v = Rules.reflect(v, _probe.get_normal(), cfg.wall_restitution, cfg.speed_cap)
 			wait = cfg.hook_fire_time
+			torso = _torso_ahead(pos, v)
+			swing.attach(Vector2.INF if torso else _find_anchor(pos, v))
+			retry = elapsed + 0.12
 			motion = v * dt * left * _pace(wait)
 			if rebounds > cfg.preview_rebounds:
 				break
 		wait -= dt
+		var passed := torso != null and (torso.global_position - pos).dot(v) <= 0.0
+		if passed or (torso == null and swing.point == Vector2.INF and elapsed >= retry):
+			torso = _torso_ahead(pos, v)
+			swing.attach(Vector2.INF if torso else _find_anchor(pos, v))
+			retry = elapsed + 0.12
 	points.append(pos)
 	return points
 

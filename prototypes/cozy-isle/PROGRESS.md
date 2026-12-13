@@ -1,5 +1,13 @@
 # Cozy Isle 開發進度與交接狀態
 
+## 2026-12-13｜master｜細粒子與分層建造抽屜（未提交）
+
+- **專案與分支**：`prototypes/cozy-isle/`（`master`，未 commit／未 push；保留本工作區其他未提交內容）。
+- **已完成**：建造抽屜改為分類列 → 可捲動卡片格的多層瀏覽（全部／居所／自然／設施／地標）；分類列只在抽屜開啟時出現，滑鼠／觸控點按與拖曳、鍵盤／手把焦點及 A／Enter 確認保留，Esc 先退回分類焦點再返回島面。日夜浮塵與建築落地塵土改成更小方形像素粒子，提高密度並降低速度，減少廉價的大顆粒感。
+- **重要檔案**：`scripts/hud.gd`、`scenes/hud.tscn`、`scenes/main.tscn`、`scripts/island_controller.gd`、`README.md`。
+- **驗證**：`HOME=/tmp godot --headless --path prototypes/cozy-isle --editor --quit` exit 0（環境的 editor socket listen 警告）；`HOME=/tmp godot --headless --path prototypes/cozy-isle --script res://tests/test_island_poc.gd` → `COZY ISLE POC PASSED`。尚未做 Android／iOS 真機與人工畫面驗收。
+- **下一步**：作者實玩分類抽屜與細粒子尺寸；若確認方向，與其他 Cozy Isle 未提交修改一起整理 commit。工作區仍有多個既有未提交檔案，未自動 commit／push。
+
 ## 2026-12-11｜master｜階段性收斂與交接總結（未提交）
 
 - **專案與分支**：`prototypes/cozy-isle/`（分支 `master`，尚未 commit，亦未 push）。

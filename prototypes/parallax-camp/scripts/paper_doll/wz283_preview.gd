@@ -12,6 +12,13 @@ var z_order := {} # z_name -> int (0 = frontmost)
 var poses: Array[String] = []
 var categories := {}
 
+# Offset in left-facing sprite space. Keep the torso moving while a shoe is planted.
+var foot_offset := 0.0:
+	set(value):
+		if foot_offset != value:
+			foot_offset = value
+			queue_redraw()
+
 var current_pose := "stand1/0"
 var facing_left := false:
 	set(v):
@@ -250,7 +257,19 @@ func _draw() -> void:
 		if tex == null:
 			continue
 		var dst := Rect2(p.pos.x - p.ox, p.pos.y - p.oy, p.rect.size.x, p.rect.size.y)
-		draw_texture_rect_region(tex, dst, p.rect)
+		if is_zero_approx(foot_offset) or dst.end.y <= -12 or p.cat not in ["shoes", "body", "bottom", "overall"]:
+			draw_texture_rect_region(tex, dst, p.rect)
+			continue
+		# Bend only the last few rows of the legs. Each strip samples whole source pixels.
+		var top := dst.position.y
+		for bottom in [-12.0, -9.0, -6.0, -3.0, dst.end.y]:
+			var height: float = minf(bottom, dst.end.y) - top
+			if height <= 0.0:
+				continue
+			var source := Rect2(p.rect.position.x, p.rect.position.y + top - dst.position.y, dst.size.x, height)
+			var offset := foot_offset * clampf((top + 12.0) / 9.0, 0.0, 1.0)
+			draw_texture_rect_region(tex, Rect2(dst.position.x + offset, top, dst.size.x, height), source)
+			top += height
 
 	if show_debug_anchors:
 		draw_line(Vector2(-32, 0), Vector2(32, 0), Color(0.3, 1.0, 0.5, 0.85), 1.0)

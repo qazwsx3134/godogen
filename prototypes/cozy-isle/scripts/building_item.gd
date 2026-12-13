@@ -8,6 +8,9 @@ extends Node3D
 @export var is_lighthouse: bool = false
 @export var is_shrine_piece: bool = false
 
+var _drop: Tween
+var _rest_y := 0.0
+var _nudge: Tween
 var uid: int = -1
 var gx: int = 0
 var gz: int = 0
@@ -25,7 +28,7 @@ var _beacon_pivot: Node3D = null
 var _base_lamp_energy: float = 2.8
 var _current_lamp_strength: float = 0.0
 var _flicker_phase: float = 0.0
-var _origin_saved_mats: Dictionary = {} # MeshInstance3D -> Array[Material]
+var _origin_saved_mats: Dictionary = {} # MeshInstance3D -> original material and shadow mode
 var _is_origin_ghost: bool = false
 
 
@@ -56,13 +59,50 @@ func _cache_visual_nodes() -> void:
 		_lamp_light.shadow_enabled = false
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
-		if mi == null or not mi.has_meta("night_glow"):
+		if mi.mesh != null and item_id in ["island_inn", "hillside_home"]:
+			_finish_facade(mi)
+		if not mi.has_meta("night_glow"):
 			continue
 		var mat: Material = mi.get_active_material(0)
 		if mat is StandardMaterial3D:
 			var dup: StandardMaterial3D = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
-			mi.set_surface_override_material(0, dup)
+			if mi.material_override != null:
+				mi.material_override = dup
+			else:
+				mi.set_surface_override_material(0, dup)
 			_night_materials.append(dup)
+
+
+## Imported village models share the same named material slots. Keep each
+## building's window light independent, including when it becomes a preview.
+func _finish_facade(part: MeshInstance3D) -> void:
+	for i in part.mesh.get_surface_count():
+		var source := part.mesh.surface_get_material(i) as StandardMaterial3D
+		if source == null:
+			continue
+		var slot := source.resource_name
+		if slot == "Windows":
+			var panes := source.duplicate() as StandardMaterial3D
+			panes.emission = Color("ffae64")
+			part.set_surface_override_material(i, panes)
+			_night_materials.append(panes)
+			continue
+		var texture: Texture2D
+		if slot.begins_with("RoofTiles"):
+			texture = preload("res://assets/textures/retro/roof_clay_grey_center.png")
+		elif slot.begins_with("Wood"):
+			texture = preload("res://assets/textures/retro/wall_timber.png")
+		elif slot.begins_with("Stone"):
+			texture = preload("res://assets/textures/retro/wall_stone.png")
+		else:
+			continue
+		var finish := ShaderMaterial.new()
+		finish.shader = preload("res://shaders/miniature_facade.gdshader")
+		finish.set_shader_parameter("model_axes", part.basis)
+		finish.set_shader_parameter("pattern", texture)
+		finish.set_shader_parameter("pigment", source.albedo_color.lightened(0.075))
+		finish.set_shader_parameter("shingles", slot.begins_with("RoofTiles"))
+		part.set_surface_override_material(i, finish)
 
 
 func apply_terrain_adaptation(on_cliff: bool, needs_skirt: bool) -> void:
@@ -79,7 +119,7 @@ func set_lighting_state(lamp_strength: float, window_strength: float, allow_omni
 	var emissive_power: float = lamp_strength if is_light_emitter else window_strength
 	for mat: StandardMaterial3D in _night_materials:
 		mat.emission_enabled = emissive_power > 0.02
-		mat.emission_energy_multiplier = lerpf(0.0, 3.0 if is_light_emitter else 2.0, emissive_power)
+		mat.emission_energy_multiplier = lerpf(0.0, 2.1 if is_light_emitter else 0.86, emissive_power)
 	if _lamp_light != null:
 		var should_light: bool = allow_omni_light and lamp_strength > 0.02
 		_lamp_light.visible = should_light
@@ -166,15 +206,9 @@ func set_origin_ghost(enabled: bool) -> void:
 			var mi: MeshInstance3D = node as MeshInstance3D
 			if mi == null or mi.mesh == null or mi.name == "LampHalo" or mi.name == "ContactShadow":
 				continue
-			var saved_surf: Array[Material] = []
-			var count: int = mi.mesh.get_surface_count()
-			for s: int in range(count):
-				saved_surf.append(mi.get_surface_override_material(s))
-				mi.set_surface_override_material(s, ghost_mat)
-			_origin_saved_mats[mi] = {
-				"override": mi.material_override,
-				"surfaces": saved_surf,
-			}
+			# A whole-mesh override already takes priority over every surface.
+			# Keep the surface materials intact across moves and scene teardown.
+			_origin_saved_mats[mi] = {"override": mi.material_override, "shadow": mi.cast_shadow}
 			mi.material_override = ghost_mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
@@ -184,10 +218,7 @@ func set_origin_ghost(enabled: bool) -> void:
 				continue
 			var entry: Dictionary = _origin_saved_mats[mi_var]
 			mi.material_override = entry["override"] as Material
-			var saved_surf: Array = entry["surfaces"]
-			for s: int in range(saved_surf.size()):
-				mi.set_surface_override_material(s, saved_surf[s] as Material)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.cast_shadow = entry["shadow"]
 		_origin_saved_mats.clear()
 
 
@@ -207,44 +238,34 @@ func set_ghost_tint(enabled: bool, is_valid: bool) -> void:
 			mi.transparency = 0.14 if is_valid else 0.45
 
 
-func play_pop_in() -> void:
-	scale = Vector3(1.14, 0.72, 1.14)
-	var tw: Tween = create_tween()
-	tw.set_trans(Tween.TRANS_BACK)
-	tw.set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "scale", Vector3.ONE, 0.26)
-
-
-## /game-feel：建築從上方落下 → 觸地瞬間壓扁回彈並觸發塵土飛揚與落地音效（只動 Visual 子節點，不干擾邏輯座標）
+## Keep imported model proportions and tree variation intact. Only Visual moves.
 func play_drop_in(on_land: Callable = Callable()) -> void:
-	var visual: Node3D = get_node_or_null("Visual") as Node3D
-	if visual == null:
-		play_pop_in()
+	var visual := get_node_or_null("Visual") as Node3D
+	if _drop != null and _drop.is_valid():
+		_drop.kill()
+		if visual:
+			visual.position.y = _rest_y
+	if not visual or UiAnim.motion_scale == 0.0:
 		if on_land.is_valid():
 			on_land.call()
 		return
-	var rest_scale: Vector3 = visual.scale
-	visual.position.y = 2.15
-	visual.scale = Vector3(rest_scale.x * 0.88, rest_scale.y * 1.16, rest_scale.z * 0.88)
-
-	var tw: Tween = create_tween()
-	# 1. 重力加速落下（0.15s）
-	tw.set_parallel(true)
-	tw.tween_property(visual, "position:y", 0.0, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(visual, "scale", Vector3(rest_scale.x * 0.94, rest_scale.y * 1.08, rest_scale.z * 0.94), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	# 2. 觸地瞬間：發射塵土飛揚＋落地音效＋鏡頭微震＋壓扁
-	tw.chain().tween_callback(func() -> void:
-		if on_land.is_valid():
-			on_land.call()
-	)
-	tw.tween_property(visual, "scale", Vector3(rest_scale.x * 1.16, rest_scale.y * 0.76, rest_scale.z * 1.16), 0.055).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	# 3. 彈性回彈歸位
-	tw.chain().tween_property(visual, "scale", rest_scale, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_rest_y = visual.position.y
+	var small := is_lantern or is_fence or is_pine
+	var height := 0.34 if small else 0.72
+	visual.position.y = _rest_y + height
+	_drop = create_tween()
+	_drop.tween_property(visual, "position:y", _rest_y, 0.11 if small else 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if on_land.is_valid():
+		_drop.tween_callback(on_land)
+	_drop.tween_property(visual, "position:y", _rest_y + height * 0.065, 0.055).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_drop.tween_property(visual, "position:y", _rest_y, 0.085).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func play_nudge_bounce() -> void:
-	scale = Vector3(1.06, 0.90, 1.06)
-	var tw: Tween = create_tween()
-	tw.set_trans(Tween.TRANS_BACK)
-	tw.set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "scale", Vector3.ONE, 0.16)
+	if _nudge != null and _nudge.is_valid():
+		_nudge.kill()
+	scale = Vector3.ONE
+	if UiAnim.motion_scale == 0.0:
+		return
+	_nudge = create_tween()
+	_nudge.tween_property(self, "scale", Vector3.ONE, 0.14).from(Vector3.ONE * 0.96).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -67,8 +67,22 @@ func _run() -> void:
 	await _test_offline(f)
 	await _test_combo_tracks()
 	await _test_map_pace()
+	await _drain_ui_audio()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	_finish("HUNT FIELD L2")
+
+
+## UiAnim attaches one-shots to the viewport. Fixed FPS advances simulation
+## faster than the mixer, so a SceneTreeTimer cannot guarantee completion.
+func _drain_ui_audio() -> void:
+	await process_frame
+	var deadline := Time.get_ticks_msec() + 3000
+	while root.get_children().any(func(n): return n is AudioStreamPlayer):
+		if Time.get_ticks_msec() >= deadline:
+			_expect(false, "UI one-shots still attached after three seconds")
+			return
+		OS.delay_msec(5)
+		await process_frame
 
 
 func _test_start_and_trail() -> Node2D:
@@ -82,8 +96,8 @@ func _test_start_and_trail() -> Node2D:
 		if c != "\n" and not guard_font.has_char(c.unicode_at(0)):
 			guard_missing += c
 	_expect(guard_missing.is_empty() and guard_font == load("res://assets/fonts/NotoSansTC.otf"), "rotate-phone text renders in the CJK font")
-	_expect(f.save.map == "trail" and f.get_node("%Mobs").get_child_count() == 9, "a new save starts on the trail with its own 9 monsters")
-	_expect(not f.get_node("%ShopButton").visible, "shop button only shows in town")
+	_expect(f.save.map == "trail" and f.get_node("%Mobs").get_child_count() == 18, "a new save starts on the trail with two groups of nine")
+	_expect(not f.get_node("%BagButton").visible and not f.has_node("%ShopButton"), "low-frequency controls stay off the HUD")
 	_expect(f.save.hp == Sim.max_hp(f.save) and f.save.mp == Sim.max_mp(f.save), "starts with full HP and MP")
 
 	await _physics(6.0)
@@ -91,6 +105,7 @@ func _test_start_and_trail() -> Node2D:
 	# Verify field guide opens and summons a boss when charged, and loot drops spawn on kill.
 	f.save.journal = f.save.get("journal", {"kills": {}, "cards": {}, "charge": {}, "wins": {}, "quests": {}, "claimed": {}})
 	f.save.journal.charge["trail"] = 100
+	await _press(f.get_node("%MenuButton"))
 	await _press(f.get_node("%GuideButton"))
 	await _physics(0.3)
 	_expect(f.get_node("%FieldGuide").visible, "field guide overlay opens")
@@ -109,7 +124,7 @@ func _test_start_and_trail() -> Node2D:
 	var lowest_hp := 1.0
 	for i in 120 * 6:
 		await _physics(1.0 / 6.0)
-		if player.is_on_floor() and absf(player.global_position.y - PLATFORM_Y) < 2.0:
+		if player.is_on_floor() and player.global_position.y < GROUND_Y - 10.0:
 			on_platform = true
 		elif on_platform and player.is_on_floor() and absf(player.global_position.y - GROUND_Y) < 2.0:
 			back_down = true
@@ -143,9 +158,28 @@ func _test_maps(f: Node2D) -> void:
 	_expect(f.get_node("%MapOverlay/Panel").modulate.a > 0.95, "reopened map panel is opaque")
 	await _press(_row_action("MapList", ridge_index, f))
 	await _physics(0.4)
-	_expect(f.save.map == "ridge" and f.get_node("%Mobs").get_child_count() == 8 and not f.get_node("%MapOverlay").visible,
-		"picking ridge loads its scene with 8 monsters")
-	_expect(f.get_node("%MapSlot").get_child(0).get_node("Platforms").get_child_count() == 3, "ridge has its own platform layout")
+	_expect(f.save.map == "ridge" and f.get_node("%Mobs").get_child_count() == 16 and not f.get_node("%MapOverlay").visible,
+		"picking ridge loads its scene with 16 monsters")
+	_expect(f.get_node("%MapSlot").get_child(0).get_node("Platforms").get_child_count() == 14, "ridge has its own platform layout")
+
+
+func _visit(f: Node2D, role: String) -> void:
+	for pair in f._npc_tags:
+		if pair[1].name != role:
+			continue
+		var hit: Control = pair[0].get_node("BodyHit")
+		var point: Vector2 = root.get_final_transform() * hit.get_global_rect().get_center()
+		for down in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.position = point
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = down
+			Input.parse_input_event(event)
+			await process_frame
+		_expect(f.get_node("%Conversation").visible, role + " body opens dialogue")
+		await _press(f.get_node("%Conversation").get_node("%Service"))
+		return
+	_expect(false, role + " missing")
 
 
 func _test_town(f: Node2D) -> void:
@@ -153,7 +187,7 @@ func _test_town(f: Node2D) -> void:
 	await _physics(0.3)
 	await _press(_row_action("MapList", Sim.MAPS.keys().find("town"), f))
 	await _physics(0.4)
-	_expect(f.in_town() and f.get_node("%Mobs").get_child_count() == 0 and f.get_node("%ShopButton").visible, "town: no monsters, shop and job buttons")
+	_expect(f.in_town() and f.get_node("%Mobs").get_child_count() == 0 and not f.has_node("%JobButton"), "town uses NPC services")
 	_expect(f.get_node("%Tags").get_child_count() == 3, "town NPCs and waystone get name tags")
 	_expect(f.get_node("%MapSlot").get_child(0).has_node("TownFire"), "town has animated campfire")
 	_expect(f.get_node("%DevPanel") != null, "F1 dev panel is mounted")
@@ -161,7 +195,7 @@ func _test_town(f: Node2D) -> void:
 
 	f.save.meso = 5000
 	f.save.bag.red_shell = 120
-	await _press(f.get_node("%ShopButton"))
+	await _visit(f, "Shop")
 	await _physics(0.3)
 	# Rows: one-tap prep, sell materials, red / blue restock, expand bag (SHOP_HEAD), then the goods.
 	var head: int = f.SHOP_HEAD
@@ -199,8 +233,7 @@ func _test_town(f: Node2D) -> void:
 
 	f.save.merge({"lv": 10, "str": 35, "job": "beginner", "sp": 0, "skills": {}, "main": ""}, true)
 	f._refresh_hud()
-	_expect(f.get_node("%JobButton").text == "轉職！", "job button flags an available advancement")
-	await _press(f.get_node("%JobButton"))
+	await _visit(f, "Instructor")
 	await _physics(0.3)
 	_expect(f.get_node("%JobOverlay").visible and not f.get_node("%JobA").disabled and "劍士" in f.get_node("%JobA").text, "instructor offers warrior")
 	await _press(f.get_node("%JobA"))
@@ -211,6 +244,7 @@ func _test_town(f: Node2D) -> void:
 
 	f.save.sp = 2
 	f.save.skill_auto = false
+	await _press(f.get_node("%MenuButton"))
 	await _press(f.get_node("%SkillButton"))
 	await _physics(0.3)
 	var skills := Sim.job_skills(f.save)
@@ -235,7 +269,7 @@ func _test_manual_and_frames(f: Node2D) -> void:
 	var player: CharacterBody2D = f.get_node("%Player")
 	_expect(not f.auto and f.get_node("%ManualControls").visible, "manual mode shows the stick, jump and attack")
 	var attack_button: Button = f.get_node("%AttackButton")
-	var bag_button: Button = f.get_node("%BagButton")
+	var bag_button: Button = f.get_node("%MenuButton")
 	_expect(attack_button.get_global_rect().end.y < bag_button.get_global_rect().position.y, "attack pad clears the navigation row")
 	var kills: int = f.save.kills
 	await _physics(2.0)
@@ -257,7 +291,7 @@ func _test_manual_and_frames(f: Node2D) -> void:
 	var saw_hitstop := false
 	for i in 40:
 		await physics_frame
-		saw_weapon = saw_weapon or f.get_node("%Weapon").visible
+		saw_weapon = saw_weapon or f.get_node("%Weapon").visible or f.get_node("%HeroDoll").current_pose.begins_with("swing")
 		saw_hitstop = saw_hitstop or f._hitstop > 0
 	_expect(saw_weapon and saw_hitstop and (mob.hp < hp_before or not mob.alive), "the impact frame lands damage with the weapon out and a hitstop")
 	_expect(f._combo.move == null and not f.get_node("%Weapon").visible, "recovery ends the swing")
@@ -295,6 +329,10 @@ func _test_attack_patterns(f: Node2D) -> void:
 	var player: CharacterBody2D = f.get_node("%Player")
 	f.save.bag.potion = 0
 	f.save.hp = float(Sim.max_hp(f.save))
+	# This fixture needs landed hits for all three patterns, including the poison application.
+	var prev_dex: int = int(f.save.dex)
+	f.save.dex = 5
+	f.save.poison.clear()
 	var spirit := _mob_with(f, "ranged")
 	player.respawn_at(Vector2(spirit.position.x - 70.0, spirit.position.y - 4.0))
 	await _physics(0.1)
@@ -321,9 +359,7 @@ func _test_attack_patterns(f: Node2D) -> void:
 	await _physics(0.1)
 	f.save.hp = float(Sim.max_hp(f.save))
 	f.set_physics_process(false)  # the test drives the engagement; manual play would drop it every frame
-	var prev_dex: int = int(f.save.dex)
 	var prev_wander: float = piglet.wander_speed
-	f.save.dex = 0  # prevent random DEX dodge from flaking the heavy windup assertion
 	piglet.wander_speed = 0.0  # keep piglet in melee reach during isolated windup test
 	f._engage(piglet, 0.0)
 	f._next_heavy = true
@@ -342,8 +378,8 @@ func _test_attack_patterns(f: Node2D) -> void:
 	f.save.dex = prev_dex
 	f.set_physics_process(true)
 	_expect(wound and landed, "a heavy attack winds up (the piglet swells) before it lands")
-	_expect(f.get_node("%View").stretch_shrink == 1 and f.get_node("%World").size_2d_override == Vector2i(480, 270),
-		"World SubViewport runs at native 1440x810 HD with 480x270 virtual override")
+	_expect(f.get_node("%View").stretch_shrink == 1 and f.get_node("%World").size_2d_override == Vector2i(608, 342),
+		"World SubViewport runs at native 1440x810 HD with 608x342 virtual override")
 	_expect(f._platform_graph != null and f._platform_graph.nodes.size() >= 2,
 		"PlatformGraph is auto-baked on map load")
 	f.save.hp = float(Sim.max_hp(f.save))
@@ -356,15 +392,19 @@ func _test_attack_patterns(f: Node2D) -> void:
 func _test_bag_stats_death(f: Node2D) -> void:
 	f.auto = false
 	Sim.sell_materials(f.save)  # room for the potions whatever the hunt dropped
-	f.save.meso = 300
+	await _press(f.get_node("%MenuButton"))
 	await _press(f.get_node("%BagButton"))
 	await _physics(0.3)
 	_expect(f.get_node("%BagOverlay").visible and "鐵劍" in f.get_node("%WornWeaponText").text and "商店 24" in f.get_node("%WornWeaponText").text,
 		"the bag shows the worn weapon beside the bag")
+	# Isolate the purchase from delayed loot left by the preceding auto hunt.
+	f.get_node("%Drops").process_mode = Node.PROCESS_MODE_DISABLED
+	f.save.meso = 300
 	var potions_before: int = f.save.bag.potion
 	await _press(f.get_node("%BuyButton"))
 	_expect(f.save.bag.potion == potions_before + 10 and f.save.meso == 50, "buys 10 potions for 250 meso (%d → %d, meso %d, %d / %d slots)" % [
 		potions_before, f.save.bag.potion, f.save.meso, Sim.slots_used(f.save), f.save.bag_slots])
+	f.get_node("%Drops").process_mode = Node.PROCESS_MODE_INHERIT
 	var locked: Button = f.get_node("%BagGrid").get_child(f.save.bag_slots)
 	_expect(locked.modulate.r < 0.5 and "%d / %d" % [Sim.slots_used(f.save), f.save.bag_slots] in f.get_node("%BagCap").text,
 		"bag shows used / total slots and locks the rest")
@@ -408,6 +448,7 @@ func _test_bag_stats_death(f: Node2D) -> void:
 	f.save.ap = 2
 	f.save.plan = {"auto": false, "dex_to": f.save.dex, "rest": "keep"}
 	f._refresh_hud()
+	await _press(f.get_node("%MenuButton"))
 	await _press(f.get_node("%StatsButton"))
 	await _physics(0.3)
 	var str_before: int = f.save.str
@@ -487,6 +528,7 @@ func _test_combo_tracks() -> void:
 	var f := _spawn(T0 + 1.0, build)
 	await _press(f.get_node("%AutoButton"))
 	f._reset_combat()
+	await _press(f.get_node("%MenuButton"))
 	await _press(f.get_node("%SkillButton"))
 	await _frames(4)
 	var first_slot: Button = f.get_node("%ComboSlots").get_node("Actions/Slot1")
@@ -503,6 +545,7 @@ func _test_combo_tracks() -> void:
 		other.wander_speed = 0.0
 		if other != mob:
 			other.alive = false
+	mob.respawn()  # The closer first spawn can die before manual mode is selected.
 	mob.hp = 4000
 	player.respawn_at(mob.global_position - Vector2(68.0, 0))
 	player.face(false)

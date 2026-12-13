@@ -82,49 +82,56 @@ shader_parameter/opacity = 0.0
 [sub_resource type="PlaneMesh" id="PlaneMesh_d7v32"]
 size = Vector2(12, 12)
 
-[node name="Island12x12" type="Node3D" unique_id=699564675]
+[node name="Island12x12" type="Node3D" unique_id=1551556103]
 
-[node name="GrassTop" type="MeshInstance3D" parent="." unique_id=193911113]
+[node name="GrassTop" type="MeshInstance3D" parent="." unique_id=1735945539]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
 material_override = SubResource("ShaderMaterial_35oht")
 mesh = SubResource("BoxMesh_232cg")
 
-[node name="RimN" type="MeshInstance3D" parent="." unique_id=1147108379]
+[node name="RimN" type="MeshInstance3D" parent="." unique_id=157713964]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -6.08)
 material_override = SubResource("StandardMaterial3D_shsul")
 mesh = SubResource("BoxMesh_03i1q")
 
-[node name="RimS" type="MeshInstance3D" parent="." unique_id=1828730959]
+[node name="RimS" type="MeshInstance3D" parent="." unique_id=195305140]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 6.08)
 material_override = SubResource("StandardMaterial3D_shsul")
 mesh = SubResource("BoxMesh_dpjfo")
 
-[node name="RimE" type="MeshInstance3D" parent="." unique_id=564635175]
+[node name="RimE" type="MeshInstance3D" parent="." unique_id=1374517246]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.08, -0.1, 0)
 material_override = SubResource("StandardMaterial3D_shsul")
 mesh = SubResource("BoxMesh_ks7hx")
 
-[node name="RimW" type="MeshInstance3D" parent="." unique_id=1531971921]
+[node name="RimW" type="MeshInstance3D" parent="." unique_id=993646137]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.08, -0.1, 0)
 material_override = SubResource("StandardMaterial3D_shsul")
 mesh = SubResource("BoxMesh_ccsi2")
 
-[node name="DirtLayer" type="MeshInstance3D" parent="." unique_id=340150418]
+[node name="DirtLayer" type="MeshInstance3D" parent="." unique_id=1902436244]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.88, 0)
 material_override = SubResource("StandardMaterial3D_qitwx")
 mesh = SubResource("BoxMesh_i4mgq")
 
-[node name="RockUnderside" type="MeshInstance3D" parent="." unique_id=1621102193]
+[node name="RockUnderside" type="MeshInstance3D" parent="." unique_id=538660716]
+visible = false
 transform = Transform3D(0.9238795, 0, 0.38268346, 0, 1, 0, -0.38268346, 0, 0.9238795, 0, -3.25, 0)
 material_override = SubResource("StandardMaterial3D_yhfs7")
 mesh = SubResource("CylinderMesh_u28lq")
 
-[node name="RockTip" type="MeshInstance3D" parent="." unique_id=1254985501]
+[node name="RockTip" type="MeshInstance3D" parent="." unique_id=984993279]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.8, 0)
 material_override = SubResource("StandardMaterial3D_yhfs7")
 mesh = SubResource("CylinderMesh_1xbsn")
 
-[node name="GridOverlay" type="MeshInstance3D" parent="." unique_id=1970903733]
+[node name="GridOverlay" type="MeshInstance3D" parent="." unique_id=607277459]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
 material_override = SubResource("ShaderMaterial_fyq18")
 cast_shadow = 0

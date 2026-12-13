@@ -19,8 +19,6 @@ const AtomicFile = preload("res://addons/proto_kit/atomic_file.gd")
 const Haptics = preload("res://addons/proto_kit/haptics.gd")
 const CameraRig = preload("res://scripts/camera_rig.gd")
 const MOB_SCENE := preload("res://scenes/mob.tscn")
-const LOOT_SCENE := preload("res://scenes/loot_drop.tscn")
-const COIN_ICON := preload("res://assets/items/gold-coin_pile-S_01.png")
 const NUMBER_SCENE := preload("res://scenes/damage_number.tscn")
 const ROW_SCENE := preload("res://scenes/list_row.tscn")
 const TAG_SCENE := preload("res://scenes/name_tag.tscn")
@@ -58,6 +56,11 @@ const COMBO_SECONDS := 1.8
 @export var close_time := 0.12
 
 @onready var _player: CharacterBody2D = %Player
+const DOLL := preload("res://scenes/field_doll.tscn")
+@onready var _hero = %HeroDoll
+@onready var _talk: Control = %Conversation
+var _service: StringName
+
 @onready var _player_art: AnimatedSprite2D = _player.get_node("%Art")
 @onready var _rig: CameraRig = %CameraRig
 @onready var _sfx = %Sfx
@@ -81,6 +84,8 @@ const COMBO_SECONDS := 1.8
 @onready var _xp_text: Label = %XpText
 @onready var _meso: Label = %Meso
 @onready var _map_name: Label = %MapName
+const BellCity := preload("res://scripts/field/bell_city.gd")
+@onready var _city: BellCity = %BellCity
 @onready var _rate: Label = %Rate
 @onready var _toast: Label = %Toast
 @onready var _potion_slot: Button = %PotionSlot
@@ -90,8 +95,6 @@ const COMBO_SECONDS := 1.8
 @onready var _guide_button: Button = %GuideButton
 @onready var _skill_button: Button = %SkillButton
 @onready var _bag_button: Button = %BagButton
-@onready var _shop_button: Button = %ShopButton
-@onready var _job_button: Button = %JobButton
 @onready var _stats_button: Button = %StatsButton
 @onready var _manual: Control = %ManualControls
 @onready var _stick = %Stick
@@ -161,6 +164,8 @@ var _stacks := {}  # mob -> [last pop time, layer]
 var _num_pool: Array[Control] = []
 var _plat_rects: Array[Rect2] = []
 var _platform_graph = null
+var _focus_layers: Array[Control] = []
+var _previous_focus: Dictionary = {}
 var _npc_tags := []  # [Label, npc Node2D]
 var _combo := Combo.new()
 var _atk_left := false
@@ -194,7 +199,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	# The HD UI and world use the same resolution. The world keeps a 480×270 logical coordinate system.
+	# The HD UI and world use the same resolution. The world keeps a 608×342 logical coordinate system.
 	# Wider phones (19.5:9) see more field instead of black bars. Only here: camp and Ridge Run keep 480×270.
 	var win := get_tree().root
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -203,14 +208,17 @@ func _ready() -> void:
 	win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	$OrientationGuard/Cover/Message.add_theme_font_override("font", CJK_FONT)
 	$OrientationGuard/Cover/Message.add_theme_font_size_override("font_size", 40)
+	_player_art.visible = not _hero.available
+	%MenuButton.pressed.connect(func(): _set_menu(not _bag_button.visible))
+	_talk.get_node("%Leave").pressed.connect(_leave_talk)
+	_talk.get_node("%Service").pressed.connect(_accept_service)
 	_player.sound_requested.connect(_sfx.play)
 	_rig.follow(_player)
+	_player.landed.connect(_rig.on_landed)
 	_auto_button.toggled.connect(_on_auto_toggled)
 	_map_button.pressed.connect(_open_maps)
 	_guide_button.pressed.connect(_open_guide)
 	_skill_button.pressed.connect(_open_skills)
-	_shop_button.pressed.connect(_open_shop)
-	_job_button.pressed.connect(_open_job)
 	_bag_button.pressed.connect(_open_bag)
 	_stats_button.pressed.connect(_open_stats)
 	for close in [["BagClose", _bag_overlay], ["StatsClose", _stats_overlay], ["MapClose", _map_overlay],
@@ -311,9 +319,14 @@ func _load_landscape() -> void:
 				break
 			var art: Sprite2D = landscape.get_node(layers[i] + "/Art")
 			art.texture = load(path)
-			art.scale = Vector2.ONE * (680.0 / art.texture.get_width() if i == 0 else 1.36)
+			art.scale = Vector2.ONE * (680.0 / art.texture.get_width())
+			art.get_parent().repeat_size.x = 680.0
+			art.position.x = 340.0
+			art.flip_h = save.map in ["ridge", "mushwood"]
+			if i == 1:
+				art.position.y += {"town": -12, "summit": -25, "trail": 18, "ridge": 42, "mushwood": -50, "ruins": 10}[save.map]
 		if local:
-			landscape.modulate = Color(Sim.MAPS[save.map].tint)
+			landscape.modulate = Color(Sim.MAPS[save.map].tint) * Color("bdd6ee")
 			_map.add_child(landscape)
 		else:
 			landscape.free()
@@ -322,13 +335,128 @@ func _load_landscape() -> void:
 		_world.get_node(layer).visible = not local and (save.map != "trail" or layer in ["Near", "Closest"])
 
 
-func _npc_input(event: InputEvent, role: StringName) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed or event is InputEventScreenTouch and event.pressed:
+func _unhandled_input(event: InputEvent) -> void:
+	if _focus_layers.is_empty() and get_viewport().gui_get_focus_owner() == null and (
+			event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev")
+			or (event is InputEventJoypadButton and event.pressed and event.button_index in [
+				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_A])
+			or (in_town() and event.is_action_pressed("ui_up"))):
+		var first: Control = %MenuButton
+		if in_town():
+			for pair in _npc_tags:
+				if pair[1].name == &"Shop" and get_viewport_rect().intersects(pair[0].get_global_rect()):
+					first = pair[0]
+					break
+		first.grab_focus()
 		get_viewport().set_input_as_handled()
-		match role:
-			&"Shop": _open_shop()
-			&"Instructor": _open_job()
-			&"Waystone": _open_maps()
+		return
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if not _focus_layers.is_empty():
+		var top := _focus_layers.back() as Control
+		if top == _talk:
+			_leave_talk()
+		elif top != _death_overlay and top != _report_overlay:
+			_close(top)
+	else:
+		_set_menu(not _bag_button.visible)
+		if _bag_button.visible:
+			_bag_button.grab_focus()
+	get_viewport().set_input_as_handled()
+
+
+func _push_focus(layer: Control, initial: Control) -> void:
+	if _focus_layers.has(layer):
+		return
+	_previous_focus[layer] = get_viewport().gui_get_focus_owner()
+	if not _focus_layers.is_empty():
+		_focus_layers.back().focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	else:
+		for background: Control in [$Hud/Ui/Safe, _tags, _manual]:
+			background.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	_focus_layers.append(layer)
+	layer.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	initial.focus_mode = Control.FOCUS_ALL
+	initial.grab_focus()
+
+
+func _pop_focus(layer: Control) -> void:
+	if not _focus_layers.has(layer):
+		return
+	var previous: Control = _previous_focus.get(layer) if is_instance_valid(_previous_focus.get(layer)) else null
+	_previous_focus.erase(layer)
+	var current: bool = layer == _focus_layers.back()
+	_focus_layers.erase(layer)
+	layer.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	if not current:
+		return
+	if not _focus_layers.is_empty():
+		var top := _focus_layers.back() as Control
+		top.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		if previous == null or not top.is_ancestor_of(previous):
+			previous = top.find_first_valid_focus()
+	else:
+		for background: Control in [$Hud/Ui/Safe, _tags, _manual]:
+			background.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		if previous == null or not previous.is_visible_in_tree():
+			previous = %MenuButton
+	if previous != null and previous.is_visible_in_tree():
+		previous.grab_focus()
+
+
+func _leave_talk() -> void:
+	if _talk.visible:
+		$Hud/Ui/Safe.show()
+		_manual.visible = not auto
+	_pop_focus(_talk)
+	_talk.hide()
+
+
+func _set_menu(expanded: bool) -> void:
+	_potion_slot.visible = not expanded and not in_town()
+	_blue_slot.visible = _potion_slot.visible
+	_auto_button.visible = expanded if in_town() else not expanded
+	_map_button.visible = not expanded
+	for button in [_guide_button, _skill_button, _stats_button, _bag_button]:
+		button.visible = expanded
+	%MenuButton.text = "收起" if expanded else "選單"
+	if not expanded:
+		%MenuButton.release_focus()
+		_map_button.release_focus()
+
+
+func _npc_input(event: InputEvent, npc: Node2D) -> void:
+	if not (event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed)
+			or (event is InputEventScreenTouch and event.pressed)):
+		return
+	get_viewport().set_input_as_handled()
+	if npc.name == &"Waystone":
+		_open_maps()
+		return
+	_set_menu(false)
+	_service = npc.name
+	var shop := _service == &"Shop"
+	var lines := {
+		"town": ["林道上的蝸牛慢得很，可別小看牠們的殼。要帶幾瓶紅藥水嗎？",
+			"想走哪條路？十級起就能挑選劍士、弓箭手或法師。"],
+		"summit": ["夜裡的山路不好走。藍藥水裝足了，施法才不會半途停下。",
+			"風會告訴你箭該往哪裡去。三十級後，回來看看你的下一門本事。"]
+	}
+	_talk.get_node("%Speaker").text = npc.get_meta("tag")
+	_talk.get_node("%Message").text = BellCity.VOICES[_city.sync(Journal.book(save).wins)] + "\n" + lines[save.map][0 if shop else 1]
+	_talk.get_node("%Service").text = "逛商店" if shop else "查看轉職"
+	_talk.show()
+	_push_focus(_talk, _talk.get_node("%Service"))
+	$Hud/Ui/Safe.hide()
+	_manual.hide()
+
+
+func _accept_service() -> void:
+	_leave_talk()
+	if _service == &"Shop":
+		_open_shop()
+	else:
+		_open_job()
 
 
 func in_town() -> bool:
@@ -339,12 +467,15 @@ func in_town() -> bool:
 
 ## Instances scenes/maps/<save.map>.tscn, grades the shared parallax, spawns this player's monsters.
 func _load_map() -> void:
+	_leave_talk()
+	_set_menu(false)
 	for old in _map_slot.get_children():
 		old.free()
 	_map = load("res://scenes/maps/%s.tscn" % save.map).instantiate()
 	_map_slot.add_child(_map)
 	var data: Dictionary = Sim.MAPS[save.map]
 	_load_landscape()
+	preload("res://scripts/field/landmarks.gd").populate(_map, save.map)
 	_plat_rects.clear()
 	for body in _map.get_node("Platforms").get_children():
 		var shape: RectangleShape2D = body.get_node("CollisionShape2D").shape
@@ -367,15 +498,23 @@ func _load_map() -> void:
 			tag.text = npc.get_meta("tag")
 			tag.mouse_filter = Control.MOUSE_FILTER_STOP
 			tag.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			tag.gui_input.connect(_npc_input.bind(npc.name))
+			tag.focus_entered.connect(tag.get_node("Focus").show)
+			tag.focus_exited.connect(tag.get_node("Focus").hide)
+			tag.gui_input.connect(_npc_input.bind(npc))
+			if npc.has_node("Resident"):
+				var resident: AnimatedSprite2D = npc.get_node("Resident")
+				var doll = DOLL.instantiate()
+				npc.add_child(doll)
+				doll.position = resident.position
+				var looks := ["archer", "fighter"] if save.map == "town" else ["mage", "wind_hunter"]
+				doll.dress(looks[0 if npc.name == &"Shop" else 1])
+				resident.visible = not doll.available
 			_tags.add_child(tag)
 			_npc_tags.append([tag, npc])
 	_spawn_map()
 	_reset_combat()
 	_player.respawn_at(_start)
 	_rig.reset_to_target()
-	_shop_button.visible = in_town()
-	_job_button.visible = in_town()
 
 
 func _go(map_id: String) -> void:
@@ -383,7 +522,6 @@ func _go(map_id: String) -> void:
 	_load_map()
 	write_save()
 	_refresh_hud()
-	_show_toast(Sim.MAPS[map_id].name)
 
 
 func _spawn_map() -> void:
@@ -400,7 +538,7 @@ func _spawn_map() -> void:
 			ids.append(id)
 	var markers := _map.get_node("Spawns").get_children()
 	var map_w := float(_map.get_meta("width", 1600.0))
-	for i in mini(ids.size(), markers.size()):
+	for i in markers.size():
 		var id: String = ids[(i * 5) % ids.size()]
 		var mob := MOB_SCENE.instantiate()
 		_mobs.add_child(mob)
@@ -432,11 +570,20 @@ func _on_mob_died(mob: Node2D) -> void:
 
 # --- frame loop ----------------------------------------------------------------------------------------------
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_hero.follow(_player_art, _player.stride_distance, _combo.move, _combo.frame, Sim.weapon_family(save), delta)
 	for pair in _npc_tags:
 		var tag: Label = pair[0]
 		tag.size = tag.get_minimum_size()
-		tag.position = to_ui(pair[1].position + (pair[1].get_node("Resident").position if pair[1].has_node("Resident") else Vector2.ZERO) + Vector2(0, -52)) - Vector2(tag.size.x / 2.0, tag.size.y)
+		var npc: Node2D = pair[1]
+		var at := npc.global_position
+		if npc.has_node("FieldDoll"):
+			var doll = npc.get_node("FieldDoll")
+			at = doll.global_position
+			if doll.available:
+				doll.idle(delta, _player.global_position.x < at.x)
+		tag.position = to_ui(at + Vector2(0, -76 if npc.has_node("Resident") else -52)) - Vector2(tag.size.x / 2.0, tag.size.y)
+		tag.get_node("BodyHit").offset_bottom = to_ui(at).y - tag.position.y - tag.size.y
 
 
 func _physics_process(delta: float) -> void:
@@ -448,7 +595,7 @@ func _physics_process(delta: float) -> void:
 	_hp_bar.value = lerpf(_hp_bar.value, save.hp, w)
 	_mp_bar.value = lerpf(_mp_bar.value, save.mp, w)
 	_xp_bar.value = lerpf(_xp_bar.value, save.xp, w)
-	if save.dead:
+	if save.dead or _talk.visible:
 		_player.auto_drive = true
 		_player.drive = 0.0
 		return
@@ -619,7 +766,7 @@ func _nearest_in_range() -> Node2D:
 	return best
 
 
-## Keep a jump committed until landing, then reacquire the closest living monster.
+## Reacquire on landing. Keep a jump committed through the apex.
 func _pick_target() -> Node2D:
 	var best: Node2D
 	var best_cost := INF
@@ -672,11 +819,13 @@ func _start_attack(left: bool) -> void:
 	_weapon.texture = _icon(key)
 	_weapon.offset = Vector2.ZERO
 	_weapon.modulate = Color(Sim.ITEMS[key].tint)
-	_weapon.show()
+	_weapon.visible = not _hero.available
 	_pose_weapon()
 	_cast_fx.begin(_cast_style, _combo.move, _weapon.modulate, _weapon.global_position)
 	if _cast_style.delivery != Style.Delivery.BLADE and _combo.move.launch_frame == 0:
 		_launch_flight()
+	if _cast_style.delivery != Style.Delivery.BLADE:
+		%StrikeAccents.emit(_cast_skill, _weapon.global_position, -1.0 if left else 1.0, _cast_style.effect_color, _cast_style.delivery, false)
 	_cast_serial += 1
 	_player_art.scale = Vector2(0.94, 1.06)
 	_sfx.play(&"swing")
@@ -725,6 +874,8 @@ func _reset_combat() -> void:
 	_cast_serial = 0
 	_hide_weapon()
 	_cast_fx.clear()
+	%StrikeAccents.events.clear()
+	%StrikeAccents.queue_redraw()
 	_clear_combo_count()
 	_spark.emitting = false
 	_spark.hide()
@@ -754,15 +905,15 @@ func _swing_blade(move: Move, strike: int) -> void:
 	if not move.cast_variants.is_empty():
 		angle += deg_to_rad(move.cast_variants[posmod(_cast_serial - 1, move.cast_variants.size())])
 	var half_angle := deg_to_rad(_cast_style.blade_half_angle)
-	var origin := _player.global_position + Vector2(0.0, -17.0)
-	var targets := AttackPath.blade(_mobs.get_children(), origin, dir, angle, half_angle, _cast_style.reach)
+	var origin := _weapon.global_position
 	_cast_fx.blade(origin, dir, angle, _cast_style.reach, half_angle)
-	if targets.is_empty():
+	var contacts := _cast_fx.blade_contacts(_mobs.get_children())
+	if contacts.is_empty():
 		return
-	targets.resize(mini(move.targets, targets.size()))
-	var offset := move.strike_offsets[strike] if strike < move.strike_offsets.size() else Vector2(0, -15)
-	var contact := targets[0].global_position + Vector2(offset.x * dir, offset.y)
-	_apply_strike(move, strike, targets, origin.x, contact)
+	var targets: Array[Mob] = []
+	for i in mini(move.targets, contacts.size()):
+		targets.append(contacts[i].mob)
+	_apply_strike(move, strike, targets, origin.x, contacts[0].point)
 
 
 func _advance_ranged(move: Move, frame: int, strike_at_frame: int) -> void:
@@ -869,10 +1020,13 @@ func _apply_strike(move: Move, strike: int, targets: Array[Mob], from_x: float, 
 		hit_count += result.count
 	if hit_count == 0:
 		return
+	%StrikeAccents.emit(_cast_skill, spark_at, -1.0 if _atk_left else 1.0, _cast_style.effect_color, _cast_style.delivery, true)
 	_combo_hits += hit_count
 	_combo_left = COMBO_SECONDS
 	_combo_count.text = "%d HIT COMBO!" % _combo_hits
 	_combo_count.visible = _combo_hits > 1
+	if _combo_count.visible and not _rig.reduced_motion and (_combo_hits == 2 or _combo_hits % 5 < hit_count):
+		UiAnim.burst(_combo_count, Color("ffdc87"), 6, 85.0)
 	_spark.global_position = spark_at
 	_spark.color = Color(1, 0.6, 0.35) if _cast_skill != "" or crit else Color(1, 0.92, 0.65)
 	_spark.amount = 18 if _cast_skill != "" or crit else 10
@@ -886,11 +1040,11 @@ func _apply_strike(move: Move, strike: int, targets: Array[Mob], from_x: float, 
 	_player_art.speed_scale = 0.0
 	_player_art.scale = Vector2(1.12, 0.9)
 	if killed:
-		_rig.shake(Vector2.RIGHT, 2.8, 0.16, 26.0)
+		_rig.shake(Vector2.LEFT if _atk_left else Vector2.RIGHT, 2.8, 0.16, 26.0)
 		_rig.play_zoom_punch(0.036)
 		_haptics.buzz(1)
 	elif crit:
-		_rig.shake(Vector2.RIGHT, 2.0, 0.11, 30.0)
+		_rig.shake(Vector2.LEFT if _atk_left else Vector2.RIGHT, 2.0, 0.11, 30.0)
 		_rig.play_zoom_punch(0.028)
 		_haptics.buzz(0)
 	elif _cast_skill != "":
@@ -988,20 +1142,8 @@ func _mob_hits_player(mob: Node2D, heavy := false, lunge := true) -> void:
 func _on_kill(mob: Node2D) -> void:
 	_sfx.play(&"kill")
 	var r := Sim.kill_rewards(mob.mob_id, _rng, save)
-	var g := Sim.gain(save, r)
-	_spawn_drops(mob.position, r, g)
+	var g := _award_kill(mob.position, r)
 	_pop("+%d EXP" % r.xp, mob.position + Vector2(0, -52), "exp", 0.15)
-	if r.meso > 0:
-		_pop("+%d 楓幣" % r.meso, mob.position + Vector2(0, -62), "meso", 0.25)
-		_sfx.play(&"coin")
-	for key in r.items:
-		if g.lost.has(key):
-			_show_toast("背包滿了：%s 沒撿到" % Sim.ITEMS[key].name)
-		elif not Sim.is_gear(key) and Sim.ITEMS[key].kind != "etc":
-			_show_toast("撿到 %s ×%d" % [Sim.ITEMS[key].name, r.items[key]])
-	for piece in r.gear:
-		if not g.lost.has(piece.id):
-			_show_toast("撿到 %s（%s）" % [Sim.ITEMS[piece.id].name, _roll_text(piece)])
 	if g.equipped:
 		_show_toast("裝備了 %s！" % Sim.ITEMS[g.equipped].name)
 		UiAnim.burst(_toast)
@@ -1015,15 +1157,46 @@ func _on_kill(mob: Node2D) -> void:
 			extra += "　AP +%d" % save.ap
 		if save.sp > 0:
 			extra += "　SP +%d" % save.sp
-		_show_toast("升到 Lv.%d" % save.lv + extra)
-		UiAnim.burst(_level)
+		if not mob.is_boss:
+			_show_toast("升到 Lv.%d" % save.lv + extra)
+		UiAnim.burst(_hp_bar)
 	_target = null
 	_engaged = null
 	_refresh_hud()
 
 
-func _spawn_drops(at: Vector2, r: Dictionary, g: Dictionary) -> void:
-	LootSpawner.spawn_kill_drops(_drops, at, r, g, _player, _rng, _icon, func(): _sfx.play(&"coin"))
+func _award_kill(at: Vector2, r: Dictionary) -> Dictionary:
+	LootSpawner.spawn_kill_drops(_drops, at, r, _player, _icon, _claim_drop, _sfx.play, _rig.reduced_motion)
+	return Sim.gain(save, {"kills": r.kills, "species": r.get("species", {}),
+		"xp": r.xp, "job_xp": r.job_xp, "meso": 0, "items": {}})
+
+
+func _claim_drop(reward: Dictionary) -> bool:
+	if save.dead:
+		return false
+	var result := Sim.gain(save, reward)
+	if not result.lost.is_empty():
+		if not reward.has("warned"):
+			_show_toast("背包已滿，整理後靠近可再撿取")
+			reward.warned = true
+		reward.items = result.lost
+		return false
+	if reward.meso > 0:
+		_pop("+%d 楓幣" % reward.meso, _player.position + Vector2.UP * 62, "meso")
+	elif result.equipped:
+		_show_toast("裝備了 %s！" % Sim.ITEMS[result.equipped].name)
+	elif reward.has("gear"):
+		var piece: Dictionary = reward.gear[0]
+		_show_toast("撿到 %s（%s）" % [Sim.ITEMS[piece.id].name, _roll_text(piece)])
+	elif result.sale_meso > 0:
+		_show_toast("自動出售 +%d 楓幣" % result.sale_meso)
+	else:
+		var key: String = reward.items.keys()[0]
+		_pop("+%s ×%d" % [Sim.ITEMS[key].name, reward.items[key]], _player.position + Vector2.UP * 47, "exp")
+	_refresh_hud()
+	if _bag_overlay.visible:
+		_fill_bag()
+	return true
 
 
 func _on_boss_defeated(mob: Node2D) -> void:
@@ -1035,10 +1208,13 @@ func _on_boss_defeated(mob: Node2D) -> void:
 		bonus_items["warden_crown"] = 1
 	var br := {"kills": 0, "xp": Sim.MOBS[mob.mob_id].xp * 5, "job_xp": Sim.mob_job_xp(mob.mob_id) * 5,
 		"meso": bonus_meso, "items": bonus_items, "gear": bonus_gear}
-	var bg := Sim.gain(save, br)
-	_spawn_drops(mob.position, br, bg)
+	_award_kill(mob.position + Vector2.RIGHT * 14, br)
 	_sfx.play(&"levelup")
-	_show_toast("擊敗 %s！楓幣 +%d" % [mob.boss_name, bonus_meso])
+	var chapter := _city.sync(Journal.book(save).wins)
+	if win.first:
+		_show_toast("五鐘齊鳴，浮城歸航" if chapter == BellCity.FLOORS.size() else "鐘樓已點亮・下一站 " + Sim.MAPS[BellCity.FLOORS[chapter]].name)
+	else:
+		_show_toast("擊敗 %s！掉落 %d 楓幣" % [mob.boss_name, bonus_meso])
 	UiAnim.burst(_toast)
 	write_save()
 
@@ -1170,7 +1346,24 @@ func _row(list: Container, title: String, detail: String, action: String, enable
 	return row
 
 
+func _restore_row_focus(list: Container, index: int, action: StringName) -> void:
+	if not list.is_visible_in_tree() or _focus_layers.is_empty() or not _focus_layers.back().is_ancestor_of(list):
+		return
+	if index < list.get_child_count():
+		var button := list.get_child(index).get_node_or_null(NodePath(action)) as Button
+		if button and button.is_visible_in_tree() and not button.disabled:
+			button.grab_focus()
+			return
+	var overlay: Control = _focus_layers.back()
+	var fallback := get_node_or_null("%" + String(overlay.name).trim_suffix("Overlay") + "Close") as Control
+	if fallback:
+		fallback.grab_focus()
+
+
 func _clear(list: Container) -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused and focused.get_parent() and focused.get_parent().get_parent() == list:
+		_restore_row_focus.call_deferred(list, focused.get_parent().get_index(), focused.name)
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
@@ -1196,7 +1389,11 @@ func _fill_maps() -> void:
 		var here: bool = id == save.map
 		var locked: bool = save.lv < m.min_lv
 		var action := "目前" if here else ("Lv.%d 解鎖" % m.min_lv if locked else "前往")
-		_row(_map_list, "%s　Lv.%d+" % [m.name, m.min_lv], detail, action, not here and not locked, _pick_map.bind(id))
+		var title: String = m.name if id == "town" else "%s　Lv.%d+" % [m.name, m.min_lv]
+		var floor_index := BellCity.FLOORS.find(id)
+		if floor_index >= 0:
+			title = "第 %d 層・%s" % [floor_index + 1, title]
+		_row(_map_list, title, detail, action, not here and not locked, _pick_map.bind(id))
 
 
 func _pick_map(id: String) -> void:
@@ -1241,6 +1438,13 @@ func _fill_guide() -> void:
 				_row(list, "%s　Lv.%d" % [Sim.MOBS[mob_id].name, Sim.MOBS[mob_id].lv],
 					"擊殺 %d・卡片 %d / %d" % [kills, rank, Journal.CARD_CAP], "", false, func(): pass)
 		"quests":
+			var chapter := _city.sync(book.wins)
+			var next: String = "歸城" if chapter == BellCity.FLOORS.size() else Sim.MAPS[BellCity.FLOORS[chapter]].name
+			_row(list, "浮城鐘記・" + next, BellCity.VOICES[chapter], "", false, func(): pass)
+			for i in BellCity.FLOORS.size():
+				var floor_id: String = BellCity.FLOORS[i]
+				if book.wins.get(floor_id, 0):
+					_row(list, "商隊遺跡・第 %d 層" % (i + 1), BellCity.TRACES[i], "", false, func(): pass)
 			for qid in Journal.QUESTS:
 				var q: Array = Journal.QUESTS[qid]
 				var cur: int = int(book.quests.get(qid, 0))
@@ -1718,6 +1922,10 @@ func _take_job(index: int) -> void:
 # --- other UI ------------------------------------------------------------------------------------------------
 
 func _on_auto_toggled(on: bool) -> void:
+	# Give Space back to jumping after clicking the mode toggle.
+	_auto_button.release_focus()
+	if in_town():
+		_set_menu(false)
 	auto = on
 	_combo.buffered = false
 	_auto_button.text = "自動中" if on else "手動"
@@ -1899,11 +2107,26 @@ func _overlay_panel(overlay: Control) -> Control:
 ## Opens an overlay: dim fades in, the panel grows from its center (TRANS_BACK), children follow in order
 ## (ContainerTween on the panel's rows), with a lower-pitched open sound. UI standard §6.
 func _open(overlay: Control, dim_alpha: float) -> void:
+	_set_menu(false)
+	_leave_talk()
 	var dim: ColorRect = overlay.get_node("Dim")
 	var panel := _overlay_panel(overlay)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.show()
+	var entry := _report_claim if overlay == _report_overlay else _revive_button
+	if overlay == _guide_overlay:
+		entry = _guide_overlay.get_node("%Close")
+	elif overlay != _death_overlay and overlay != _report_overlay:
+		entry = get_node("%" + String(overlay.name).trim_suffix("Overlay") + "Close")
+	if overlay == _shop_overlay or overlay == _map_overlay:
+		var list: Container = _shop_list if overlay == _shop_overlay else _map_list
+		for row in list.get_children():
+			var action := row.get_node("%Action") as Button
+			if action.visible and not action.disabled:
+				entry = action
+				break
+	_push_focus(overlay,entry)
 	UiAnim.enable(panel)
 	panel.modulate.a = 1.0
 	var t := _overlay_transition(overlay)
@@ -1915,6 +2138,7 @@ func _open(overlay: Control, dim_alpha: float) -> void:
 
 ## Closes an overlay: shrinks to the center and fades; clicks pass through while it animates.
 func _close(overlay: Control) -> void:
+	_pop_focus(overlay)
 	var dim: ColorRect = overlay.get_node("Dim")
 	var panel := _overlay_panel(overlay)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1936,6 +2160,7 @@ func _overlay_transition(overlay: Control) -> Tween:
 
 
 func _refresh_hud(snap := false) -> void:
+	_hero.dress(save.job, save.equip.has("hat"))
 	var need := Sim.xp_to_next(save.lv)
 	var top := Sim.max_hp(save)
 	%JobXpBar.max_value = Sim.job_xp_to_next(save.job_lv)
@@ -1953,19 +2178,28 @@ func _refresh_hud(snap := false) -> void:
 		_mp_bar.value = save.mp
 		_xp_bar.value = save.xp
 	_meso.text = "楓幣 %d" % save.meso
-	_stats_button.text = "能力" + (" +%d" % save.ap if save.ap > 0 else "")
+	_stats_button.text = "狀態" + (" +%d" % save.ap if save.ap > 0 else "")
 	_skill_button.text = "技能" + (" +%d" % save.sp if save.sp > 0 else "")
 	var can_advance := Sim.job_options(save).any(func(o): return o.ok)
-	_job_button.text = "轉職！" if can_advance else "轉職"
 	var guide_ready := Journal.can_summon_boss(save, save.map) or Journal.QUESTS.keys().any(func(q): return Journal.quest_ready(save, q))
 	_guide_button.text = "手冊！" if guide_ready else "手冊"
 	_potion_slot.get_node("%Count").text = str(save.bag.get("potion", 0))
 	_blue_slot.get_node("%Count").text = str(save.bag.get("blue_potion", 0))
+	var book := Journal.book(save)
+	_city.sync(book.wins)
 	_map_name.text = Sim.MAPS[save.map].name
 	if in_town():
-		_rate.text = "城鎮：商店・轉職" + ("（可以轉職了）" if can_advance else "")
+		_rate.text = "點選居民交談" + ("（可以轉職了）" if can_advance else "")
 		return
-	_rate.text = "約 %d 經驗／時・%s" % [roundi(Sim.xp_rate(save, save.map)), _potion_rate(Sim.kill_rate(save, save.map))]
+	_map_name.text = "第 %d 層・%s" % [BellCity.FLOORS.find(save.map) + 1, Sim.MAPS[save.map].name]
+	if is_instance_valid(_boss_mob) and _boss_mob.alive:
+		_rate.text = _boss_mob.boss_name
+	elif Journal.can_summon_boss(save, save.map):
+		_rate.text = "手冊可召喚守層者"
+	elif book.wins.get(save.map, 0):
+		_rate.text = "鐘樓已點亮"
+	else:
+		_rate.text = "守層者 %d / %d" % [book.charge.get(save.map, 0), Journal.CHARGE]
 
 
 ## "紅水 N／時" plus blue potions when skills burn them.

@@ -11,9 +11,9 @@ extends Node3D
 		pitch_degrees = clampf(value, -52.0, -18.0)
 		_apply_camera()
 
-@export_range(16.0, 82.0, 0.5) var distance: float = 34.0:
+@export_range(16.0, 138.0, 0.5) var distance: float = 64.0:
 	set(value):
-		distance = clampf(value, 16.0, 82.0)
+		distance = clampf(value, 16.0, 138.0)
 		_apply_camera()
 
 @export var dof_enabled: bool = true:
@@ -46,7 +46,7 @@ extends Node3D
 		outline_strength = clampf(value, 0.0, 1.0)
 		_apply_pixel_post()
 
-var _target_distance: float = 34.0
+var _target_distance: float = 64.0
 var _tilt_pivot: Node3D = null
 var _camera: Camera3D = null
 var _pixel_post_mesh: MeshInstance3D = null
@@ -91,23 +91,25 @@ func get_camera() -> Camera3D:
 
 
 func zoom_by(delta_distance: float) -> void:
-	_target_distance = clampf(_target_distance + delta_distance, 16.0, 82.0)
+	_target_distance = clampf(_target_distance + delta_distance, 16.0, 138.0)
 
 
 func zoom_factor(factor: float) -> void:
 	if factor <= 0.01:
 		return
-	_target_distance = clampf(_target_distance / factor, 16.0, 82.0)
+	_target_distance = clampf(_target_distance / factor, 16.0, 138.0)
 
 
 func set_distance_immediate(dist: float) -> void:
-	_target_distance = clampf(dist, 16.0, 82.0)
+	_target_distance = clampf(dist, 16.0, 138.0)
 	distance = _target_distance
 
 
 func _apply_camera() -> void:
 	if _tilt_pivot != null:
-		_tilt_pivot.rotation_degrees.x = pitch_degrees
+		var wide := smoothstep(77.0, 126.0, distance)
+		_tilt_pivot.rotation_degrees.x = lerpf(pitch_degrees, -21.0, wide)
+		_tilt_pivot.position.y = -4.8 * wide
 	if _camera != null:
 		_camera.fov = fov_degrees
 		_camera.position = Vector3(0.0, 0.0, distance)

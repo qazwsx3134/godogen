@@ -6,6 +6,9 @@ var _count := 0
 
 
 func _ready() -> void:
+	preload("res://scripts/motion_options.gd").connect_buttons(%Menu/Items/Audio, %Menu/Items/Video)
+	%Draw.grab_focus(true)
+	%Long.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/fantasy_demo.tscn"))
 	%Plus.pressed.connect(func():
 		_count += 1
 		%Counter.text = str(_count))

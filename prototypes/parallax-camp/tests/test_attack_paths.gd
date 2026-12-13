@@ -17,7 +17,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_open_field()
+	_expect(not _field.get_node("%Level").is_visible_in_tree(), "level stays in character sheet")
+	_expect(_field.get_node("%StatsOverlay").is_ancestor_of(_field.get_node("%JobXpBar")), "job progression in stats")
 	_test_blade()
+	_test_rendered_arc()
 	_expect(Sim.advance(_field.save, "archer"), "fixture learns to use a bow")
 	_test_arrow()
 	_test_piercing()
@@ -159,3 +162,22 @@ func _test_spell() -> void:
 	var effect: Node2D = _field.get_node("%CastEffect").get_node("%Front")
 	_expect(hp_after_first < 10000 and _mob.hp == hp_after_first and newcomer.hp < 10000 and effect.global_position.is_equal_approx(blast),
 		"the second spell pulse stays at the impact point and checks who is inside at that time")
+
+func _test_rendered_arc() -> void:
+	_place(Vector2.ZERO)
+	var fx: Node2D = _field._cast_fx
+	var subjects: Array[Node] = [_mob]
+	_mob.hurt_radius = 1
+	var origin := Vector2(400,160)
+	fx.blade(origin, 1, PI/2, 40, PI/4)
+	_mob.global_position = origin - _mob.hurt_offset
+	_expect(fx.blade_contacts(subjects).is_empty(), "hollow blade centre misses")
+	_mob.global_position.y += 30
+	_expect(fx.blade_contacts(subjects).size() == 1, "rotated blade hits away from hero")
+	fx.get_node("%Front").global_position.x += 60
+	_expect(fx.blade_contacts(subjects).is_empty(), "damage follows displaced artwork")
+	_mob.global_position.x += 60
+	_expect(fx.blade_contacts(subjects).size() == 1, "moved artwork hits at new location")
+	fx.clear()
+	_expect(fx.blade_contacts(subjects).is_empty(), "hidden blade cannot hit")
+	_mob.hurt_radius = 12

@@ -34,6 +34,7 @@ func set_item(tex: Texture2D, n: int) -> void:
 
 func set_selected(on: bool) -> void:
 	_selected = on
+	queue_redraw()
 	self_modulate = Color(1.0, 0.85, 0.55) if on else Color.WHITE
 	_kick(Vector2.ONE * (1.1 if on else 1.0), -6.0 if on else 0.0)
 
@@ -47,9 +48,18 @@ func _hover(entered: bool) -> void:
 func _kick(to_scale: Vector2, to_y: float) -> void:
 	if _tween:
 		_tween.kill()
+	if UiAnim.motion_scale <= 0.0:
+		offset_transform_scale = Vector2.ONE
+		offset_transform_position = Vector2.ZERO
+		return
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if to_scale != Vector2.ONE and to_y == 0.0 and not _selected and to_scale.x != to_scale.y:
 		offset_transform_scale = to_scale  # 擠壓後彈回
 		to_scale = Vector2.ONE
 	_tween.tween_property(self, "offset_transform_scale", to_scale, 0.12)
 	_tween.tween_property(self, "offset_transform_position:y", to_y, 0.12)
+
+
+func _draw() -> void:
+	if _selected:
+		preload("res://scripts/selection_mark.gd").paint(self)

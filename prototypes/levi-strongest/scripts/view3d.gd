@@ -106,6 +106,17 @@ func setup(run: Node2D) -> void:
 	var ground: ShaderMaterial = %Ground.material_override.duplicate()
 	%Ground.material_override = ground
 	ground.set_shader_parameter(&"decals", decals.get_texture())
+	var field_m: Vector2 = main.playfield.size / Look.PX_PER_M
+	var ground_mesh := (%Ground.mesh as PlaneMesh).duplicate() as PlaneMesh
+	ground_mesh.size = field_m
+	%Ground.mesh = ground_mesh
+	ground.set_shader_parameter(&"tiles", field_m / 6.0)
+	var outside_mesh := ($Outside.mesh as PlaneMesh).duplicate() as PlaneMesh
+	outside_mesh.size = field_m + Vector2(160.0, 200.0)
+	$Outside.mesh = outside_mesh
+	var wall_scale: Vector3 = %Walls.scale
+	%Walls.scale = Vector3(wall_scale.x * field_m.x / 67.5, wall_scale.y, wall_scale.z * field_m.y / 120.0)
+	$Sun.directional_shadow_max_distance = maxf($Sun.directional_shadow_max_distance, field_m.y + 40.0)
 	Look.bodies_2d = false
 	Look.in_3d = true
 	if has_node("GiantForest"):
@@ -119,14 +130,18 @@ func setup(run: Node2D) -> void:
 		$Sun.light_color = Color("ffcc99")
 		$Sun.light_energy = 0.78
 		ground.set_shader_parameter(&"courtyard", true)
+		tree_height = 42.0
 		$GroundDeco.hide()
-		for tower in $Maria.get_children():
-			if tower.scene_file_path.ends_with("tower-square.glb"):
-				for mesh in tower.find_children("*", "MeshInstance3D", true, false):
-					mesh.material_override = wall_material
 	var bumpers: Array = main.bumpers.get_children()
 	for i in bumpers.size():
-		var prefab: PackedScene = preload("res://assets/models/mini-dungeon/column.glb") if has_node("Maria") else TREES[i % 2]
+		if bumpers[i].get_meta(&"building_obstacle", false):
+			# The paired house scene is already the 3D landmark; keep only its gameplay footprint here.
+			_trees.append(null)
+			_tree_flash.append(null)
+			_tree_meshes.append([])
+			_tree_fade.append(0.0)
+			continue
+		var prefab: PackedScene = TREES[i % 2]
 		var tree := prefab.instantiate() as Node3D
 		%Trees.add_child(tree)
 		tree.position = to3(bumpers[i].global_position)
@@ -136,8 +151,6 @@ func setup(run: Node2D) -> void:
 		flash.shader = FLASH
 		var meshes := tree.find_children("*", "MeshInstance3D", true, false)
 		for mi: MeshInstance3D in meshes:
-			if has_node("Maria"):
-				mi.material_override = wall_material
 			mi.material_overlay = flash
 		_trees.append(tree)
 		_tree_flash.append(flash)
@@ -169,9 +182,6 @@ func _exit_tree() -> void:
 ## Trunk as wide as the 2D bumper circle, height from tree_height (so the giant trees stretch the Kenney model up).
 func _tree_scale(i: int) -> Vector3:
 	var r: float = main.bumpers.get_child(i).radius()
-	if has_node("Maria"):
-		var width := r / Look.PX_PER_M / 0.25
-		return Vector3(width, 12.0 if i < 2 else 6.0, width)
 	var xz: float = r / Look.PX_PER_M / TRUNK_RADIUS[i % 2]
 	return Vector3(xz, tree_height * r / 22.0 / TREE_MODEL_HEIGHT[i % 2], xz)
 
@@ -225,7 +235,12 @@ func set_top_down(on: bool) -> void:
 			for surface in branch.mesh.get_surface_count():
 				if branch.mesh.surface_get_material(surface) == LEAVES:
 					branch.set_surface_override_material(surface, NO_LEAVES if on else null)
+		var distant_canopies := $GiantForest.get_node_or_null("DistantCanopies") as MultiMeshInstance3D
+		if distant_canopies:
+			distant_canopies.visible = not on
 	for t in _trees.size():  # from above the crowns would cover half the arena and the titans under it
+		if _trees[t] == null:
+			continue
 		for mi: MeshInstance3D in _tree_meshes[t]:
 			mi.material_overlay = null if on else _tree_flash[t]  # the hit flash would still paint the hidden crown
 			for i in mi.mesh.get_surface_count():
@@ -265,6 +280,8 @@ func _process(delta: float) -> void:
 	camera.h_offset = shake.x
 	camera.v_offset = -shake.y
 	for i in _trees.size():  # a bumped tree flashes and squashes
+		if _trees[i] == null:
+			continue
 		var b: Node2D = main.bumpers.get_child(i)
 		_tree_flash[i].set_shader_parameter(&"flash", b._flash * 0.5)
 		_trees[i].scale = _tree_scale(i) * Vector3(1.0 + 0.15 * b._flash, 1.0 - 0.02 * b._flash, 1.0 + 0.15 * b._flash)
@@ -361,10 +378,11 @@ func _sync_levi() -> void:
 	if pitch != 0.0:
 		var pivot := waist_socket(0.0) - _levi.global_position
 		_levi.global_position += pivot.rotated(_levi.global_basis.x.normalized(), -pitch) - pivot
-	# Waist gas: puffs back from his hips while the reel pulls (not while a hook is still flying out). Too small to
-	# read from the top-down height.
-	var back := -Vector3(_facing.x, 0.0, _facing.y).normalized()
-	gas_jet.emitting = p.state == p.State.FLYING and p.hook_wait <= 0.0 and p.gas > 0.0
+	var jet: Vector2 = p.jet_direction() if flying else _facing
+	var back := -Vector3(jet.x, 0.0, jet.y).normalized()
+	# Both canisters vent throughout a flight, including the short hook-launch phase. The hook's creep is a reel
+	# delay, not a reason for the ODM gear to look inert.
+	gas_jet.emitting = p.state == p.State.FLYING and p.gas > 0.0
 	gas_jet.global_position = waist_socket(-1.0) + back * 0.12
 	%GasJetRight.global_position = waist_socket(1.0) + back * 0.12
 	%GasJetRight.emitting = gas_jet.emitting
@@ -423,6 +441,8 @@ func _fade_trees(delta: float) -> void:
 	var eye := Vector2(camera.global_position.x, camera.global_position.z)
 	var to_levi := Vector2(_levi.position.x, _levi.position.z) - eye
 	for i in _trees.size():
+		if _trees[i] == null:
+			continue
 		var at := Vector2(_trees[i].position.x, _trees[i].position.z) - eye
 		var t := clampf(at.dot(to_levi) / maxf(to_levi.length_squared(), 0.01), 0.0, 1.0)
 		var reach: float = main.bumpers.get_child(i).radius() / Look.PX_PER_M * 2.5  # about the canopy radius

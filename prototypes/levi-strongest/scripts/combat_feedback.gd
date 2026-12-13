@@ -45,6 +45,12 @@ var _swing_side := 1.0
 var _whirl_left := 0.0
 var _cables: Array[Line2D] = []
 var _cable_reach := 0.0
+var _latched := false
+var _tension := 0.0
+@export var reduced_motion := false:
+	set(value):
+		reduced_motion = value
+		shake.shake_scale = 0.0 if value else 1.0
 var _cracks: Array[Sprite2D] = []
 var _crack_next := 0
 
@@ -59,10 +65,13 @@ func setup(config: CombatConfig, combat_clock: Node, levi: CharacterBody2D, wave
 	hits = pixel_fx
 	sfx = sounds
 	shake.camera = camera
+	shake.max_offset = Vector2(18, 13)
+	shake.decay = 2.8
 	player.enemy_hit.connect(_on_enemy_hit)
 	player.enemy_killed.connect(_on_enemy_killed)
 	player.bounced.connect(_on_bounced)
 	player.pursued.connect(_on_pursued)
+	player.hook_fired.connect(_reset_tension.unbind(1))
 	player.blocked.connect(_on_blocked)
 	player.blade_swapped.connect(func(left: int) -> void:
 		popup(player.global_position + Vector2(0, -30), "換刀（剩 %d）" % left if left > 0 else "最後一把刀", Color(0.85, 0.92, 1.0), 22)
@@ -110,8 +119,14 @@ func _update_whirl(delta: float) -> void:
 ## Grapple: a pair of steel cables (the ODM gear's two hooks, 1 m apart) to the anchor fired at each launch and
 ## bounce, or to the titan a pursuit hooked. They shoot out, hold while Levi reels and fade when he lets go.
 ## The anchor's cables reach it exactly when the reel starts (player.hook_wait); the pursuit's take 0.07 s.
-func clear_cables() -> void:
+func _reset_tension() -> void:
 	_cable_reach = 0.0
+	_latched = false
+	_tension = 0.0
+
+
+func clear_cables() -> void:
+	_reset_tension()
 	for cable in _cables:
 		cable.clear_points()
 		cable.modulate.a = 0.0
@@ -120,13 +135,17 @@ func clear_cables() -> void:
 func _update_cables(delta: float) -> void:
 	var target: Node2D = player.hook_target if is_instance_valid(player.hook_target) else null
 	var on: bool = target != null or player.anchored
+	if on:
+		on = player.global_position.distance_to(target.global_position if target else player.anchor) <= cfg.rope_max_length
 	if _cables.is_empty():
 		if not on:
 			return
 		for i in 2:
 			var c := Line2D.new()
-			c.width = 2.5
-			c.default_color = Color(0.85, 0.9, 0.95)
+			c.width = 3.0
+			c.antialiased = true
+			# ODM cables are dark braided steel; the pale hook spark carries the readability instead of a glowing rope.
+			c.default_color = Color("26313a")
 			(screen_layer if project.is_valid() else fx).add_child(c)
 			_cables.append(c)
 	if not on:
@@ -134,9 +153,16 @@ func _update_cables(delta: float) -> void:
 			c.modulate.a = maxf(c.modulate.a - delta * 6.0, 0.0)
 		return
 	var b: Vector2 = target.global_position if target else player.anchor
-	var lift: float = Look.HEIGHT.get(target.kind, 1.5) * 0.75 if target else ANCHOR_LIFT
+	var torso: Node2D = target if target else player.titan_anchor
+	var lift: float = Look.HEIGHT.get(torso.kind, 1.5) * 0.75 if is_instance_valid(torso) else ANCHOR_LIFT
 	_cable_reach = minf(_cable_reach + delta / 0.07, 1.0)
-	var reach: float = _cable_reach if target else 1.0 - clampf(player.hook_wait / maxf(cfg.hook_fire_time, 0.001), 0.0, 1.0)
+	var reach: float = _cable_reach if target else minf(_cable_reach, 1.0 - clampf(player.hook_wait / maxf(cfg.hook_fire_time, 0.001), 0.0, 1.0))
+	_tension = maxf(0.0, _tension - delta / 0.14)
+	if reach >= 1.0 and not _latched:
+		_latched = true
+		_tension = 1.0
+		sfx.play(&"catch_body" if is_instance_valid(torso) else &"catch_wood")
+	var glint := 0.0 if reduced_motion else _tension * _tension
 	var a: Vector2 = player.global_position
 	var side := (b - a).normalized().orthogonal() * Look.PX_PER_M * 0.5
 	for i in 2:
@@ -145,6 +171,8 @@ func _update_cables(delta: float) -> void:
 		if project.is_valid():
 			from = socket_screen.call(i * 2 - 1)
 			tip = project.call(tip, lift)
+		_cables[i].default_color = Color("26313a").lerp(Color("94abb9"), glint)
+		_cables[i].width = 3.0 + 1.1 * glint
 		_cables[i].points = PackedVector2Array([from, from.lerp(tip, reach)])
 		# The anchor can sit behind the 3D camera for a moment after a bounce (projected far off screen): hide it.
 		_cables[i].modulate.a = 0.0 if tip.x < -5000.0 or from.x < -5000.0 else 1.0
@@ -252,6 +280,8 @@ func _on_enemy_hit(target_id: int, damage: float, at: Vector2) -> void:
 	hits.spark(at, dir, &"hit", 6 if critical else 4)
 	hits.star(at, &"hit", critical)
 	sfx.play(&"hit", 0.0)
+	if critical:
+		sfx.play(&"heavy")
 	var now := Time.get_ticks_msec()
 	var stack: Array = _stacks.get(target_id, [-1, -STACK_WINDOW_MS])
 	stack = [stack[0] + 1 if now - stack[1] < STACK_WINDOW_MS else 0, now]
@@ -291,7 +321,7 @@ func _on_bounced(at: Vector2, bumper: bool) -> void:
 
 
 func _on_pursued(from: Vector2, to: Vector2) -> void:
-	_cable_reach = 0.0
+	_reset_tension()
 	hits.spark(from, (from - to).normalized(), &"smoke", 5)
 	hits.spark(from, (to - from).normalized(), &"ice", 4)
 	sfx.play(&"pursuit", 0.0)

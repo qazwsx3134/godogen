@@ -3,10 +3,11 @@ render_mode cull_back;
 
 // 附圖風格連續清澈水塘（不透明渲染確保 100% 永不隱形！）：
 // 莫蘭迪青綠水色 + 細緻同心水波圓環 + 柔和陽光閃光 + 自然水岸泛白微沫
+uniform vec2 cursor = vec2(-2.0);
 uniform float grid_cells = 12.0;
 uniform float pixels_per_cell = 22.0;
-uniform vec4 shallow_color : source_color = vec4(0.36, 0.66, 0.66, 1.0);
-uniform vec4 deep_color : source_color = vec4(0.20, 0.46, 0.52, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.21, 0.52, 0.49, 1.0);
+uniform vec4 deep_color : source_color = vec4(0.09, 0.33, 0.34, 1.0);
 uniform vec4 ripple_color : source_color = vec4(0.84, 0.96, 0.95, 1.0);
 
 void fragment() {
@@ -31,6 +32,7 @@ void fragment() {
 	col = mix(col, ripple_color.rgb, clamp(fine_ring * 0.62 + shimmer * 0.32, 0.0, 1.0));
 
 	ALBEDO = col;
+	EMISSION = vec3(0.09,0.16,0.14) * (1.0 - smoothstep(0.39,0.48,length(world_uv-cursor)));
 	ROUGHNESS = 0.16;
 	METALLIC = 0.06;
 }

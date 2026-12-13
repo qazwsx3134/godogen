@@ -3,6 +3,7 @@ extends "res://addons/proto_kit/test_kit.gd"
 ## Run: Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --script res://tests/test_island_poc.gd
 
 const TEST_SAVE_PATH: String = "user://test_cozy_isle_poc_v1.json"
+const TEST_STARTER_SAVE_PATH: String = "user://test_cozy_isle_starter_v1.json"
 
 
 func _init() -> void:
@@ -11,6 +12,7 @@ func _init() -> void:
 
 func _run() -> void:
 	IslandSave.delete_save(TEST_SAVE_PATH)
+	IslandSave.delete_save(TEST_STARTER_SAVE_PATH)
 
 	var main_packed: PackedScene = load("res://scenes/main.tscn") as PackedScene
 	_expect(main_packed != null, "main.tscn loads")
@@ -19,7 +21,7 @@ func _run() -> void:
 		return
 
 	var main: Node3D = main_packed.instantiate() as Node3D
-	main.set("save_path", TEST_SAVE_PATH)
+	main.set("save_path", TEST_STARTER_SAVE_PATH)
 	main.set("load_save_on_ready", false)
 	root.add_child(main)
 	await _frames(3)
@@ -28,6 +30,136 @@ func _run() -> void:
 	var cam_rig: DioramaCamera = main.get_node("CameraRig") as DioramaCamera
 	var hud: CozyHud = main.get_node("%Hud") as CozyHud
 	_expect(island != null and cam_rig != null and hud != null, "core nodes exist in main.tscn")
+	var menu_trigger: Button = hud.get_node("%IslandBtn")
+	var clear_action: Button = hud.get_node("%ClearBtn")
+	_expect(not clear_action.is_visible_in_tree(), "clear is hidden while building")
+	menu_trigger.pressed.emit()
+	_expect(clear_action.is_visible_in_tree() and hud.get_node("%ZenBtn").has_focus(), "island menu defaults to viewing")
+	clear_action.pressed.emit()
+	_expect(hud.is_modal_open() and hud.get_node("%ClearNoBtn").has_focus(), "destructive action defaults to cancel")
+	_expect(hud.get_node("%TopLeftBar").focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED, "confirmation blocks focus behind it")
+	var back := InputEventAction.new()
+	back.action = "ui_cancel"
+	back.pressed = true
+	root.push_input(back,true)
+	_expect(not hud.is_modal_open() and menu_trigger.has_focus(), "cancel returns focus to island menu trigger")
+	var reduce: CheckButton = hud.get_node("%ReduceMotion")
+	reduce.button_pressed = true
+	root.gui_release_focus()
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	_expect(hud.get_node("%BuildToggleBtn").has_focus(), "first direction selects build")
+	await _pad(JOY_BUTTON_A)
+	_expect(hud.get_node("%CardsRow").get_child(0).get_node("%HitButton").has_focus(), "drawer focuses first card")
+	_expect(UiAnim.motion_scale == 0.0 and hud._build_drawer.modulate.a == 1.0 and hud._build_drawer.offset_transform_scale == Vector2.ONE, "reduced motion opens instantly")
+	await _pad(JOY_BUTTON_A)
+	_expect(island.is_editing(), "A previews selected card")
+	var initial_x := island.pending_gx
+	var initial_rot := island.pending_rot
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	_expect(island.pending_gx == initial_x + 1, "D-pad moves one cell")
+	await _pad(JOY_BUTTON_X)
+	_expect(island.pending_rot != initial_rot, "X rotates preview")
+	await _pad(JOY_BUTTON_B)
+	_expect(not island.is_editing() and hud.get_node("%BuildToggleBtn").has_focus(), "B cancels preview and restores build focus")
+	hud.set_build_drawer_open(false)
+	reduce.button_pressed = false
+	_expect(island.terrain.grid_size == 40, "brand-new island starts at 40x40 cells")
+	var heart_is_clear: bool = true
+	for gz_clear: int in range(16, 24):
+		for gx_clear: int in range(16, 24):
+			var clear_data: Dictionary = island.terrain.get_cell_data(Vector2i(gx_clear, gz_clear))
+			if str(clear_data["base_type"]) != "grass" or int(clear_data["elevation"]) != 0 or str(clear_data["flora"]) != "none":
+				heart_is_clear = false
+	_expect(heart_is_clear, "new island keeps an 8x8 flat, empty building heart")
+	_expect(island.grid.can_place(19, 19, "cottage", 0), "starter clearing fits a first 2x2 home")
+	var pick_box: BoxShape3D = (island.get_node("PickArea/PickShape") as CollisionShape3D).shape as BoxShape3D
+	_expect(pick_box != null and is_equal_approx(pick_box.size.x, 40.0) and is_equal_approx(pick_box.size.z, 40.0), "pick area scales to the wider starter island")
+	main.call("_load_from_disk_or_starter")
+	_expect(island.find_child("Cascade*", true, false) != null, "terrace streams reach the pond")
+	_expect(not _find_snapshot_item(island.grid.export_snapshot(), "shrine").is_empty(), "shrine placement fits the upper garden")
+	var underside := island.get_node("IslandBody") as MeshInstance3D
+	var rock_bounds := underside.get_aabb()
+	_expect(rock_bounds.size.y >= 13.0 and rock_bounds.size.x >= 40.0, "rock layers cover starter island with proportional depth")
+	_expect(not island.get_node("IslandTerrain/RimN").visible, "natural rock rim")
+	var home_focus := cam_rig.position
+	var middle := root.get_visible_rect().size * 0.5
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.position = middle
+	mouse.pressed = true
+	root.push_input(mouse, true)
+	var drag := InputEventMouseMotion.new()
+	drag.position = middle + Vector2(90, 50)
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(drag, true)
+	mouse = mouse.duplicate()
+	mouse.position = drag.position
+	mouse.pressed = false
+	root.push_input(mouse, true)
+	await _frames(2)
+	_expect(cam_rig.position.distance_to(home_focus) > 0.5 and not island.is_editing(), "mouse pan does not activate buildings")
+	var view_cell: Vector2i = main.call("_view_cell")
+	main.call("_on_card_chosen", "lantern_post")
+	_expect(Vector2i(island.pending_gx, island.pending_gz) == view_cell, "a new card follows the panned view")
+	island.cancel_pending()
+	main.call("_pan", middle, Vector2(100000, 200000))
+	var edge := island.to_local(cam_rig.global_position)
+	_expect(maxf(absf(edge.x), absf(edge.z)) <= 19.501, "camera stays within the island")
+	cam_rig.position = home_focus
+	var starter_ids: Array[String] = []
+	var starter_layout: Array[Dictionary] = island.grid.export_snapshot()
+	for starter_item: Dictionary in starter_layout:
+		starter_ids.append(str(starter_item["id"]))
+	_expect(starter_ids.has("ancient_grove") and starter_ids.has("garden_pavilion") and starter_ids.has("island_inn") and starter_ids.has("hillside_home") and starter_ids.has("windmill") and starter_ids.has("lantern_post"), "new island opens with an inhabited edge village and landmark grove")
+	for starter_id: String in ["hillside_home", "island_inn", "windmill", "garden_pavilion", "ancient_grove", "lantern_post"]:
+		var starter_item: Dictionary = _find_snapshot_item(starter_layout, starter_id)
+		var starter_uid: int = int(starter_item.get("uid", -1))
+		var nodes: Dictionary = island.get("_item_nodes") as Dictionary
+		var starter_node: BuildingItem = nodes.get(starter_uid) as BuildingItem
+		_expect(starter_uid > 0 and starter_node != null and starter_node.visible, "%s starter model is spawned and visible" % starter_id)
+		if starter_node != null:
+			_expect(not starter_node.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s starter model has editable meshes" % starter_id)
+	var pond_cells := 0
+	for key: Vector2i in island.terrain.cells:
+		if island.terrain.is_water(key):
+			pond_cells += 1
+			_expect(not island.meadow.cells.has(key), "water stays clear of flower clusters")
+	_expect(pond_cells >= 8, "starter hamlet preserves the pond")
+	var inn_mesh_height: float = _terrain_mesh_vertex_height(island, Vector2i(28, 19))
+	_expect(is_equal_approx(inn_mesh_height, 0.0), "inn footprint is flattened in the rendered terrain mesh")
+	main.call("save_committed_state")
+	var starter_reloaded_main: Node3D = main_packed.instantiate() as Node3D
+	starter_reloaded_main.set("save_path", TEST_STARTER_SAVE_PATH)
+	starter_reloaded_main.set("load_save_on_ready", true)
+	root.add_child(starter_reloaded_main)
+	await _frames(3)
+	var starter_reloaded_island: IslandController = starter_reloaded_main.get_node("%IslandPivot") as IslandController
+	var reloaded_inn: Dictionary = _find_snapshot_item(starter_reloaded_island.grid.export_snapshot(), "island_inn")
+	var reloaded_inn_uid: int = int(reloaded_inn.get("uid", -1))
+	var reloaded_nodes: Dictionary = starter_reloaded_island.get("_item_nodes") as Dictionary
+	var reloaded_inn_node: BuildingItem = reloaded_nodes.get(reloaded_inn_uid) as BuildingItem
+	_expect(reloaded_inn_uid > 0 and reloaded_inn_node != null and reloaded_inn_node.visible, "saved village models remain visible after loading")
+	_expect(starter_reloaded_island.start_move_existing(reloaded_inn_uid), "loaded inn can be selected for editing")
+	starter_reloaded_island.move_pending_to_cell(Vector2i(20, 17))
+	_expect(starter_reloaded_island.confirm_pending(), "loaded inn can move and commit inside the open heart")
+	_expect(int(starter_reloaded_island.grid.get_item(reloaded_inn_uid)["gx"]) == 20, "loaded inn keeps its edited location")
+	starter_reloaded_main.queue_free()
+	await _frames(2)
+	main.set("save_path", TEST_SAVE_PATH)
+	IslandSave.delete_save(TEST_STARTER_SAVE_PATH)
+	_expect(cam_rig.distance >= 63.0, "camera starts at village scale")
+	for new_id: String in ["hillside_home", "island_inn", "windmill", "garden_pavilion", "ancient_grove"]:
+		var new_def: Dictionary = BuildingCatalog.get_def(new_id)
+		var new_scene: PackedScene = load(str(new_def.get("scene", ""))) as PackedScene
+		_expect(not new_def.is_empty() and new_scene != null, "%s is selectable and has a saved scene" % new_id)
+		if new_scene != null:
+			var model_root := new_scene.instantiate()
+			_expect(not model_root.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s scene contains editable model meshes" % new_id)
+			model_root.free()
+	# Keep the rest of the legacy L2 suite at its original small fixture size.
+	island.set_auto_rotate(true)
+	island.set_terrain_seed(20261211, true, 12)
+	island.load_layout([], true)
 
 	# 1. 多角度旋轉下的 12x12 格座標零誤差換算
 	var target_cell := Vector2i(3, 8)
@@ -60,7 +192,10 @@ func _run() -> void:
 	island.start_new_preview("cottage", cot_cell, 0)
 	_expect(island.is_editing(), "entering new preview sets editing=true")
 	_expect(not island.is_auto_rotating_now(), "auto-rotate pauses automatically while editing")
-	_expect(island.confirm_pending(), "cottage 2x2 placed at %s" % str(cot_cell))
+	root.gui_release_focus()
+	var before_place := island.grid.export_snapshot().size()
+	await _pad(JOY_BUTTON_A)
+	_expect(not island.is_editing() and island.grid.export_snapshot().size() == before_place + 1, "A places one cottage at %s" % str(cot_cell))
 	_expect(island.is_auto_rotating_now(), "auto-rotate resumes after confirm")
 
 	# 重疊於小屋區域必須被阻擋
@@ -98,13 +233,23 @@ func _run() -> void:
 	_push_touch(0, Vector2(525, 322), false)
 	await _frames(2)
 	_expect(island.pending_gx == 11 and island.pending_gz == 11, "pinch guard swallows residual finger release without moving preview")
-	# 模擬拖曳轉島
+	# 單指平移不旋轉，雙指可繞視野中心旋轉。
+	var start_focus := cam_rig.position
 	var yaw_before_drag: float = island.rotation_degrees.y
 	_push_touch(0, Vector2(500, 340), true)
 	_push_touch_drag(0, Vector2(620, 340))
 	_push_touch(0, Vector2(620, 340), false)
 	await _frames(1)
-	_expect(absf(island.rotation_degrees.y - yaw_before_drag) > 1.0, "orbit drag rotates island even during preview")
+	_expect(cam_rig.position.distance_to(start_focus) > 0.1, "touch drag pans while preview is active")
+	_expect(is_equal_approx(island.rotation_degrees.y, yaw_before_drag), "pan preserves orientation")
+	_push_touch(0, Vector2(520, 320), true)
+	_push_touch(1, Vector2(720, 320), true)
+	_push_touch_drag(1, Vector2(700, 390))
+	_push_touch(1, Vector2(700, 390), false)
+	_push_touch(0, Vector2(520, 320), false)
+	await _frames(1)
+	_expect(absf(island.rotation_degrees.y - yaw_before_drag) > 1.0, "two-finger twist rotates island")
+	cam_rig.position = start_focus
 	island.cancel_pending()
 	var after_gesture: Array[Dictionary] = island.grid.export_snapshot()
 	_expect(after_gesture == before_gesture, "preview -> pinch -> orbit -> cancel leaves committed items identical")
@@ -161,13 +306,18 @@ func _run() -> void:
 	_expect(island2.get_item_count() == 0, "island empty after clear")
 	_expect(island2.undo_last(), "undo restores entire island after clear")
 	var zen_hud := main2.get_node("%Hud") as CozyHud
+	var rig := main2.get_node("CameraRig") as DioramaCamera
+	var framing := rig.fov_degrees
+	var home := rig.position
 	zen_hud.set_zen_mode(true)
 	main2.call("_process", 33.0)
+	_expect(is_equal_approx(rig.fov_degrees, 10.0), "zen frames a close miniature")
 	_expect(main2.get("time_of_day") == "day", "zen cycles night to day")
 	main2.call("save_committed_state")
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEST_SAVE_PATH))
 	_expect(saved.get("time_of_day") == "night", "zen preview stays out of saves")
 	zen_hud.set_zen_mode(false)
+	_expect(rig.position == home and is_equal_approx(rig.fov_degrees, framing), "exit restores building camera")
 	_expect(main2.get("time_of_day") == "night", "zen restores the selected light")
 	main2.queue_free()
 	await _frames(2)
@@ -363,11 +513,16 @@ func _run() -> void:
 	var test_lh_uid: int = island5.grid.get_uid_at(flat_inner_cell)
 	_expect(test_lh_uid != -1, "reloaded flat lighthouse exists for ghost/bubble regression")
 	var orig_node: BuildingItem = island5._item_nodes[test_lh_uid] as BuildingItem
+	var lamp_mesh: MeshInstance3D = orig_node.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.name not in ["ContactShadow","LampHalo"])[0]
+	var original_surface := lamp_mesh.get_surface_override_material(0)
+	var original_override := lamp_mesh.material_override
 	_expect(island5.start_move_existing(test_lh_uid), "pick lighthouse for ghost check")
+	_expect(lamp_mesh.get_surface_override_material(0) == original_surface, "ghost preserves surface materials")
 	_expect(orig_node.is_origin_ghost(), "original item switches to real alpha ghost while moving")
 	_expect(bubble5.visible, "ItemBubble opens while editing")
 	# 按確認後泡泡必須立刻關閉且原物件還原不透明
 	_expect(island5.confirm_pending(), "confirm move closes bubble")
+	_expect(lamp_mesh.material_override == original_override, "restore original material override")
 	_expect(not orig_node.is_origin_ghost(), "original item restores opaque material after confirm")
 	_expect(not bubble5.visible, "ItemBubble closes immediately after confirm")
 
@@ -393,6 +548,13 @@ func _run() -> void:
 	# 等待 0.15s 落地（用真實短等讓 Tween 跑完）
 	await _until(func() -> bool: return island5.get_dust_burst_count() > dust_before, "landing dust burst fires on drop-in impact", 2.0)
 	_expect(island5.get_dust_burst_count() > dust_before, "landing dust burst spawned")
+	var burst := island5.get_node("BuildingsRoot/LandingDust") as GPUParticles3D
+	for particles: GPUParticles3D in [burst, main5.get_node("%FirefliesVFX"), main5.get_node("%DayMotesVFX")]:
+		var process_material := particles.process_material as ParticleProcessMaterial
+		var ramp := process_material.color_ramp as GradientTexture1D
+		var cube := particles.draw_pass_1 as BoxMesh
+		_expect(cube.size.x * process_material.scale_max < 0.055, "small motes " + particles.name)
+		_expect(ramp.gradient.sample(1.0).a == 0.0, "fade out " + particles.name)
 	_expect(cam_rig5.get_trauma() > 0.0, "camera receives subtle trauma shake on building landing")
 
 	# 15. 可擴張島嶼 (12->16->20)、3D AABB 精準點中邊角/高台小屋、地形雕刻即時連動燈塔懸崖基座
@@ -423,27 +585,50 @@ func _run() -> void:
 	# 測試地形雕刻「升地形」：把平地燈塔 (5,5) 腳下抬高成高台 -> 燈塔立刻自動展開懸崖石基！
 	var lh_mid_uid: int = island5.grid.get_uid_at(Vector2i(5, 5))
 	var lh_mid_node: BuildingItem = island5._item_nodes[lh_mid_uid] as BuildingItem
+	var visual := lh_mid_node.get_node("Visual") as Node3D
+	var rest := visual.transform
+	var arrivals: Array[int] = []
+	lh_mid_node.play_drop_in(func(): arrivals.append(1))
+	await _frames(2)
+	lh_mid_node.play_drop_in(func(): arrivals.append(2))
+	_expect(visual.position.y > rest.origin.y and visual.scale == rest.basis.get_scale(), "rigid drop")
+	await _frames(24)
+	_expect(visual.transform.is_equal_approx(rest) and arrivals == [2], "interrupted placement lands once at rest")
+	UiAnim.motion_scale = 0.0
+	lh_mid_node.play_drop_in(func(): arrivals.append(3))
+	var dust_count := island5.get_dust_burst_count()
+	island5._spawn_landing_dust(Vector3.ZERO, Vector2i.ONE)
+	_expect(arrivals == [2, 3] and visual.transform.is_equal_approx(rest) and island5.get_dust_burst_count() == dust_count, "reduced motion settles immediately without dust")
+	UiAnim.motion_scale = 1.0
 	_expect(not lh_mid_node.cliff_adapted, "lighthouse starts non-cliff on flat grass (5,5)")
 	island5.set_sculpt_tool("raise")
 	_expect(island5.sculpt_at_cell(Vector2i(5, 5)), "sculpt raise elevates cell (5,5)")
+	_expect(main5._sfx_place.stream == main5._sculpt_sounds["raise"], "rising earth cue")
 	_expect(lh_mid_node.cliff_adapted, "sculpting cell under lighthouse immediately activates CliffExtension")
 	_expect(lh_mid_node.position.y > 0.5, "lighthouse rises with sculpted terrain elevation")
 
 	# 測試地形雕刻「挖水塘」
 	island5.set_sculpt_tool("water")
 	_expect(island5.sculpt_at_cell(Vector2i(4, 5)), "sculpt water digs pond at (4,5)")
+	_expect(main5._sfx_place.stream == main5._sculpt_sounds["water"], "water cue")
 	_expect(island5.terrain.is_water(Vector2i(4, 5)), "cell (4,5) is now water")
 	island5.set_sculpt_tool("none")
 
-	# 測試擴張島嶼 12 -> 16 -> 20，並確認原有建築平移保留在中央
+	# 測試舊存檔 12 -> 16 -> 20 -> 24 -> 28 -> 32 擴島，原有建築留在中央
 	_expect(island5.expand_island(), "expand island 12 -> 16")
 	_expect(island5.terrain.grid_size == 16 and island5.grid.grid_size == 16, "grid_size becomes 16")
 	_expect(island5.grid.get_uid_at(Vector2i(2, 2)) == cot_edge_uid, "cottage shifted cleanly by +2 to (2,2)")
 	_expect(island5.expand_island(), "expand island 16 -> 20")
-	_expect(island5.terrain.grid_size == 20, "grid_size reaches max 20")
-	_expect(not island5.expand_island(), "cannot expand beyond 20")
+	_expect(island5.expand_island(), "expand island 20 -> 24")
+	_expect(island5.expand_island(), "expand island 24 -> 28")
+	_expect(island5.expand_island(), "expand island 28 -> 32")
 
-	# 存檔重開驗證擴張尺寸 20 與雕刻水塘/高台完整保留
+	_expect(island5.grid.get_uid_at(Vector2i(10, 10)) == cot_edge_uid, "cottage remains centered after five expansions")
+	for size in [36, 40, 44, 48]:
+		_expect(island5.expand_island() and island5.terrain.grid_size == size, "expand to %d" % size)
+	_expect(not island5.expand_island(), "cannot expand beyond 48")
+
+	# 存檔重開驗證 48×48 尺寸與雕刻水塘/高台完整保留
 	main5.call("save_committed_state")
 	main5.queue_free()
 	await _frames(2)
@@ -453,9 +638,10 @@ func _run() -> void:
 	root.add_child(main6)
 	await _frames(3)
 	var island6: IslandController = main6.get_node("%IslandPivot") as IslandController
-	_expect(island6.terrain.grid_size == 20, "reloaded island preserves expanded 20x20 size")
-	_expect(island6.terrain.get_elevation(Vector2i(9, 9)) >= 1, "reloaded island preserves sculpted elevation at shifted (9,9)")
-	_expect(island6.terrain.is_water(Vector2i(8, 9)), "reloaded island preserves sculpted water at shifted (8,9)")
+	_expect(island6.get_node("IslandBody").get_aabb().size.y > rock_bounds.size.y, "expanded island keeps a deeper rock base after load")
+	_expect(island6.terrain.grid_size == 48, "reloaded island preserves expanded 48x48 size")
+	_expect(island6.terrain.get_elevation(Vector2i(23, 23)) >= 1, "reloaded island preserves sculpted elevation at shifted (23,23)")
+	_expect(island6.terrain.is_water(Vector2i(22, 23)), "reloaded island preserves sculpted water at shifted (22,23)")
 	_expect(island6.find_child("SmoothTerrainMesh", true, false) != null, "smooth continuous heightfield terrain mesh is built")
 	_expect(island6.find_child("ContinuousWaterPlane", true, false) != null, "continuous opaque water plane is built")
 
@@ -472,6 +658,26 @@ func _run() -> void:
 	_expect(hud6 != null and not hud6.is_build_drawer_open(), "build drawer starts collapsed for clean view")
 	hud6.set_build_drawer_open(true)
 	_expect(hud6.is_build_drawer_open(), "build drawer opens when Build button toggled")
+	var cards_grid: Container = hud6.get_node("%CardsRow") as Container
+	_expect(cards_grid != null and cards_grid.get_child_count() == BuildingCatalog.ITEMS.size(), "build drawer shows all catalog cards in the top-level category")
+	(hud6.get_node("%CategoryNature") as Button).pressed.emit()
+	await _frames(1)
+	_expect(cards_grid.get_child_count() == 3, "nature category filters to three cards")
+	await _pad(JOY_BUTTON_B)
+	_expect(hud6.get_node("%CategoryNature").has_focus(), "B returns to nature from the filtered cards")
+	await _pad(JOY_BUTTON_B)
+	_expect(not hud6.is_build_drawer_open(), "second B closes the filtered drawer")
+	hud6.set_build_drawer_open(true)
+	(hud6.get_node("%CategoryAll") as Button).pressed.emit()
+	await _frames(1)
+	_expect(cards_grid.get_child_count() == BuildingCatalog.ITEMS.size(), "returning to all restores every card")
+	var cancel_to_category := InputEventAction.new()
+	cancel_to_category.action = "ui_cancel"
+	cancel_to_category.pressed = true
+	root.push_input(cancel_to_category, true)
+	_expect((hud6.get_node("%CategoryAll") as Button).has_focus(), "Esc backs from cards to the active category")
+	root.push_input(cancel_to_category, true)
+	_expect(not hud6.is_build_drawer_open(), "second Esc closes the build drawer")
 	hud6.set_build_drawer_open(false)
 	_expect(not hud6.is_build_drawer_open(), "build drawer closes cleanly")
 
@@ -479,7 +685,30 @@ func _run() -> void:
 	main6.queue_free()
 	await _frames(1)
 	IslandSave.delete_save(TEST_SAVE_PATH)
+	IslandSave.delete_save(TEST_STARTER_SAVE_PATH)
 	_finish("COZY ISLE POC")
+
+
+func _find_snapshot_item(items: Array[Dictionary], item_id: String) -> Dictionary:
+	for item: Dictionary in items:
+		if str(item.get("id", "")) == item_id:
+			return item
+	return {}
+
+
+func _terrain_mesh_vertex_height(island: IslandController, cell: Vector2i) -> float:
+	var terrain_node := island.find_child("SmoothTerrainMesh", true, false) as MeshInstance3D
+	if terrain_node == null or not (terrain_node.mesh is ArrayMesh):
+		return NAN
+	var arrays: Array = (terrain_node.mesh as ArrayMesh).surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var half: float = float(island.terrain.grid_size) * 0.5
+	var expected_x: float = -half + float(cell.x) + 0.5
+	var expected_z: float = -half + float(cell.y) + 0.5
+	for vertex: Vector3 in vertices:
+		if is_equal_approx(vertex.x, expected_x) and is_equal_approx(vertex.z, expected_z):
+			return vertex.y
+	return NAN
 
 
 func _push_touch(idx: int, pos: Vector2, pressed: bool) -> void:
@@ -495,3 +724,12 @@ func _push_touch_drag(idx: int, pos: Vector2) -> void:
 	ev.index = idx
 	ev.position = pos
 	root.push_input(ev, true)
+
+
+func _pad(code: JoyButton) -> void:
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = code
+		event.pressed = down
+		root.push_input(event, true)
+		await _frames(2)

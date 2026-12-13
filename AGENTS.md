@@ -53,6 +53,10 @@ This repository is not a published game repo. It is the source that `publish.sh`
 - 所有有踩地步態的 2D 角色（玩家、敵人、NPC），新增或調整走跑動畫、移速、比例或腳底錨點時，必須將步態與碰撞後的實際地面位移對齊。同一次踩地期間，支撐腳應相對地面或移動平台維持穩定。
 - 驗收要在遊戲中檢查各支援方向的行走、跑步，以及加速、煞車與轉向。觀察或量測同一隻腳在單次接地期間的位置，依畫面解析度判斷漂移；有意設計的滑行使用明確的動作狀態。 [腳底滑行 Lesson 與驗證範例](prototypes/LESSONS.md)
 
+## 遊戲畫面按鈕
+
+- 除非操作確有必要，遊戲畫面不要加按鈕。優先讓玩家直接點選角色或場景物件互動，低頻功能收進選單或對話框。保留必要的觸控操作與無障礙入口。
+
 ## Godot 開發：畫面用 scene 與 node 組成
 
 `prototypes/` 裡的 Godot 專案，畫面與遊戲物件做成 `.tscn` scene，node 放在 scene 裡，讓人能在 2D 編輯器打開、直接拖曳調整位置、大小、文字與顏色（`Control.new()` 拼畫面由 `tests/test_repo_rules.py` 擋下）。

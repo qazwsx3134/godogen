@@ -58,7 +58,8 @@ var _fence_dirs: Dictionary = {
 	"W": Vector2i(-1, 0),
 }
 
-var _cards_row: HBoxContainer = null
+var _cards_row: Container = null
+var _category_buttons: Dictionary = {}
 var _clear_modal: Control = null
 var _clear_yes_btn: Button = null
 var _clear_no_btn: Button = null
@@ -66,8 +67,25 @@ var _vignette: ColorRect = null
 
 var _cards: Dictionary = {}
 var _is_zen: bool = false
+var _drawer_tween: Tween
+var _editing := false
 var _build_drawer_open: bool = false
 var _sculpt_drawer_open: bool = false
+var _selected_build_category: String = "all"
+
+const BUILD_CATEGORY_LABELS: Dictionary = {
+	"all": "全部",
+	"home": "居所",
+	"nature": "自然",
+	"utility": "設施",
+	"landmark": "地標",
+}
+const BUILD_CATEGORY_ITEMS: Dictionary = {
+	"home": ["cottage", "corner_shop", "hillside_home", "island_inn"],
+	"nature": ["pine_grove", "ancient_grove", "garden_pavilion"],
+	"utility": ["wood_fence", "lantern_post"],
+	"landmark": ["watchtower", "lighthouse", "shrine", "torii", "windmill"],
+}
 
 var vignette_enabled: bool = true:
 	set(value):
@@ -113,7 +131,11 @@ func _ready() -> void:
 			_fence_plus_btns[key] = btn
 			btn.visible = false
 
-	_cards_row = get_node_or_null("%CardsRow") as HBoxContainer
+	_cards_row = get_node_or_null("%CardsRow") as Container
+	for category: String in BUILD_CATEGORY_LABELS.keys():
+		var category_button: Button = get_node_or_null("%Category" + category.capitalize()) as Button
+		if category_button != null:
+			_category_buttons[category] = category_button
 	_clear_modal = get_node_or_null("%ClearModal") as Control
 	_clear_yes_btn = get_node_or_null("%ClearYesBtn") as Button
 	_clear_no_btn = get_node_or_null("%ClearNoBtn") as Button
@@ -121,8 +143,10 @@ func _ready() -> void:
 	if _vignette != null:
 		_vignette.visible = vignette_enabled
 
+	%ReduceMotion.set_pressed_no_signal(UiAnim.motion_scale == 0.0)
+	%ReduceMotion.toggled.connect(_set_reduced_motion)
 	_wire_signals()
-	_populate_cards()
+	_select_build_category("all", false)
 	# 平常預設收合抽屜，把 95% 畫面留給浮空島
 	if _build_drawer != null:
 		_build_drawer.visible = false
@@ -136,7 +160,74 @@ func _ready() -> void:
 		_zen_exit_btn.visible = false
 
 
+func _set_island_menu(open: bool) -> void:
+	%IslandMenu.visible = open
+	%IslandBtn.theme_type_variation = &"ActiveTool" if open else &""
+	%IslandBtn.text = "收起" if open else "島嶼"
+	if open:
+		_zen_btn.grab_focus()
+	else:
+		%IslandBtn.grab_focus()
+
+
+func _set_reduced_motion(reduced: bool) -> void:
+	UiAnim.motion_scale = 0.0 if reduced else 1.0
+	if reduced:
+		if _drawer_tween:
+			_drawer_tween.kill()
+		for drawer: Control in [_build_drawer, _sculpt_drawer]:
+			drawer.offset_transform_scale = Vector2.ONE
+			drawer.modulate.a = 1.0
+
+
+func _input(event: InputEvent) -> void:
+	if not _editing and get_viewport().gui_get_focus_owner() == null and (
+			event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up")
+			or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")
+			or event.is_action_pressed("ui_accept")):
+		var first := _zen_exit_btn if _is_zen else _build_toggle_btn
+		if is_modal_open():
+			first = _clear_no_btn
+		elif %IslandMenu.visible:
+			first = _zen_btn
+		first.grab_focus()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_cancel"):
+		if is_modal_open():
+			_close_clear_modal()
+		elif %IslandMenu.visible:
+			_set_island_menu(false)
+		elif _is_zen:
+			set_zen_mode(false)
+		elif _editing:
+			return
+		elif _build_drawer_open:
+			var focus_owner: Control = get_viewport().gui_get_focus_owner() as Control
+			var on_category: bool = false
+			for category_button_var: Variant in _category_buttons.values():
+				if focus_owner == category_button_var:
+					on_category = true
+					break
+			if not on_category:
+				_focus_build_category()
+			else:
+				set_build_drawer_open(false)
+		elif _sculpt_drawer_open:
+			_on_sculpt_toggle()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+	elif %IslandMenu.visible and (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
+		if not %IslandMenu.get_global_rect().has_point(event.position) and not %IslandBtn.get_global_rect().has_point(event.position):
+			_set_island_menu(false)
+			get_viewport().set_input_as_handled()
+
+
 func _wire_signals() -> void:
+	%IslandBtn.pressed.connect(func(): _set_island_menu(not %IslandMenu.visible))
+	for action: Button in [_regen_btn, _expand_btn, _zen_btn, _clear_btn]:
+		action.pressed.connect(_set_island_menu.bind(false))
 	if _rotate_btn != null:
 		_rotate_btn.pressed.connect(func() -> void: auto_rotate_toggled.emit())
 	if _time_cycle_btn != null:
@@ -184,15 +275,24 @@ func _wire_signals() -> void:
 		_clear_yes_btn.pressed.connect(_on_clear_yes)
 	if _clear_no_btn != null:
 		_clear_no_btn.pressed.connect(_close_clear_modal)
+	for category_var: Variant in _category_buttons.keys():
+		var category: String = str(category_var)
+		var category_button: Button = _category_buttons[category] as Button
+		if category_button != null:
+			category_button.pressed.connect(_on_build_category_pressed.bind(category))
 
 
-func _populate_cards() -> void:
+func _populate_cards(category: String = "") -> void:
 	if _cards_row == null or card_scene == null:
 		return
 	for child: Node in _cards_row.get_children():
+		_cards_row.remove_child(child)
 		child.queue_free()
 	_cards.clear()
 	for def: Dictionary in BuildingCatalog.ITEMS:
+		var item_id: String = str(def.get("id", ""))
+		if category != "" and category != "all" and not (item_id in BUILD_CATEGORY_ITEMS.get(category, [])):
+			continue
 		var card: BuildingCard = card_scene.instantiate() as BuildingCard
 		_cards_row.add_child(card)
 		card.setup(def)
@@ -204,7 +304,39 @@ func _populate_cards() -> void:
 			set_build_drawer_open(false)
 			building_card_drag_started.emit(id, pos)
 		)
-		_cards[str(def["id"])] = card
+		_cards[item_id] = card
+
+
+func _on_build_category_pressed(category: String) -> void:
+	_select_build_category(category, true)
+
+
+func _select_build_category(category: String, focus_first_card: bool) -> void:
+	if not BUILD_CATEGORY_LABELS.has(category):
+		category = "all"
+	_selected_build_category = category
+	for category_var: Variant in _category_buttons.keys():
+		var category_key: String = str(category_var)
+		var button: Button = _category_buttons[category_key] as Button
+		if button == null:
+			continue
+		button.theme_type_variation = &"ActiveTool" if category_key == category else &""
+		button.text = str(BUILD_CATEGORY_LABELS.get(category_key, category_key))
+	_populate_cards(category)
+	if focus_first_card and _cards_row != null and _cards_row.get_child_count() > 0:
+		var first_card: BuildingCard = _cards_row.get_child(0) as BuildingCard
+		if first_card != null:
+			var hit_button: Button = first_card.get_node_or_null("%HitButton") as Button
+			if hit_button != null:
+				hit_button.grab_focus()
+
+
+func _focus_build_category() -> void:
+	var button: Button = _category_buttons.get(_selected_build_category, null) as Button
+	if button == null:
+		button = _category_buttons.get("all", null) as Button
+	if button != null:
+		button.grab_focus()
 
 
 func _on_build_toggle() -> void:
@@ -224,7 +356,12 @@ func set_build_drawer_open(open: bool) -> void:
 		set_sculpt_drawer_open(false)
 		sculpt_tool_toggled.emit("none")
 	_animate_drawer(_build_drawer, open)
+	if open and _cards_row.get_child_count() > 0:
+		_cards_row.get_child(0).get_node("%HitButton").grab_focus()
+	elif not open and _build_toggle_btn.is_visible_in_tree():
+		_build_toggle_btn.grab_focus(true)
 	if _build_toggle_btn != null:
+		_build_toggle_btn.theme_type_variation = &"ActiveTool" if open else &""
 		_build_toggle_btn.text = "✕ 收起" if open else "🏠 建造"
 
 
@@ -233,7 +370,10 @@ func set_sculpt_drawer_open(open: bool) -> void:
 	if open and _build_drawer_open:
 		set_build_drawer_open(false)
 	_animate_drawer(_sculpt_drawer, open)
+	if open:
+		_sculpt_raise_btn.grab_focus()
 	if _sculpt_toggle_btn != null:
+		_sculpt_toggle_btn.theme_type_variation = &"ActiveTool" if open else &""
 		_sculpt_toggle_btn.text = "✕ 地形" if open else "⛰ 地形"
 
 
@@ -244,17 +384,18 @@ func is_build_drawer_open() -> bool:
 func _animate_drawer(drawer: Control, show_it: bool) -> void:
 	if drawer == null:
 		return
-	if show_it:
-		drawer.visible = true
-		drawer.pivot_offset = drawer.size * 0.5
-		drawer.scale = Vector2(0.86, 0.86)
-		drawer.modulate.a = 0.0
-		var tw: Tween = create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(drawer, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(drawer, "modulate:a", 1.0, 0.16)
-	else:
-		drawer.visible = false
+	drawer.visible = show_it
+	if not show_it:
+		return
+	if _drawer_tween:
+		_drawer_tween.kill()
+	UiAnim.enable(drawer)
+	drawer.offset_transform_scale = Vector2.ONE
+	drawer.modulate.a = 1.0
+	if UiAnim.motion_scale > 0.0:
+		_drawer_tween = create_tween().set_parallel()
+		_drawer_tween.tween_property(drawer, "offset_transform_scale", Vector2.ONE, UiAnim.dur(0.16)).from(Vector2(0.94, 0.94)).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+		_drawer_tween.tween_property(drawer, "modulate:a", 1.0, UiAnim.dur(0.12)).from(0.0)
 
 
 func set_zen_mode(enabled: bool) -> void:
@@ -275,6 +416,10 @@ func set_zen_mode(enabled: bool) -> void:
 		_item_bubble.visible = false
 	if _zen_exit_btn != null:
 		_zen_exit_btn.visible = enabled
+		if enabled:
+			_zen_exit_btn.grab_focus()
+		else:
+			%IslandBtn.grab_focus()
 	zen_changed.emit(enabled)
 
 
@@ -286,13 +431,13 @@ func update_rotate_state(auto_rotate: bool, paused_for_edit: bool) -> void:
 	if _rotate_btn == null:
 		return
 	if paused_for_edit:
-		_rotate_btn.text = "⏸"
+		_rotate_btn.text = "暫停自轉"
 		_rotate_btn.tooltip_text = "編輯中暫停自轉"
 	elif auto_rotate:
-		_rotate_btn.text = "↻ 開"
+		_rotate_btn.text = "自轉中"
 		_rotate_btn.tooltip_text = "島嶼自轉：開"
 	else:
-		_rotate_btn.text = "↻ 關"
+		_rotate_btn.text = "已停轉"
 		_rotate_btn.tooltip_text = "島嶼自轉：關"
 
 
@@ -310,7 +455,8 @@ func update_island_size(grid_size: int) -> void:
 		_expand_btn.text = "%d×%d" % [grid_size, grid_size]
 		_expand_btn.disabled = true
 	else:
-		_expand_btn.text = "＋擴島 %d" % grid_size
+		var next := mini(grid_size + IslandTerrain.EXPAND_STEP, IslandTerrain.MAX_GRID_SIZE)
+		_expand_btn.text = "擴島至 %d×%d" % [next, next]
 		_expand_btn.disabled = false
 
 
@@ -331,6 +477,7 @@ func update_counts(item_count: int, can_undo: bool) -> void:
 
 
 func update_pending(active: bool, info: Dictionary) -> void:
+	_editing = active
 	if _item_bubble != null:
 		_item_bubble.visible = active and not _is_zen
 	if not active:
@@ -413,7 +560,7 @@ func is_modal_open() -> bool:
 
 
 func is_point_over_ui(screen_pos: Vector2) -> bool:
-	var panels: Array[Control] = [_top_left_bar, _top_right_bar, _bottom_action_bar, _build_drawer, _sculpt_drawer, _item_bubble, _zen_exit_btn, _clear_modal]
+	var panels: Array[Control] = [%IslandMenu, _top_left_bar, _top_right_bar, _bottom_action_bar, _build_drawer, _sculpt_drawer, _item_bubble, _zen_exit_btn, _clear_modal]
 	for panel: Control in panels:
 		if panel != null and panel.visible:
 			if panel.get_global_rect().has_point(screen_pos):
@@ -427,12 +574,20 @@ func is_point_over_ui(screen_pos: Vector2) -> bool:
 
 func _open_clear_modal() -> void:
 	if _clear_modal != null:
+		for sibling: Control in $Root.get_children():
+			if sibling != _clear_modal:
+				sibling.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 		_clear_modal.visible = true
+		_clear_no_btn.grab_focus()
 
 
 func _close_clear_modal() -> void:
 	if _clear_modal != null:
 		_clear_modal.visible = false
+		for sibling: Control in $Root.get_children():
+			if sibling != _clear_modal:
+				sibling.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		%IslandBtn.grab_focus()
 
 
 func _on_clear_yes() -> void:

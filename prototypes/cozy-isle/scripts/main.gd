@@ -12,6 +12,10 @@ const ORBIT_DEG_PER_PX: float = 0.28
 
 @export_range(10.0, 180.0) var zen_phase_seconds := 32.0
 var _zen_original := ""
+var _zen_home: Vector3
+var _zen_fov: float
+var _zen_blend := 0.0
+var _zen_focus: Vector3
 var _zen_elapsed := 0.0
 var time_of_day: String = "day"
 var prompt_dismissed: bool = true
@@ -23,6 +27,8 @@ var _camera_rig: DioramaCamera = null
 var _island: IslandController = null
 var _hud: CozyHud = null
 var _sfx_place: AudioStreamPlayer = null
+var _sculpt_sounds: Dictionary
+var _place_sound: AudioStream
 var _sfx_nudge: AudioStreamPlayer = null
 var _sfx_remove: AudioStreamPlayer = null
 var _fireflies_vfx: GPUParticles3D = null
@@ -40,6 +46,7 @@ var _single_last_pos: Vector2 = Vector2.ZERO
 var _single_dragging: bool = false
 var _dragging_pending_item: bool = false
 
+var _mouse_orbit := false
 var _mouse_down: bool = false
 var _mouse_start_pos: Vector2 = Vector2.ZERO
 var _mouse_last_pos: Vector2 = Vector2.ZERO
@@ -76,8 +83,20 @@ func _on_zen_changed(enabled: bool) -> void:
 	_zen_elapsed = 0.0
 	if enabled:
 		_zen_original = time_of_day
+		_zen_home = _camera_rig.position
+		_zen_fov = _camera_rig.fov_degrees
+		_zen_blend = 0.0
+		_zen_focus = Vector3.ZERO
+		for item in _island.grid.export_snapshot():
+			if item.id == "shrine":
+				_zen_focus = IslandGrid.cell_to_local_center(item.gx, item.gz, Vector2i(2,2), _island.grid.grid_size)
+				_zen_focus.z += 3.5
+				_zen_focus.y = 1.0
+				break
 	elif not _zen_original.is_empty():
 		var original := _zen_original
+		_camera_rig.position = _zen_home
+		_camera_rig.fov_degrees = _zen_fov
 		_zen_original = ""
 		apply_time_mode(original)
 
@@ -85,6 +104,10 @@ func _on_zen_changed(enabled: bool) -> void:
 func _process(delta: float) -> void:
 	if not _zen_original.is_empty():
 		_zen_elapsed += delta
+		_zen_blend = 1.0 if UiAnim.motion_scale == 0.0 else minf(1.0, _zen_blend + delta * 0.5)
+		var weight := smoothstep(0.0, 1.0, _zen_blend)
+		_camera_rig.position = _zen_home.lerp(_island.to_global(_zen_focus), weight)
+		_camera_rig.fov_degrees = lerpf(_zen_fov, 10.0, weight)
 		if _zen_elapsed >= zen_phase_seconds:
 			_zen_elapsed = fmod(_zen_elapsed, zen_phase_seconds)
 			var index := LightingPresets.ORDER.find(time_of_day)
@@ -102,6 +125,7 @@ func _connect_signals() -> void:
 		_island.state_changed.connect(_refresh_hud)
 		_island.pending_changed.connect(_on_pending_changed)
 		_island.item_committed.connect(_on_item_committed)
+		_island.sculpted.connect(_on_sculpted)
 		_island.item_landed.connect(_on_item_landed)
 		_island.item_removed.connect(_on_item_removed)
 	if _hud != null:
@@ -124,9 +148,16 @@ func _connect_signals() -> void:
 
 
 func _setup_synth_sfx() -> void:
+	_sculpt_sounds = {
+		"raise": Synth.ramp(180.0, 350.0, 0.105, 0.24, 0.045),
+		"lower": Synth.ramp(260.0, 112.0, 0.12, 0.24, 0.06),
+		"water": Synth.ramp(445.0, 915.0, 0.135, 0.20, 0.015),
+	}
 	if _sfx_place != null and _sfx_place.stream == null:
 		# 建築落地沉穩木質「咚！」音效
 		_sfx_place.stream = Synth.ramp(185.0, 72.0, 0.14, 0.42, 0.04, 1.8)
+	if _sfx_place:
+		_place_sound = _sfx_place.stream
 	if _sfx_nudge != null and _sfx_nudge.stream == null:
 		_sfx_nudge.stream = Synth.ramp(480.0, 560.0, 0.055, 0.18, 0.04, 1.2)
 	if _sfx_remove != null and _sfx_remove.stream == null:
@@ -148,14 +179,54 @@ func _load_from_disk_or_starter() -> void:
 		apply_time_mode(str(loaded.get("time_of_day", "day")), true)
 	else:
 		if _island != null:
-			_island.set_terrain_seed(20261211, false, 12)
-			_island.set_auto_rotate(true)
-			_island.load_layout([
-				{"id": "pine_grove", "gx": 2, "gz": 2, "rot": 0, "height_scale": 1.2},
-				{"id": "pine_grove", "gx": 3, "gz": 2, "rot": 1, "height_scale": 0.9},
-			], true)
+			_island.terrain.generate(20261211, IslandTerrain.GARDEN_SIZE)
+			_island.terrain.plant_river_garden()
+			# Keep the central building heart empty and give the island a few inhabited edge clusters.
+			_flatten_starter_footprint(Vector2i(3, 10), Vector2i(3, 3))
+			_flatten_starter_footprint(Vector2i(6, 8), Vector2i.ONE)
+			_flatten_starter_footprint(Vector2i(6, 10), Vector2i.ONE)
+			_flatten_starter_footprint(Vector2i(2, 2), Vector2i(3, 3))
+			_flatten_starter_footprint(Vector2i(16, 14), Vector2i(2, 2))
+			_flatten_starter_footprint(Vector2i(16, 10), Vector2i(2, 2))
+			_flatten_starter_footprint(Vector2i(19, 10), Vector2i(3, 3))
+			_flatten_starter_footprint(Vector2i(18, 12), Vector2i.ONE)
+			var margin := _island.terrain.grow_valley()
+			_island.refresh_terrain_visuals()
+			_island.set_auto_rotate(false)
+			var homes := [
+				{"id": "shrine", "gx": 10, "gz": 1, "rot": 0},
+				{"id": "torii", "gx": 11, "gz": 4, "rot": 0},
+				{"id": "torii", "gx": 11, "gz": 7, "rot": 0},
+				{"id": "lantern_post", "gx": 12, "gz": 3, "rot": 0},
+				{"id": "lantern_post", "gx": 10, "gz": 5, "rot": 0},
+				{"id": "lantern_post", "gx": 12, "gz": 7, "rot": 0},
+				{"id": "lantern_post", "gx": 7, "gz": 12, "rot": 0},
+				{"id": "lantern_post", "gx": 14, "gz": 17, "rot": 0},
+				{"id": "ancient_grove", "gx": 3, "gz": 10, "rot": 0},
+				{"id": "garden_pavilion", "gx": 16, "gz": 14, "rot": 1},
+				{"id": "hillside_home", "gx": 16, "gz": 10, "rot": 0},
+				{"id": "island_inn", "gx": 19, "gz": 10, "rot": 0},
+				{"id": "windmill", "gx": 2, "gz": 2, "rot": 0},
+				{"id": "lantern_post", "gx": 18, "gz": 12, "rot": 0},
+				{"id": "pine_grove", "gx": 6, "gz": 8, "rot": 0, "height_scale": 1.2},
+				{"id": "pine_grove", "gx": 6, "gz": 10, "rot": 1, "height_scale": 0.9},
+			]
+			for item in homes:
+				item.gx += margin
+				item.gz += margin
+			_island.load_layout(homes, true)
 		apply_time_mode("sunset", true)
 	_refresh_hud()
+
+
+func _flatten_starter_footprint(origin: Vector2i, footprint: Vector2i) -> void:
+	if _island == null:
+		return
+	for gz: int in range(origin.y, origin.y + footprint.y):
+		for gx: int in range(origin.x, origin.x + footprint.x):
+			var cell := Vector2i(gx, gz)
+			if _island.terrain.cells.has(cell):
+				_island.terrain.cells[cell] = {"base_type": "grass", "elevation": 0, "flora": "none"}
 
 
 ## 僅保存已確認（Committed）狀態；Pending 預覽中的物件絕不寫入存檔
@@ -195,7 +266,7 @@ func _on_card_drag_started(item_id: String, screen_pos: Vector2) -> void:
 	if _island == null or _camera_rig == null:
 		return
 	var pick: Dictionary = _island.screen_to_island_cell(_camera_rig.get_camera(), screen_pos)
-	var start_cell: Vector2i = pick["cell"] if bool(pick.get("hit", false)) else Vector2i(5, 5)
+	var start_cell: Vector2i = pick["cell"] if bool(pick.get("hit", false)) else _view_cell()
 	_island.start_new_preview(item_id, start_cell, 0)
 	_mouse_down = true
 	_mouse_dragging = true
@@ -208,11 +279,39 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _hud != null and _hud.is_modal_open():
 		return
 
+	if _island != null and _island.is_editing() and not _hud.is_zen_mode():
+		var step := Vector2i.ZERO
+		if event.is_action_pressed("ui_left", true):
+			step = Vector2i.LEFT
+		elif event.is_action_pressed("ui_right", true):
+			step = Vector2i.RIGHT
+		elif event.is_action_pressed("ui_up", true):
+			step = Vector2i.UP
+		elif event.is_action_pressed("ui_down", true):
+			step = Vector2i.DOWN
+		if step != Vector2i.ZERO:
+			_island.move_pending_to_cell(Vector2i(_island.pending_gx, _island.pending_gz) + step)
+			return
+		if event.is_action_pressed("ui_cancel"):
+			_on_pending_cancel()
+			_hud.get_node("%BuildToggleBtn").grab_focus()
+			return
+		if event.is_action_pressed("ui_accept"):
+			_on_pending_confirm()
+			if not _island.is_editing():
+				_hud.get_node("%BuildToggleBtn").grab_focus()
+			return
+		if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X and event.pressed:
+			_on_pending_rotate()
+			return
 	if event is InputEventScreenTouch:
 		_handle_touch(event as InputEventScreenTouch)
 		return
 	if event is InputEventScreenDrag:
 		_handle_touch_drag(event as InputEventScreenDrag)
+		return
+	if event is InputEventPanGesture:
+		_pan(event.position, event.position - event.delta * 12.0)
 		return
 	if event is InputEventMagnifyGesture:
 		var mag: InputEventMagnifyGesture = event as InputEventMagnifyGesture
@@ -227,7 +326,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_ev: InputEventKey = event as InputEventKey
-		if key_ev.keycode == KEY_R and _island != null and _island.is_editing():
+		if key_ev.keycode == KEY_HOME:
+			_hud.set_zen_mode(false)
+			_camera_rig.position = Vector3(0, 0.4, 0)
+			_camera_rig.set_distance_immediate(64.0)
+		elif key_ev.keycode == KEY_R and _island != null and _island.is_editing():
 			_on_pending_rotate()
 		elif key_ev.keycode == KEY_ESCAPE and _island != null and _island.is_editing():
 			_on_pending_cancel()
@@ -276,6 +379,7 @@ func _handle_touch_drag(ev: InputEventScreenDrag) -> void:
 		return
 	if not _active_touches.has(ev.index):
 		return
+	var old_span := _touch_span()
 	_active_touches[ev.index] = ev.position
 	if _active_touches.size() >= 2:
 		_gesture_poisoned = true
@@ -283,6 +387,7 @@ func _handle_touch_drag(ev: InputEventScreenDrag) -> void:
 		var dist: float = _compute_touch_distance()
 		if _pinch_prev_dist > 10.0 and dist > 10.0 and _camera_rig != null:
 			_camera_rig.zoom_factor(dist / _pinch_prev_dist)
+			_orbit(-rad_to_deg(old_span.angle_to(_touch_span())))
 		_pinch_prev_dist = dist
 		return
 	if _gesture_poisoned:
@@ -290,16 +395,50 @@ func _handle_touch_drag(ev: InputEventScreenDrag) -> void:
 	if ev.position.distance_to(_single_start_pos) >= TAP_DRAG_THRESHOLD_PX:
 		_single_dragging = true
 	if _single_dragging and _island != null:
-		var dx: float = ev.position.x - _single_last_pos.x
-		_island.rotate_manual(dx * ORBIT_DEG_PER_PX)
+		_pan(_single_last_pos, ev.position)
 	_single_last_pos = ev.position
 
 
-func _compute_touch_distance() -> float:
+func _touch_span() -> Vector2:
 	if _active_touches.size() < 2:
-		return 0.0
-	var pts: Array = _active_touches.values()
-	return (pts[0] as Vector2).distance_to(pts[1] as Vector2)
+		return Vector2.ZERO
+	var pts := _active_touches.values()
+	return pts[1] - pts[0]
+
+
+func _compute_touch_distance() -> float:
+	return _touch_span().length()
+
+
+func _orbit(degrees: float) -> void:
+	if is_zero_approx(degrees):
+		return
+	var focus := _island.to_local(_camera_rig.global_position)
+	_island.rotate_manual(degrees)
+	_camera_rig.global_position = _island.to_global(focus)
+
+
+func _pan(previous: Vector2, current: Vector2) -> void:
+	if _hud.is_zen_mode():
+		_hud.set_zen_mode(false)
+	if _island.auto_rotate_enabled:
+		_island.set_auto_rotate(false)
+	var cam := _camera_rig.get_camera()
+	var ground := Plane(Vector3.UP, 0.0)
+	var start = ground.intersects_ray(cam.project_ray_origin(previous), cam.project_ray_normal(previous))
+	var end = ground.intersects_ray(cam.project_ray_origin(current), cam.project_ray_normal(current))
+	if start == null or end == null:
+		return
+	var focus := _island.to_local(_camera_rig.global_position + (start - end))
+	var limit := _island.terrain.get_half_extent() - 0.5
+	focus.x = clampf(focus.x, -limit, limit)
+	focus.z = clampf(focus.z, -limit, limit)
+	_camera_rig.global_position = _island.to_global(focus)
+
+
+func _view_cell() -> Vector2i:
+	var focus := _island.to_local(_camera_rig.global_position)
+	return IslandGrid.local_to_cell(focus, _island.grid.grid_size)
 
 
 func _handle_mouse_button(ev: InputEventMouseButton) -> void:
@@ -310,6 +449,10 @@ func _handle_mouse_button(ev: InputEventMouseButton) -> void:
 	if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed:
 		if _camera_rig != null:
 			_camera_rig.zoom_by(2.6)
+		return
+	if ev.button_index == MOUSE_BUTTON_RIGHT:
+		_mouse_orbit = ev.pressed
+		_mouse_last_pos = ev.position
 		return
 	if ev.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -335,6 +478,13 @@ func _handle_mouse_button(ev: InputEventMouseButton) -> void:
 
 
 func _handle_mouse_motion(ev: InputEventMouseMotion) -> void:
+	if _island.is_sculpting():
+		var pick := _island.screen_to_island_cell(_camera_rig.get_camera(), ev.position)
+		_island.point_at_cell(pick.cell if pick.hit else Vector2i(-2, -2))
+	if _mouse_orbit:
+		_orbit((ev.position.x - _mouse_last_pos.x) * ORBIT_DEG_PER_PX)
+		_mouse_last_pos = ev.position
+		return
 	if not _mouse_down:
 		return
 	if _mouse_dragging_pending:
@@ -345,8 +495,7 @@ func _handle_mouse_motion(ev: InputEventMouseMotion) -> void:
 	if ev.position.distance_to(_mouse_start_pos) >= TAP_DRAG_THRESHOLD_PX:
 		_mouse_dragging = true
 	if _mouse_dragging and _island != null:
-		var dx: float = ev.position.x - _mouse_last_pos.x
-		_island.rotate_manual(dx * ORBIT_DEG_PER_PX)
+		_pan(_mouse_last_pos, ev.position)
 	_mouse_last_pos = ev.position
 
 
@@ -386,7 +535,6 @@ func _handle_island_tap(screen_pos: Vector2) -> void:
 			_island.set_sculpt_tool("none")
 			return
 		if _island.sculpt_at_cell(spick["cell"]):
-			_play_sfx(_sfx_nudge)
 			save_committed_state()
 		return
 
@@ -510,8 +658,6 @@ func _on_expand_island_pressed() -> void:
 	if _island == null:
 		return
 	if _island.expand_island():
-		if _camera_rig != null:
-			_camera_rig.zoom_by(8.0)
 		_play_sfx(_sfx_place)
 		save_committed_state()
 
@@ -530,11 +676,13 @@ func _on_card_chosen(item_id: String) -> void:
 	if _island.is_editing() and _island.pending_mode == "new" and _island.pending_item_id == item_id:
 		_island.cancel_pending()
 		return
-	_island.start_new_preview(item_id, Vector2i(5, 5), 0)
+	get_viewport().gui_release_focus()
+	_island.start_new_preview(item_id, _view_cell(), 0)
 	_play_sfx(_sfx_nudge)
 
 
 func _reset_pointer_drag() -> void:
+	_mouse_orbit = false
 	_mouse_down = false
 	_mouse_dragging = false
 	_mouse_dragging_pending = false
@@ -602,10 +750,15 @@ func _on_item_committed(_item_id: String, _is_move: bool) -> void:
 	save_committed_state()
 
 
+func _on_sculpted(tool: String, water: bool) -> void:
+	var cue := "water" if water else ("raise" if tool == "water" else tool)
+	_play_sfx(_sfx_place, 1.0, _sculpt_sounds[cue])
+
+
 func _on_item_landed(_item_id: String, footprint_size: Vector2i) -> void:
-	_play_sfx(_sfx_place)
 	var is_large: bool = (footprint_size.x * footprint_size.y) >= 4
-	if _camera_rig != null:
+	_play_sfx(_sfx_place, 0.88 if is_large else 1.16)
+	if _camera_rig != null and UiAnim.motion_scale > 0.0:
 		_camera_rig.add_trauma(0.24 if is_large else 0.13)
 	if _haptics != null:
 		_haptics.buzz(1 if is_large else 0)
@@ -628,8 +781,13 @@ func _refresh_hud() -> void:
 	_hud.update_counts(_island.get_item_count(), _island.grid.can_undo())
 
 
-func _play_sfx(player: AudioStreamPlayer) -> void:
-	if player != null and player.stream != null:
+func _play_sfx(player: AudioStreamPlayer, pitch := 1.0, sound: AudioStream = null) -> void:
+	if not player:
+		return
+	if player == _sfx_place:
+		player.stream = sound if sound else _place_sound
+	if player.stream:
+		player.pitch_scale = pitch
 		player.play()
 
 
