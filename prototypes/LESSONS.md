@@ -147,6 +147,10 @@
 - **網頁版 90 MB、gzip 只省 4%**（2026-11-14，debt-commission）：pck 裡的圖、ogg、壓過的字型本來就是壓縮格式，傳輸壓縮只對 `index.wasm` 有效（38→10 MB）→ 匯出前瘦身內容：kit 的 `tools/web/slim_web.py` 在 `.cache/web-slim` 副本上做字型子集、Lossy WebP、縮開機圖／icon、重壓音樂，原始檔不動；debt-commission 降到 37 MB。（[debt-commission web-slimming](debt-commission/production/release/web-slimming.md)）
 - **從別的原型複製 `NotoSansTC.ttf` 來用，網頁版有些字變方塊**（2026-11-30，parallax-camp）→ 那是對方專案裁過的子集（2 MB 的 TC 字型多半是子集）。原檔放 `art_src/fonts/`（完整 Noto Sans CJK TC），用 `subset_font.py` 依本專案裁，並在測試裡跑 `font_check.gd`。
 - **網頁版直拿時 kit 的「請把手機轉成橫向」是方塊字，在主場景 `_ready` 設 `ThemeDB.fallback_font` 也沒用**（2026-11-30，parallax-camp）→ 子節點比父節點先 ready，標籤已快取預設字型（網頁沒有系統字型）。在 `_enter_tree` 設後備字型，或直接對該標籤 `add_theme_font_override`；文字和 kit 預設相同時不會存進 `.tscn`，字形檢查（跳過 addons/）掃不到，要另外驗。
+- **`godot --headless --path <proj> --export-pack <preset> <相對路徑>` 報 `Can't open file for writing`**（2026-12-17，levi-strongest／ios-swift-framework）→ Godot 會把輸出相對路徑解成 `<proj>/<相對路徑>` 而非呼叫端 cwd；匯出腳本（如 `godot-kit/tools/ios/build_pck.sh`）必須先 `mkdir -p` 並把 `--out` 轉成絕對路徑再交給 Godot。另：`--export-pack` 單獨產出 `.pck` 不需要安裝完整 iOS export template，但 `.pck` 版本必須與 `libgodot.xcframework` 的 Godot minor version（4.7）完全一致。
+- **沙箱內跑 macOS `Godot --headless` 或 `swiftc -typecheck` 因寫入 `$HOME/Library` 或 `/var/folders/.../ModuleCache` 崩潰／權限被拒**（2026-12-17，levi-strongest／LeviHost）→ Godot 加 `HOME=/tmp/godot_sandbox_home`，`swiftc` 直接呼叫 `/Applications/Xcode.app/.../swiftc` 並加 `-module-cache-path /tmp/swift_mod_cache`（避開 `/var/db/xcode_select_link` 與系統快取目錄）。
+- **Swift 6 嚴格並行檢查下，`@MainActor` 類別的 `static let` 當成 `init` 預設參數會報隔離錯誤**（2026-12-17，LeviHost）→ 純常數資料（如商品 SKU 清單 `defaultProductIds`）加上 `nonisolated static let`，即可在 `swiftc -swift-version 6` 零警告通過。
+- **iOS `SwiftGodotKit`／`LibGodot` 原生部署可把行動端渲染器切成 `mobile`（Metal），同時保留 Web 試玩**（2026-12-17，levi-strongest）→ 在 `project.godot` 分開寫 `renderer/rendering_method.mobile="mobile"` 與 `renderer/rendering_method.web="gl_compatibility"`；注意 `LibGodot` 同行程內不可摧毀後重建 `GodotInstance`（須單例常駐＋軟重置 SceneTree），且公開上 App Store 須將 `.pck` 隨 App 打包以符合 Guideline 2.5.2。（[iOS Swift 框架 Spec](../docs/ios-swift-framework/SPEC.md)）
 
 ## 效能
 

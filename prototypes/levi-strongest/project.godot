@@ -17,6 +17,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.08, 0.09, 0.08, 1)
 boot_splash/show_image=false
 
+[autoload]
+
+NativeHost="*res://addons/proto_kit/native_host.gd"
+
 [display]
 
 window/size/viewport_width=540
@@ -41,5 +45,6 @@ theme/custom="res://assets/ui/theme.tres"
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.web="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.08, 0.09, 0.08, 1)

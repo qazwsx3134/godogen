@@ -10,6 +10,7 @@
 
 | commit | 日期 | 做了什麼 |
 |---|---|---|
+| 本次提交（以 `git log -1 -- ios/LeviHost` 查核） | 2026-12-17 | feat(ios-host): 新增 Swift × Godot 4.7 iOS 宿主框架規格（`docs/ios-swift-framework/SPEC.md`）、`godot-kit` iOS `.pck` 匯出腳本與 `NativeHost` 橋接、以及 `levi-strongest` 的 `LeviHost` SwiftUI PoC（含 Game Center / StoreKit 2 / Keychain / `GKSavedGame`、`mobile` 渲染器分流與 `LESSONS.md` 更新）；Godot 單元與規則測試、PCK 匯出與 Swift 6 Services 型別檢查通過，Xcode 實機建置待驗 |
 | 未提交 | 2026-12-08 | levi-strongest：依 `docs/LEVI_FAN_GAME_SPEC.md` 完成 M1～M3，再依使用者回饋重做資源與成長（迴旋技能、掉落補給、三種巨人、刀光殘影、永久天賦、裝備）；之後改成弓箭傳說式章節流程（主畫面五分頁、體力、帳號等級、10 關＋Boss、局內三選一、天使、閘門、復活），完成 Boss 與空中轉向天賦；再改成 2.5D（3D 鏡頭）、用 agent-sprite-forge 生成原創圖示／章節卡、弓箭傳說風格主題與版面；戰場再改回 2D，用 Kenney Isometric Miniature 斜視角素材（地板、城牆、石柱、8 方向 Male 角色），2.5D 畫面保留但預設關閉。rules／play／run 測試通過，等手動驗收；另修 godot-kit `camera_shake.gd` 語法錯誤 |
 | 本次提交（以 `git log -1 -- prototypes/godot-ui` 查核） | 2026-11-28 | feat(godot-ui): 新增奇幻主題場景與四套 Kenney 共用素材，場景匯入和奇幻測試通過，舊 UI 測試的音效錯誤可在基準重現 |
 | 本次提交（以 `git log -1 -- AGENTS.md` 查核） | 2026-11-28 | docs(repo): 加入共用 F1 開發面板和外部 3D 素材索引的使用原則，供後續 Godot 原型套用。純文件更新 |
@@ -46,6 +47,7 @@
 
 | 專案 | 現況（一句） | 進度 | 歷史 |
 |---|---|---|---|
+| iOS Swift 宿主框架（LeviHost PoC） | 12-17 完成 Spec（單一遊戲上架、Local-first + Apple 原生服務）、`godot-kit` `.pck` 匯出與 `NativeHost` 橋接、以及 `levi-strongest` SwiftUI 宿主骨架；待 Xcode 連網拉取 `SwiftGodotKit` 與實機驗證 | [PROGRESS](ios/LeviHost/PROGRESS.md) | — |
 | godot-ui 共用介面 | 12-09 商業級 UI 階段 1 地基完成、未提交：字型、單一 Theme、焦點框、kit `Modal`／`InputHint`／動畫 profile，兩個測試 ALL PASS；ABCD 風格參考圖在 `art_src/ref-20261209/` 等作者選方向，下一步是階段 2 動效與階段 3 美術 | [PROGRESS](prototypes/godot-ui/PROGRESS.md) | — |
 | godot-assets 共用素材庫 | 新增四套 Kenney UI、圖樣和開發貼圖，附包內授權與素材索引 | [PROGRESS](prototypes/godot-assets/PROGRESS.md) | — |
 | 《夢靨植人》畫面研究 | 已整理原作畫面與 Godot 做法，下一步是鏡頭、植被遮擋和躲藏的最小試作 | [PROGRESS](docs/mz-dream/PROGRESS.md) | — |
