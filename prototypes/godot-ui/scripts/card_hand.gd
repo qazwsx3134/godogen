@@ -28,11 +28,11 @@ func add_card(text: String) -> Button:
 	add_child(slot)
 	card.pressed.connect(remove_card.bind(card))
 	UiAnim.play_sfx(self, draw_sound)
-	create_tween().tween_property(slot, "custom_minimum_size:x", slot_width, duration).from(0.0)
+	create_tween().tween_property(slot, "custom_minimum_size:x", slot_width, UiAnim.dur(duration)).from(0.0)
 	card.modulate.a = 0.0
 	UiAnim.enable(card)
 	var t := card.create_tween().set_parallel()
-	t.tween_property(card, "offset_transform_position", Vector2.ZERO, duration).from(Vector2(0, 120)) \
+	t.tween_property(card, "offset_transform_position", Vector2.ZERO, UiAnim.dur(duration)).from(Vector2(0, 120)) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(card, "modulate:a", 1.0, 0.01)
 	_fan()
@@ -44,13 +44,19 @@ func remove_card(card: Button) -> void:
 	if slot.has_meta(&"removing"):
 		return
 	slot.set_meta(&"removing", true)
+	if card.has_focus():
+		var slots := live_slots()
+		if slots.size() > 0:
+			slots[0].get_child(0).grab_focus()
+		else:
+			%Draw.grab_focus()
 	card.disabled = true
 	card_played.emit(card)
 	UiAnim.play_sfx(self, play_sound)
 	var t := create_tween().set_parallel()
-	t.tween_property(slot, "custom_minimum_size:x", 0.0, duration)
-	t.tween_property(card, "offset_transform_position:y", -90.0, duration)
-	t.tween_property(card, "modulate:a", 0.0, duration)
+	t.tween_property(slot, "custom_minimum_size:x", 0.0, UiAnim.dur(duration))
+	t.tween_property(card, "offset_transform_position:y", -90.0, UiAnim.dur(duration))
+	t.tween_property(card, "modulate:a", 0.0, UiAnim.dur(duration))
 	t.chain().tween_callback(slot.queue_free)
 	_fan()
 
@@ -69,5 +75,5 @@ func _fan() -> void:
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for i in slots.size():
 		var d := i - mid
-		t.tween_property(slots[i], "offset_transform_rotation", deg_to_rad(d * fan_deg), duration)
-		t.tween_property(slots[i], "offset_transform_position", Vector2(0, d * d * arc), duration)
+		t.tween_property(slots[i], "offset_transform_rotation", deg_to_rad(d * fan_deg), UiAnim.dur(duration))
+		t.tween_property(slots[i], "offset_transform_position", Vector2(0, d * d * arc), UiAnim.dur(duration))

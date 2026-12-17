@@ -1,13 +1,35 @@
 # 人類最強（levi-strongest）
 
+## 第 2、3 章戰場
+
+鋼索接觸掛點時，雙線在 0.14 秒內由亮鋼色退回深灰。掛住巨人和地形使用不同音色，重擊疊加低頻。可在 `scenes/main.tscn` 的 Feedback 勾選 `reduced_motion` 停用鏡頭震動及鋼索閃光。
+
+第 2 章「巨木之森」與第 3 章「瑪利亞之牆奪還戰」使用 **1080×1920 px（135×240 m）** 戰場，是第 1 章的兩倍寬、兩倍深。戰鬥邊界、出怪點、兵長出生點、Boss 位置、閘門、地面與 3D 鏡頭都跟著場地尺寸調整。完整景觀使用 3D 越肩與俯視模式。逐章通關解鎖，也可在開發版主畫面按 F1 → Hub → 解鎖全部章節（會存檔）。
+
+巨木森林用 24 個互動樹幹碰撞點、近景 Quaternius 巨木與場地外的低面數 MultiMesh 遠景；最遠景不投影，俯視會隱藏樹冠。瑪利亞之牆內有 House_2 與 Inn 的 24 棟房屋、配套碰撞點、中央大道、兩條側街、六條橫街和 12 棵行道樹。房屋模型取自 Quaternius Medieval Village Pack（CC0），授權見素材資料夾的 `License.txt`。編輯 `scenes/giant_forest.tscn` 的 Anchor1～24、`scenes/maria.tscn` 的 Anchor1～36，XZ 位置決定碰撞位置；House/Inn Anchor 的 `radius_px` metadata 設定房屋碰撞半徑。可重用模型包裝場景在 `scenes/props/`。章節回歸用 `godot --headless --fixed-fps 60 -s tests/test_run.gd`。
+
+### 換索路線與遭遇
+
+從南端 (540, 1760) 出發，先找同一直線上的兩隻普通巨人。第一勾和第二勾各在 500 px 射程內。森林中線穿過樹隙後向左繞，兩翼沿不規則林緣轉入。城內中線沿大道直達北門，斜射兩翼可以切進側街。清場後經北門推進。這些方向描述的是開場位置，巨人開始移動後仍要修正航向。
+
+| 關卡 | 開場方向 | 節奏 |
+|---|---|---|
+| 1–3 | 中、左、右 | 直線連掛，左路分批練習，右路加入奇行種 |
+| 4–5 | 左、中 | 側翼混編後進入精英關 |
+| 6–7 | 右、中 | 每次最多四隻在場，每 2.5 秒檢查空位並補一隻 |
+| 8–9 | 左、右 | 三路同時施壓，保留可穿越的起手線 |
+| 10 | 首領 | 沿用弱點戰 |
+
+第 2 關也採用四隻上限。總數維持章節設定，清場要包含候補。編輯 `scripts/chapters.gd` 的 FOREST、STREETS 與 APPROACHES 可調整路線和順序。用 `tests/test_run.gd` 檢查兩章的初始掛點、遮擋和增援。
+
 彈弓動作原型：拖曳反方向放開，讓兵長在競技場裡反彈、穿刺巨人、累積連斬。規格見 repo 根目錄的 [`docs/LEVI_FAN_GAME_SPEC.md`](../../docs/LEVI_FAN_GAME_SPEC.md)。
 
 - **假說**：只靠「拖曳發射＋反彈＋穿刺」一種操作，加上瞄準時世界變慢，就能玩起來放鬆又有爽感，並在一發裡打出連斬。
-- **狀態**：進行中。M1～M3 完成；2026-12-08 依使用者回饋重做資源與成長（迴旋改技能、刀刃與瓦斯靠掉落補、三種巨人定位、永久天賦樹、裝備），同日改成弓箭傳說式的章節流程（主畫面五分頁、體力、章節 10 關＋Boss、局內三選一技能、天使、閘門、復活），並完成空中轉向（天賦）與 Boss（規格 §8）；同日再改成 **2.5D 畫面**（斜上方視角）與弓箭傳說風格的介面和生成美術；之後戰場改回 2D，用 Kenney Isometric Miniature 的斜視角素材（地板、城牆、石柱、道具、8 方向的 Male 角色）。2.5D 鏡頭畫面保留但預設關閉。等使用者手動驗收；流程研究與對照表見 [`docs/chapter-flow.md`](docs/chapter-flow.md)。
+- **狀態**：進行中。M1～M3 完成；2026-12-08 依使用者回饋重做資源與成長（迴旋改技能、刀刃與瓦斯靠掉落補、三種巨人定位、永久天賦樹、裝備），同日改成弓箭傳說式的章節流程（主畫面五分頁、體力、章節 10 關＋Boss、局內三選一技能、天使、閘門、復活），並完成空中轉向（天賦）與 Boss（規格 §8）；同日再改成 **2.5D 畫面**（斜上方視角）與弓箭傳說風格的介面和生成美術；之後戰場改回 2D，用 Kenney Isometric Miniature 的斜視角素材（地板、城牆、石柱、道具、8 方向的 Male 角色）。之後 3D 畫面改回預設；2026-12-11 改成**第三人稱鏡頭**（瞄準時越肩、飛行時追尾），兵長換成 Hunyuan3D＋Mixamo 模型（檔案不進 git，缺檔時用 Kenney 兵長）。等使用者手動驗收；流程研究與對照表見 [`docs/chapter-flow.md`](docs/chapter-flow.md)。
 - **引擎**：Godot 4.7（`4.7.stable.official`），GL Compatibility，直式 540×960，保持比例縮放。
-- **美術**：戰場用 Kenney Isometric Miniature Dungeon 2.3／Farm 2.0（CC0，`assets/art/iso/`，`art_src/export_iso.py` 從 `D:\repo\godot\model-assets` 裁切）：地板、城牆與城門、石柱（反彈點）、場邊道具；兵長、三種巨人、Boss 都是同一個 8 方向「Male」角色，靠大小與 shader 重新上色區分。介面圖示、章節卡是 agent-sprite-forge 生成的原創圖，見 [`art_src/README.md`](art_src/README.md)。預設關閉的 2.5D 畫面用 Kenney Mini Dungeon／Forest／Shop 3D 模型（CC0，`assets/models/mini-*/`）。
+- **美術**：戰場用 Kenney Isometric Miniature Dungeon 2.3／Farm 2.0（CC0，`assets/art/iso/`，`art_src/export_iso.py` 從 `D:\repo\godot\model-assets` 裁切）：地板、城牆與城門、石柱（反彈點）、場邊道具；兵長、三種巨人、Boss 都是同一個 8 方向「Male」角色，靠大小與 shader 重新上色區分。介面圖示、章節卡是 agent-sprite-forge 生成的原創圖，見 [`art_src/README.md`](art_src/README.md)。3D 畫面（預設）的巨人用 Quaternius Universal Animation Library 2 的人體模型（CC0，`assets/models/ual/`），巨木用 Quaternius Stylized Tree Pack（CC0，`assets/models/trees/`），城牆、地面小物件與掉落物用 Kenney Mini Dungeon／Forest（CC0，`assets/models/mini-*/`），見下方「畫面風格」；兵長用 Hunyuan3D＋Mixamo 模型（見下）。
 
-## 戰鬥畫面（`scenes/iso_view.tscn`、`scripts/iso_view.gd`，預設）
+## 2D 斜視角畫面（`scenes/iso_view.tscn`、`scripts/iso_view.gd`，`view_3d = false` 時）
 
 素材是從正前方斜角算繪好的，所以畫面就是 2D 世界本身（螢幕＝世界），前後靠 y 排序：
 
@@ -25,52 +47,67 @@ Fx／HitFx（z 2）：刀光、火花在角色上面
 - `shaders/iso_sprite.gdshader` 依亮度重新上色（一般巨人膚色、奇行種綠、硬質化銀白、Boss 紅、兵長偏藍）與受擊閃白；大小在 `iso_view.gd` 的 `BODIES`。
 - 按住兵長：螢幕上腳到胸口的線段都算（`press_hits`）。
 
-## 2.5D 畫面（`scenes/view3d.tscn`、`scripts/view3d.gd`，預設關閉）
+## 3D 畫面：第三人稱／俯視（`scenes/view3d.tscn`、`scripts/view3d.gd`，預設）
 
-把 `main.gd` 的 `view_3d` 設成 true 才會用。
+`main.gd` 的 `view_3d` 設成 false 改用上面的 2D 斜視角畫面。
 
-遊戲邏輯仍是 2D（540×960 px 的場地，1 m＝40 px）；畫面是一層 3D：
+遊戲邏輯仍是 2D（第 1 章 540×960 px；第 2、3 章 1080×1920 px）；畫面是一層 3D，**比例照進擊的巨人**（使用者 2026-12-11）：1 m＝8 px（`look.gd` 的 `PX_PER_M`），第 1 章場地 67.5×120 m、第 2、3 章 135×240 m；兵長 1.6 m、一般巨人 7 m、奇行種 9 m、硬質化 10 m、Boss 15 m（`look.gd` 的 `HEIGHT`，`scenes/actors/*.tscn` 的 `height` 同值）；城牆 50 m（`Walls` 節點 Y 方向放大）；巨木約 98 m、樹幹粗細等於 2D 的樹碰撞圓（`View3D` 的 `tree_height`）。8 px/m 是讓一般巨人的 20 px 碰撞圓約等於 7 m 巨人的身體。南側原本為了舊的高空鏡頭沒有牆，改第三人稱後補上 `WallSouth1`～`11`。城牆 50 m 的影子很長，陽光改成高度 70°、從東北東照下（影子主要落在東側，出生點附近有光）。`Walls`、`GroundDeco`、`OutsideDeco` 三組整組放大 5 倍（原本 40 px/m），改 `PX_PER_M` 時要跟著改這三組和 `Ground` 的大小（測試會檢查地面）。
 
 ```
 2D 模擬（main.tscn：兵長、巨人、樹、牆，碰撞與命中都在這裡）
    │ 每幀讀位置與狀態
    ▼
-View3D ── Camera（俯角 60°、fov 40，整個場地放在 HUD 下方）
+View3D ── Camera（第三人稱，fov 62，見下）、WorldEnvironment（Kenney 白天天空盒）
    ├─ Ground：草地貼圖＋%Decals SubViewport（共用同一個 World2D，把 2D 的地面標記畫上去：
    │           預警紅圈、瞄準箭頭與軌跡、閘門、硬質化甲殼弧、弱點地面圈、掉落光圈、像素火花）
    ├─ Walls：Kenney mini 地城牆、旗幟、上方城門（場景裡可拖）
    ├─ GroundDeco／OutsideDeco：場內草叢、泥地、小植物（不擋路）；牆外營地、樹林與 Isometric 立牌
-   ├─ Trees：依 2D 的樹位置放 Kenney mini 樹（被撞時閃白、壓扁）
-   ├─ Actors：scenes/actors/*.tscn（mini_actor.gd，Kenney mini 帶骨架角色）與掉落物模型
+   ├─ Trees：依 2D 的樹位置放 Kenney mini 樹（被撞時閃白、壓扁；擋在鏡頭和兵長之間時淡出隱藏）
+   ├─ Actors：兵長 levi_h3d.gd（Hunyuan3D＋Mixamo，缺檔時用 Kenney 兵長）、scenes/actors/*.tscn
+   │           （mini_actor.gd，Kenney mini 帶骨架角色）與掉落物模型
    └─ Overlay（螢幕座標）：血條、「!」、Boss 弱點光球；傷害數字、連斬字、刀光也改畫在這層
 HUD（CanvasLayer 2）在最上面
 ```
 
 - 根 viewport 用 `canvas_cull_mask` 藏起 2D 世界（`Main` 的 visibility layer 是 2），2D 身體的畫法由 `scripts/look.gd` 的 `bodies_2d` 關掉；離開戰鬥時還原。
-- 輸入：螢幕座標用鏡頭射線換成地面上的 2D 座標（`screen_to_world`）；按住兵長的判定用螢幕上「腳到胸口」的線段，半徑 60 px。
-- 角色（`scripts/mini_actor.gd`）：原點在腳底，模型縮放到 `height`（與 `look.gd` 的 `HEIGHT` 相同）；`tint` 換色（硬質化、Boss），`weapon` 掛在雙手（兵長的刀）。動作對應：兵長待機 `idle`、瞄準 `holding-both`、飛行 `sprint`、迴旋 `attack-melee-right` 並整個身體旋轉；巨人走 `walk`、預備攻擊 `attack-melee-right`、死亡 `die` 並沉入地面；Boss 待機 `idle`、砸地預備 `attack-melee-right`。受擊閃白用 `shaders/flash_overlay.gdshader` 疊在所有表面上。
-- 對照：兵長＝mini-dungeon `character-human`＋`weapon-sword`；一般＝`character-orc`；奇行種＝mini-shop `character-employee`；硬質化＝`character-orc` 藍灰；Boss＝`character-orc` 放大、偏紅。掉落物：瓦斯＝`potion`、刀刃＝`weapon-sword`、裝備＝`chest`。
+- **兩種鏡頭**（使用者 2026-12-11）：按右上暫停、Esc 或 P，選「視角」切換，顯示目前的鏡頭（「越肩」／「俯視」）；選擇存在帳號存檔（`profile.gd` 的 `view`），下一局沿用。切換時取消正在拉的瞄準。2D 斜視角畫面沒有這顆按鈕。
+- **俯視**（`set_top_down`）：從場地中央正上方 250 m 往下看，北方朝上；視野比場地多 25%（`top_margin`），四周看得到城牆內側的牆面。拖曳換算用地面座標（`screen_to_world`）。兵長從上面看太小，俯視時畫成 5 倍大（`top_levi_scale`，使用者 2026-12-11 同意不照比例），外面再畫白圈＋面向短線。俯視時隱藏巨木的樹冠（葉片 surface 換成 `shaders/discard.tres`，並拿掉受擊閃白），只留樹幹與枝幹，否則樹冠會蓋住半個場地和底下的巨人。俯視時關掉遠景霧，否則 250 m 的霧會讓整個場地發灰。斜角俯視試過：南牆和 80 m 巨木會擋住大片場地，所以維持正上方。
+- **畫面風格**（使用者 2026-12-11：原本太卡通）：
+  - 城牆改用 `shaders/stone_wall.gdshader`：以世界座標鋪 4×1.6 m 的錯縫石塊，每塊明暗略有不同，靠地面 10 m 較暗；不靠貼圖，所以拉高到 50 m 也不會變形。由 `view3d.gd` 的 `wall_material` 套到 `Walls` 底下所有模型。原本被拉長成 50 m 的紅旗拿掉了。
+  - 天空改用 `ProceduralSkyMaterial` 的灰藍色天空，加遠景霧（每 m 0.004），並把整體飽和度調到 0.78、對比 1.08（`Environment` 的 adjustment）。
+  - 地面在 `shaders/ground.gdshader` 加兩層 value noise，草地有明暗區塊和磨損的泥土色塊（`dirt`、`dirt_amount`）；場外地面也調暗。
+  - 巨木：Quaternius 的 `Tree_1`、`Tree_5`（388／901 三角形），樹冠從一半高度以上才開始、寬度約樹幹的 6–9 倍。松樹試過：枝葉從地面長起、寬度是樹幹的 12 倍，放大到 80 m 會蓋住整個場地。材質是 `assets/models/trees/bark.tres`、`tree_leaves.tres`（葉片 alpha scissor、雙面），在兩個 FBX 的 `.import` 指定。可重用巨木包裝場景：`scenes/props/giant_tree.tscn`。
+  - **巨木之森**：近景樹與既有 Quaternius 巨木沿場地兩側交錯；場地外以低面數 5 邊樹幹／樹冠 MultiMesh 補深度，最近一排在可玩區外、遠景不投影，俯視會隱藏遠景樹冠。遠景程式在 `scripts/giant_forest.gd`。
+  - **瑪利亞之牆**：24 棟 House_2／Inn 房屋分列中央大道兩側，配套圓形碰撞近似房屋佔地；模型包裝場景在 `scenes/props/medieval_house.tscn`、`medieval_inn.tscn`，Quaternius Medieval Village Pack CC0 模型複製於 `assets/models/medieval-village/`。模型採頂點／內嵌材質，沒有載入 MegaKit 的 2K–4K 貼圖。
+  - 場地小物件（`GroundDeco`，Kenney）乘上 `nature_tint`（較深、較不鮮豔的綠）。
+  - 巨人：UAL2 的人體模型（13.7k 三角形、65 骨，無貼圖），`tint` 直接當膚色：一般、奇行種膚色，硬質化灰，Boss 紅。動作只留 4 段，由匯入腳本 `tools/ual_titans_import.gd` 改名：走＝`Zombie_Walk_Fwd`、待機＝`Zombie_Idle`、預備攻擊＝`Zombie_Scratch`、死亡＝`Hit_Knockback`（再沉入地面）。匯入結果 389 KB（整包 43 段時 1.1 MB）。
+- **手機效能**（使用者 2026-12-11：這個遊戲要在手機上玩）：一關最多約 10 隻巨人，13.7k × 10 ≈ 140k 三角形的骨架網格，匯入時自動產生 LOD，俯視的遠距離會用低面數版本；巨木每棵 400–900 三角形；貼圖都在 768² 以下。巨人和樹都投影子，所以實際繪製量約兩倍。還沒在手機上量過幀率；如果太重，先關巨人的影子或換低面數人體。Medieval Village MegaKit 的貼圖是 2048–4096²，之後做城區關卡要先壓到 512–1024。
+- **越肩鏡頭**（`_update_camera`）：兵長站著時在他背後越肩（後 9 m、高 4 m），看他面向的方向；**拉弓瞄準時鏡頭會轉向瞄準方向**（拉超過 30 px 才轉，`cam_aim_turn` 5/s），能看到要飛去的地方，往上拉就轉到背後；飛行時拉遠到後 16 m、高 7 m，慢慢轉到飛行方向後面（反彈時平順轉過去，不會每撞一次就甩一下），速度越快 fov 越寬；砍中巨人時視線往巨人偏 0.5 秒。飛行速度最高約 130 m/s，所以鏡頭位置緊跟兵長，只有距離、高度和方向會平滑變化。震屏換算成鏡頭偏移時用 90 px／m，讓畫面上的強度接近原本的高空鏡頭。鏡頭不出牆：被牆擋住的距離改成稍微升高、視線拉回兵長，讓他留在畫面裡。擋在鏡頭和兵長之間的樹會淡出並隱藏（Compatibility 下 `transparency` 只會讓模型變淡，所以最後直接隱藏）。沒用 Phantom Camera：專案沒裝，而且方向要依兵長狀態由程式決定，自己寫約 30 行。
+- **輸入**（`drag_to_world`）：兩種鏡頭都是在畫面**任何地方**按住就開始瞄準。越肩時拖曳照「按下那一刻」的鏡頭方向換算，螢幕 1 px＝場地 1 px：往螢幕下方（朝鏡頭）拖，兵長就往當時鏡頭看的方向飛；左右拖是當時鏡頭的左右。鏡頭在拉弓時會轉，但換算不跟著轉，手指不動時瞄準方向就不會變，也不會和轉動的鏡頭互相拉扯。`screen_to_world` 仍是鏡頭射線換地面座標（測試用）。
+- **兵長模型**（`scripts/levi_h3d.gd`）：把 `D:\repo\godot\hunyuan3d-colab\levi` 的三個 FBX 複製成 `assets/models/levi_h3d/levi.fbx`（Jumping Down_hair_fixed）、`levi_launch.fbx`（Levi_ODM_Launch）、`levi_wall.fbx`（Levi_Wall_Pin）。這個資料夾在 `.gitignore` 裡：模型是既有角色的同人造型，不放進公開 repo；沒有這些檔案時自動改用 Kenney 兵長，測試也會略過這一段。FBX 匯入後只有 1.6 cm，執行時依網格高度縮放到 1.7 m。三段動作切成：待機＝Launch 第 0 格；瞄準＝Launch 0～0.3 秒的蹲下，力道越大蹲越低；發射＝Launch 0.3～1.75 秒（1.6 倍速）；滑翔＝Launch 1.75～1.9 秒循環；撞牆或撞樹＝Wall Pin 0～0.75 秒（3.4 倍速），腳朝向牆 0.22 秒再接回滑翔；停下＝Jumping Down 1.8～2.9 秒的落地，再接回待機。腰部水平位移拿掉（位置由模擬決定），保留高度，所以飛行時離地約 1.2 m（巨人 7～15 m，砍的是腳；要飛到後頸高度得另外加「飛行高度」的畫面表現）。還缺的動作：待機呼吸、斬擊、迴旋、受傷；迴旋用滑翔姿勢加整個身體旋轉代替。可以用 `anim_inspector3d` 先看（見下一節）。
+- 角色（`scripts/mini_actor.gd`）：原點在腳底，模型縮放到 `height`（與 `look.gd` 的 `HEIGHT` 相同；`model_height` 是模型本身的高度，Kenney 0.78、UAL 1.83）；`tint` 換色（巨人的膚色、硬質化、Boss），`weapon` 掛在雙手（兵長的刀）。動作對應：兵長待機 `idle`、瞄準 `holding-both`、飛行 `sprint`、迴旋 `attack-melee-right` 並整個身體旋轉；巨人走 `walk`、預備攻擊 `attack-melee-right`、死亡 `die` 並沉入地面；Boss 待機 `idle`、砸地預備 `attack-melee-right`。受擊閃白用 `shaders/flash_overlay.gdshader` 疊在所有表面上。
+- 對照：兵長（沒有 Hunyuan 模型時）＝mini-dungeon `character-human`＋`weapon-sword`；四種巨人＝UAL2 人體，差在身高與 `tint`。掉落物：瓦斯＝`potion`、刀刃＝`weapon-sword`、裝備＝`chest`。
 - 看板（`billboard.tscn`／`shaders/billboard.gdshader`）只剩場外的 Isometric 立牌在用（`lean` 1，圖本身已是斜前方視角）。
-- 測試都跑預設的 2D 畫面；`test_run` 另有一個 2.5D 案例。
+- 測試大多指定 2D 畫面；`test_run` 另有 3D 案例（`_test_view_3d`、`_test_levi_h3d`）。
 - 裝備不改變戰場上的兵長造型；`soldier_look.gd` 只剩純 2D 模式在用。
 
 ## 操作
 
 | 動作 | 滑鼠 | 觸控 |
 |---|---|---|
-| 瞄準 | 在兵長身邊（半徑 40 px）按住，往**反方向**拖 | 同左，用第一根手指 |
+| 瞄準 | 3D 畫面：任何地方按住，往**反方向**拖（往下拖＝往鏡頭前方飛）；2D 畫面：在兵長身上按住 | 同左，用第一根手指 |
 | 發射 | 放開（拖不到 10 px 就算取消） | 放開 |
 | 取消瞄準 | Esc | 系統取消觸控／切出 App |
 | 空中轉向（天賦） | 飛行中在畫面任何地方按住，往反方向拖，放開 | 同左 |
 | 暫停 | P 或右上角 II | II |
 | 放棄這局 | 暫停選單 | 同左 |
-| 開發面板 | F1（只在編輯器／debug 版） | — |
+| 開發面板 | F1（只在編輯器／debug 版；「本局開啟追擊」可直接試鋼索追擊） | — |
 
 - 瞄準時戰場只剩 8% 速度。放開後兵長沿箭頭飛出，速度掉到 120 以下或飛滿 12 秒就落地，0.12 秒後可以從落地點再瞄準。
 - 巨人有 30 HP，每一刀的傷害看速度與刀況：`20 × clamp(速度 / 750, 0.75, 2) × 刀刃倍率`。剛發射約 15～28，所以一般要砍兩刀；被樹或擊殺加速過的刀可以一刀斬。巨人受傷後頭上出血條。
-- 畫面上：最上緣局內經驗條、左上角愛心血量、瓦斯條、刀刃銳利度與備用刀；右上角暫停鈕；右下角迴旋技能鈕。傷害數字仿 MMO（楓之谷式）的呈現：粗圓體數字一格一格從左到右彈出、一高一低交錯、略微重疊，每個字都有白色描邊，填色是上橘下黃的漸層（`shaders/damage_number.gdshader`），慢慢往上飄再淡出；同一隻巨人 0.45 秒內連續被砍，新數字疊在上一個之上。速度夠快、能一刀斬的命中（傷害 ≥ 30）算爆擊：字更大、上紅下粉，左邊有爆炸星。數字的字級、顏色、描邊、交錯量都在 `scenes/damage_number.tscn` 的匯出欄位調。字型是免費的相似字型，沒有使用楓之谷本身的數字圖或字型。第 2 次以上的擊殺在擊殺點跳「N 連斬！」，5／10／20 連斬換顏色、字越來越大。最高連斬顯示在暫停選單。
+- 畫面上：最上緣局內經驗條、左上角愛心血量、瓦斯條、刀刃銳利度與備用刀；右上角暫停鈕；右下角迴旋技能鈕。傷害數字仿 MMO（楓之谷式）的呈現，動畫照 `prototypes/godot-ui` 的規範（從中心長出、TRANS_BACK 回彈、依序出場、≤0.2 秒）：粗圓體數字一格一格從左到右**由小彈到大**（0.2 倍 → 衝過頭約 1.2 倍 → 1 倍，每字 0.2 秒、間隔 0.035 秒）、一高一低交錯、略微重疊，每個字都有白色描邊，填色是由上往下變亮的漸層（上橘、下淡黃；`shaders/damage_number.gdshader`）；彈完才往上飄（40 px），邊飄邊淡出。同一隻巨人 0.45 秒內連續被砍，新數字放在上一個上方 18 px，**和前一個重疊、蓋在它上面**。速度夠快、能一刀斬的命中（傷害 ≥ 30）與後頸爆擊算爆擊：字更大、上紅下淡粉，左邊有爆炸星（也會彈）。數字的字級、顏色、描邊、交錯量、彈出時間／起始大小／回彈強度（`pop_time`、`pop_from`、`pop_overshoot`）都在 `scenes/damage_number.tscn` 的匯出欄位調。字型是免費的相似字型，沒有使用楓之谷本身的數字圖或字型。第 2 次以上的擊殺在擊殺點跳「N 連斬！」，5／10／20 連斬換顏色、字越來越大。最高連斬顯示在暫停選單。
 - 刀的軌跡：**砍到巨人的那一下**才出現。一道彎月形的刀身從巨人一側掃到另一側（0.1 秒），後面拖著一排漸淡的殘影，掃過的地方留一道白色刀痕，再整個淡出；連續兩刀會左右交替、交叉。斬殺那一刀更粗、殘影更多；刀完全鈍掉時變灰。參數在 `scenes/slash_trail.tscn`（`scripts/slash_trail.gd`）。正式動畫之後再補。
-- 打擊回饋：命中時巨人閃白、擠壓、往刀的方向震開（只是畫面，判定圓不動），加上火花、星芒、命中停頓 0.03 秒和音效，**不震屏**。震屏只留給大動作：擊殺（第 5／10／20 連斬更大）、發動迴旋、被打。擊殺時還有刀光、蒸氣、圓環衝擊、停頓 0.07 秒、斬擊音；巨人縮小淡出。撞樹、撞牆只有火花與音效。音效是 `synth.gd` 合成的佔位音，要換的話在 `assets/sfx/` 放同名檔案（`launch`、`hit`、`kill`、`bounce`、`tree`、`combo`、`clang`、`spin`、`blade`、`pickup`、`pursuit`、`hurt`、`clear`、`defeat`）。
+- 打擊回饋：命中時巨人閃白、擠壓、往刀的方向震開（只是畫面，判定圓不動），加上火花、星芒、命中停頓 0.03 秒和音效，**不震屏**。震屏只留給大動作：擊殺（第 5／10／20 連斬更大）、發動迴旋、後頸爆擊、被打。擊殺時還有刀光、蒸氣、圓環衝擊、停頓 0.07 秒、斬擊音；巨人縮小淡出。撞樹、撞牆有火花、音效與**裂痕**（速度 ≥ 250 才有，越快越大）：地上一塊裂痕（三種畫面都有），3D 畫面另在牆面或樹幹上貼一張裂痕；兩者各用 10 個重複使用的節點和同一張程式產生的小貼圖（`scripts/crack.gd`），4 秒後淡出。發射時腳下噴煙、一圈小塵環，3D 的兵長身體沿飛行方向拉長再彈回；停下時一團小煙、身體壓扁再彈回（`combat_feedback.pop`）；空中轉向有同樣的拉長、藍色噴氣與發射音。被打多一個 0.07 秒停頓。Boss 弱點全破與討伐時是全遊戲最大的一下：最長停頓、震屏 0.9、圓環與蒸氣。手機震動（kit `haptics.gd`，網頁版只有有觸控的裝置會震）：發射、空中轉向輕；擊殺、硬質化擋刀中；後頸、迴旋、10 連斬以上、被打、Boss 時刻重。音效是 `synth.gd` 合成的佔位音，要換的話在 `assets/sfx/` 放同名檔案（`launch`、`hit`、`kill`、`bounce`、`tree`、`combo`、`clang`、`spin`、`blade`、`pickup`、`pursuit`、`hurt`、`clear`、`defeat`）。
 
 ### 資源：瓦斯、刀刃、氣力
 
@@ -80,7 +117,11 @@ HUD（CanvasLayer 2）在最上面
 | 刀刃（左上白條＋備用刀格） | 每砍一刀變鈍 10% | 鈍到底自動換備用刀（開局 4 組）；巨人掉落刀刃（+1 組） | 備用刀用完就一直用鈍刀，傷害只剩 40% |
 | 氣力（右下技能鈕的圈） | 發動迴旋時清空 | 每次命中 +6、斬殺 +14；迴旋中不累積 | — |
 
-- **迴旋斬（技能）**：氣力滿時右下角按鈕亮起，**飛行中**按下迴旋 3 秒：斬擊範圍 15 → 28，穿過一般巨人不減速、維持連斬；兵長身邊有旋轉刀光與剩餘時間圈。技能鈕是 UI，按它不會變成發射。
+- **迴旋斬（技能，大絕）**：氣力滿時右下角按鈕亮起，**飛行中**按下：
+  - 演出：畫面變暗、白閃，斜向橫幅（`scenes/spin_cut_in.tscn`：速度線底、金邊、技能圖示、「迴旋斬」大字彈入）從左掃進、停 0.4 秒再往右掃出；橫幅期間戰鬥時間 ×0.12（0.6 秒，`combat_clock.slow_motion`）。
+  - 效果：沿目前飛行方向加速（×1.35，至少 1100，上限 1400），迴旋 3 秒內**不減速**；斬擊範圍 15 → 36，傷害 ×1.6，穿過一般巨人不減速、維持連斬。
+  - 畫面：兵長每秒約 6.7 圈高速旋轉；3D 是三層疊起的刀環（龍捲風狀，每把刀拖殘影），2D 是地上三把刀＋殘影；飛行軌跡變粗變藍，沿路留下風圈。
+  - 技能鈕是 UI，按它不會變成發射。數值在 `combat_config.tres` 的 Spin skill 組（`spin_speed_boost`、`spin_min_speed`、`spin_damage_multiplier`、`spin_cut_in_time`、`spin_cut_in_scale`）。
 - 掉落物留在地上，兵長飛過或站在上面就撿起來；清關時場上剩下的自動收進來。掉落機率：一般巨人瓦斯 30%、刀刃 12%；硬質化巨人瓦斯 50%、刀刃 60%（天賦「拾荒」再提高）。
 
 ### 敵人與地形
@@ -92,13 +133,16 @@ HUD（CanvasLayer 2）在最上面
 | 硬質化巨人（灰、前方有白色甲殼弧） | 反彈型 | 實體，慢慢轉身面向兵長。從甲殼那面（前方 ±70°）、速度低於 950 撞上去會「鏘」地彈開、不扣血；從側面或背面，或速度夠快，刀才砍得進去並穿過。HP 90 |
 | 巨木（綠色圓） | 加速彈板 | 有瓦斯時撞上去會借力：速度至少恢復到 850（或原速 ×1.08），消耗 0.2 瓦斯；沒瓦斯就只是普通反彈 |
 
+- **追擊與轉身**：一般與硬質化巨人沿自己的面向走（一般 38、硬質化 22），轉身很慢（一般 1.3、硬質化 0.9 rad/s），還沒轉向兵長時走得慢；只在兵長位於前方 ±70° 時才出手（預備攻擊時不轉身）。出怪的 1 秒保護期內直接面向兵長。奇行種照舊亂竄，面向就是移動方向。
+- **後頸爆擊**：刀從巨人背後 ±55° 砍進去（判定用刀進入斬擊範圍的那一點）傷害 ×2.5，跳「後頸！」、停頓、小震屏。地上在巨人背後畫一段紅弧；3D 畫面裡巨人背對鏡頭時，頸後還有一個閃動的紅點。Boss 的弱點與後頸不吃這條。
+
 ### 主畫面與一局的流程（弓箭傳說式，`docs/chapter-flow.md`）
 
 ```
 主畫面（scenes/hub.tscn，遊戲從這裡開）
   上方：帳號等級＋經驗條｜體力 x/20（每 12 分鐘回 1）
   下方分頁：商店（尚未開放）｜裝備｜【戰役】｜天賦｜設定（尚未開放）
-  戰役：< 章節卡 >、最佳紀錄、「開始　體力 5」（第 2 章要通關第 1 章）
+  戰役：< 章節卡 >、最佳紀錄、「開始　體力 5」（通關後解鎖下一章）
       │
       ▼
 第 1 關 → 清光 → 這關的經驗入帳（局內升級就三選一技能）
@@ -128,6 +172,16 @@ Boss 後頸被斬 → 「討伐！」→ 通關結算（解鎖下一章）
 - 飛行中在畫面**任何地方**按住，兵長停在空中、世界變慢（同瞄準），往反方向拖再放開就照新方向重新出發；每級每發 1 次。跟規格「按在兵長身上」不同：高速飛行時很難按到他，所以改成按哪裡都可以（技能鈕、暫停鈕照常是按鈕）。
 - 不補瓦斯、不重置連斬，飛行時間照算；拖不到 10 px 或按 Esc 就取消，恢復原本的速度、不扣次數。
 
+### 立體機動：勾索與腰間噴氣（使用者 2026-12-11）
+
+- 普通發射會優先勾住路線上射程內、沒有地形遮擋的第一隻活巨人。巨人橫移時會拉偏航向，瞄準預覽按巨人當前位置推算。飛過身體中心就立即換索，接往下一隻巨人或周圍地形，保留速度。換索無需擊殺或解鎖天賦。
+- 發射、反彈與空中轉向時，先沿預計移動路線用角色碰撞形狀尋找接觸點。鋼索的平面上限為 500 px（62.5 m）。正前方沒有掛點時，左右每 6° 掃描一次，最多到 90°。側掛時先收索，拉緊後繞支點轉向，鬆索後保留切線速度。通關後瞄準開放的出口時優先朝門前進。若範圍內無可掛的表面，沿慣性滑行並每 0.12 秒重試。森林的隱形邊界不提供掛點。
+- 在 `scripts/combat_config.gd` 的 Grapple 組調整 `rope_max_length`、`rope_side_angle_deg`。街道在 `shaders/ground.gdshader` 與地面共用座標，保留地面瞄準線和警示圖案。
+- 勾索飛出去的 0.08 秒內，兵長只用三成速度前進；勾到之後由捲索和腰間噴氣拉出去，恢復全速。數值在 `combat_config.tres` 的 Grapple 組（`hook_fire_time`、`hook_creep`；時間設 0 就沒有這段）。拖曳預覽的虛線也算進這段，跟實際飛行一致。
+- 側掛時腰部噴氣沿切線加速。鋼索張力只改變運動方向，沒有瓦斯仍可利用慣性擺盪。預設轉過 36° 後鬆索，Inspector 的 `jet_acceleration` 和 `release_angle_deg` 控制加速度和脫鉤角。正對錨點且無橫向速度時維持直線收索。
+- 兩條深鐵灰鋼索從左右腰間投影至掛點。飛行且尚有氣體時，`view3d.tscn` 的 GasJet 和 GasJetRight 跟隨左右腰部插槽向後噴氣。
+- 戰鬥與瞄準預覽共用 `CombatRules.Swing` 的平面運動計算。3D 高度和俯仰由表現層處理。
+
 ### 裝備（永久保留）
 
 除了天賦，巨人還會掉**裝備箱**（Boss 討伐必掉 1 件）（一般 4%、奇行種 12%、硬質化 30%，「拾荒」天賦再提高）。飛過去撿到就進背包並立刻存檔，中途放棄這局也不會丟。背包和裝備欄存在 `user://levi_armory.json`（`scripts/armory.gd`，寫法與天賦相同）。
@@ -155,7 +209,7 @@ Boss 後頸被斬 → 「討伐！」→ 通關結算（解鎖下一章）
 | 磨刀石：刀刃耗損 -25%（2 級） | 大氣瓶：瓦斯上限 +20%（2） | 蓄力：氣力累積 +25%（2） |
 | 刀匣：備用刀 +1 組（2） | 省瓦斯：消耗 -20%（2） | 長迴旋：迴旋 +1 秒（2） |
 | 長刃：斬擊範圍 +5（2） | 強力發射：發射速度 +8%（2） | 斬殺加速：斬殺多加速 3%（2） |
-| 追擊：斬殺後射鋼索衝向前方 65°、140 px 內最近的巨人，不能隔著樹或牆，每發最多 5 次（1） | 拾荒：掉落機率 +30%（2） | 大迴旋：迴旋範圍 +8（1） |
+| 追擊：斬殺後射鋼索勾住 320 px 內最近的巨人（任何方向），不能隔著樹或牆；鋼索把兵長拉過去（速度至少 950 再 ×1.3，0.6 秒內追蹤目標、不減速），每發最多 5 次（1） | 拾荒：掉落機率 +30%（2） | 大迴旋：迴旋範圍 +8（1） |
 | | 空中轉向：飛行中重新瞄準一次（2，每級每發 +1 次） | |
 
 ## 執行與測試
@@ -168,34 +222,56 @@ prototypes/godot-kit/tools/run_tests.sh prototypes/levi-strongest play       # L
 prototypes/godot-kit/tools/run_tests.sh prototypes/levi-strongest run        # L2：章節流程、主畫面、Boss、空中轉向、資源、掉落、技能、三種巨人、存檔
 ```
 
+網頁版（`export_presets.cfg` 的 `Web` preset，排除 `tests/`、`tools/`、`art_src/`、`docs/`）：
+
+```bash
+prototypes/godot-kit/tools/web/build_web.sh prototypes/levi-strongest   # → build/web/ 與 build/levi-strongest-web.zip（約 22 MB）
+python3 -m http.server 8765 --bind 127.0.0.1 --directory prototypes/levi-strongest/build/web
+```
+
+手機用區網 `http://192.168.x.x` 開不起來（要 localhost 或 HTTPS），要上 itch.io Draft 頁或 `adb reverse`。
+
 | 測試 | 涵蓋 |
 |---|---|
 | `tests/test_rules.gd` | 裝備：兩件不能合、三件 N 合成一件 R、UR 不能再合、穿上會從背包移到裝備欄、同欄換裝會把舊的放回背包、沒有的不能穿、卸下放回背包、只有穿著的裝備算能力、能力文字、掉落稀有度比例；拖曳方向與力道對應（單調、夾上限、死區）、反彈公式、掃掠命中（細目標高速不穿透）、傷害倍率、減速與幀率無關、戰鬥時鐘（瞄準變慢、hit-stop 用真實時間結束且合併／冷卻、暫停優先） |
-| `tests/test_play.gd` | 最大力道一刀不會斬殺、HP 扣掉的量等於跳出的數字、每次命中留一道刀光殘影且斬殺是加粗版、連續命中的數字往上疊、加速過的命中顯示爆擊、一般命中不震屏而擊殺會震、第二刀斬殺、連斬字跳在擊殺點、點一下不發射、偏移按壓沒有幻影力道、Esc／失焦／觸控取消不發射、觸控只認抓住的手指且不被模擬滑鼠重複觸發、UI 與暫停面板下不發射、暫停凍結飛行與瓦斯、10 發最大力道全部落地不出界且速度不超上限、預覽的反彈點與實際飛行相符（< 1 px）、一發穿刺三隻（低 HP）、每次擊殺只算一次、同一 tick 三殺、新發射重置連斬與瓦斯、樹後的巨人不會被隔著樹砍到 |
-| `tests/test_run.gd` | 開局在第 1 關且巨人避開兵長與樹、第 5 關精英與第 10 關 Boss、還有待生成時不算清關、清關不回血、經驗入帳升級跳三選一（底下不能發射、按卡片拿技能、重複選被忽略）、選完開閘門、射進閘門進第 2 關、第 2 關後的天使（治癒＋一個技能）、攻擊有預警並扣 1 血、受傷後無敵、瞄準中不受傷、瞄準時巨人變慢到 8%、歸零先問復活（同 tick 清關也一樣）、復活回滿血＋無敵、第二次歸零結束、結算顯示到達關數、結果只決定一次、輸了也記錄最佳關數與帳號經驗、結束後不再出怪、暫停期間自己釋放的巨人會被移出清單、預設畫面每隻巨人一個 sprite／石柱對應每棵樹／按兵長上半身能瞄準／發射後 sprite 面向發射方向、Boss 三弱點＋實體身體會彈開、弱點全破才露後頸、後頸從左右兩側打得到、砸地有預警並打到站著的兵長、後頸一刀通關並解鎖第 2 章、Boss 必掉裝備、飛行耗瓦斯且發射不補、沒瓦斯只能最小力道、刀鈍換備用刀、沒備用刀傷害 40%、沒瓦斯撞樹不加速、撿瓦斯與刀刃、遠處掉落不會被撿、清關自動收掉落、一般巨人約 40% 掉落、追擊選錐形內的目標、隔著樹不追擊、迴旋的條件／技能鈕／範圍／穿刺不減速、空中轉向（沒天賦不能轉、按住停在空中並變慢、放開照新方向飛、不換發不斷連斬、次數用完、取消恢復原速度不扣次數）、奇行種與硬質化規則、天賦存讀檔與被改壞的存檔、帳號存檔（體力消耗與 12 分鐘回復、等級門檻、最佳關數只會上升、通關解鎖、被改壞的存檔）、撿到裝備箱立刻存檔、R 皮甲多一顆心、UR 雙刃傷害 +30%、主畫面裝備分頁的三合一／裝備／卸下並存檔、被改壞的裝備存檔、主畫面開在戰役分頁且五個分頁可切換、上方顯示等級與體力、第 2 章上鎖、體力不夠不能開始、開始扣 5 體力並存檔、直接進第 1 關、「繼續」回主畫面 |
+| `tests/test_play.gd` | 最大力道一刀不會斬殺、HP 扣掉的量等於跳出的數字、每次命中留一道刀光殘影且斬殺是加粗版、連續命中的數字往上疊、加速過的命中顯示爆擊、一般命中不震屏而擊殺會震、第二刀斬殺、連斬字跳在擊殺點、點一下不發射、偏移按壓沒有幻影力道、Esc／失焦／觸控取消不發射、觸控只認抓住的手指且不被模擬滑鼠重複觸發、UI 與暫停面板下不發射、暫停凍結飛行與瓦斯、10 發最大力道全部落地不出界且速度不超上限、預覽的反彈點與實際飛行相符（< 1 px）、勾索（發射先往正前方射勾索、勾索飛出時慢行、勾到後全速、兩條鋼索連到錨點、每個錨點都是兵長下一次撞到的地方、落地放開）、一發穿刺三隻（低 HP）、每次擊殺只算一次、同一 tick 三殺、新發射重置連斬與瓦斯、樹後的巨人不會被隔著樹砍到、發射拉長身體且輕震、擊殺震得比發射重、停下壓扁、身體彈回原狀、被打有停頓 |
+| `tests/test_run.gd` | 開局在第 1 關且巨人避開兵長與樹、第 5 關精英與第 10 關 Boss、還有待生成時不算清關、清關不回血、經驗入帳升級跳三選一（底下不能發射、按卡片拿技能、重複選被忽略）、選完開閘門、射進閘門進第 2 關、第 2 關後的天使（治癒＋一個技能）、攻擊有預警並扣 1 血、受傷後無敵、瞄準中不受傷、瞄準時巨人變慢到 8%、歸零先問復活（同 tick 清關也一樣）、復活回滿血＋無敵、第二次歸零結束、結算顯示到達關數、結果只決定一次、輸了也記錄最佳關數與帳號經驗、結束後不再出怪、暫停期間自己釋放的巨人會被移出清單、預設畫面每隻巨人一個 sprite／石柱對應每棵樹／按兵長上半身能瞄準／發射後 sprite 面向發射方向、Boss 三弱點＋實體身體會彈開、弱點全破才露後頸（三個弱點隔開時間砍，先破的已經自行釋放也一樣）、後頸從左右兩側打得到、砸地有預警並打到站著的兵長、後頸一刀通關並解鎖第 2 章、Boss 必掉裝備、飛行耗瓦斯且發射不補、沒瓦斯只能最小力道、刀鈍換備用刀、沒備用刀傷害 40%、沒瓦斯撞樹不加速、撿瓦斯與刀刃、遠處掉落不會被撿、清關自動收掉落、一般巨人約 40% 掉落、追擊勾最近的巨人（含後方）、鋼索加速並把兵長拉進目標、隔著樹不追擊、迴旋的條件／技能鈕／範圍／穿刺不減速、迴旋沿原方向加速並保持速度、迴旋播橫幅並慢動作、後頸爆擊 ×2.5（只有背後那一刀）、巨人轉身慢且背對兵長時不出手、撞牆／撞樹回報衝擊與裂痕池上限、3D 牆面裂痕貼在牆面上、第三人稱鏡頭在兵長背後上方且兵長在畫面下方中間、任何地方按住都能瞄準、拖曳照鏡頭方向換算、Hunyuan 兵長（縮放到 1.7 m、瞄準蹲下、發射、撞牆腳朝牆、滑翔、落地、腰部水平位移拿掉；缺檔時略過）、空中轉向（沒天賦不能轉、按住停在空中並變慢、放開照新方向飛、不換發不斷連斬、次數用完、取消恢復原速度不扣次數）、奇行種與硬質化規則、天賦存讀檔與被改壞的存檔、帳號存檔（體力消耗與 12 分鐘回復、等級門檻、最佳關數只會上升、通關解鎖、被改壞的存檔）、撿到裝備箱立刻存檔、R 皮甲多一顆心、UR 雙刃傷害 +30%、主畫面裝備分頁的三合一／裝備／卸下並存檔、被改壞的裝備存檔、主畫面開在戰役分頁且五個分頁可切換、上方顯示等級與體力、第 2 章上鎖、體力不夠不能開始、開始扣 5 體力並存檔、直接進第 1 關、「繼續」回主畫面 |
+
+## 看 3D 動作（anim_inspector3d）
+
+godot-kit 的動作預覽頁已複製進 `addons/proto_kit/`。可以看專案裡的 Kenney 角色，也可以直接看專案外的 Hunyuan3D／Mixamo 檔：
+
+```bash
+godot --path prototypes/levi-strongest res://addons/proto_kit/anim_inspector3d.tscn -- --dir "D:/repo/godot/hunyuan3d-colab/levi"
+```
+
+或開啟後把 FBX 拖進視窗。用法見 [godot-kit README](../godot-kit/README.md#anim_inspector3d3d-骨架動作預覽頁)。
 
 ## Scene 與可調整的地方
 
 | Scene | 內容 | 在編輯器裡可以調 |
 |---|---|---|
-| `scenes/main.tscn` | 全螢幕場地 `Ground`（540×960）、畫面外四面牆 `Walls`、`Bumpers`（5 棵樹）、`SpawnSlots`（12 個出怪點）、`Pickups`（掉落物）、`Titans`（執行時放生成的巨人）、`BossSpot`（Boss 的位置）、`Gate`（清關後的閘門，`gate.gd`）、`Levi`、飄字與刀光層 `Fx`、像素打擊特效 `HitFx`（kit 的 `pixel_vfx.gd`）、震屏用的 `Camera`、`Sfx`、`Clock`、`WaveDirector`、`Feedback`、`Hud` | 樹與出怪點的位置（直接拖）、牆的形狀、Boss 與閘門的位置、`Gate` 的大小、`Main` 的 `config`、`playfield`、`run_seed`（0 = 每局隨機）、`HitFx` 的像素大小與色盤 |
+| `scenes/main.tscn` | 全螢幕場地 `Ground`（第 1 章 540×960；第 2、3 章執行時擴成 1080×1920）、四面碰撞邊界 `Walls`、`Bumpers`（各章碰撞點）、`SpawnSlots`（12 個出怪點）、`Pickups`（掉落物）、`Titans`（執行時放生成的巨人）、`BossSpot`（Boss 的位置）、`Gate`（清關後的閘門，`gate.gd`）、`Levi`、飄字與刀光層 `Fx`、像素打擊特效 `HitFx`（kit 的 `pixel_vfx.gd`）、震屏用的 `Camera`、`Sfx`、`Clock`、`WaveDirector`、`Feedback`、`Hud` | 章節 2、3 的尺寸與邊界由 `scripts/chapters.gd` 設定；地圖碰撞點編輯對應 arena scene 的 Anchors；`Main` 的 `config`、`playfield`、`run_seed`（0 = 每局隨機）、`HitFx` 的像素大小與色盤 |
+| `scenes/giant_forest.tscn`、`scenes/maria.tscn` | 巨木之森與瑪利亞之牆區域；Anchor1～12 是互動樹木，瑪利亞 Anchor13～36 是房屋碰撞點 | 拖曳 Anchor 的 XZ 位置；瑪利亞房屋碰撞半徑由 `radius_px` metadata 設定 |
+| `scenes/props/giant_tree.tscn`、`medieval_house.tscn`、`medieval_inn.tscn` | 可重用的巨木、House_2 與 Inn 模型包裝場景 | 在 wrapper 裡調整來源模型與縮放；來源和授權見 `assets/models/trees/`、`assets/models/medieval-village/` |
 | `scenes/levi.tscn` | 兵長 `CharacterBody2D`＋身體碰撞圓（半徑 10） | 碰撞圓 |
 | `scenes/titan.tscn` | 巨人：根節點是傷害目標，`%Body` 是給奇行種與硬質化巨人用的實體（EnemySolid，一般巨人時關閉）；外觀、甲殼、預警紅圈、受擊反應與血條都是程式畫的 | 數值由 `combat_config.tres` 依種類設定（`normal_*`／`abnormal_*`／`armored_*`） |
 | `scenes/pickup.tscn` | 掉落物（瓦斯罐／刀刃），程式畫的圖示 | `kind` |
 | `scenes/bumper.tscn` | 樹：`StaticBody2D`＋`%Shape` 圓；畫的大小跟著碰撞圓 | 碰撞圓半徑 |
 | `scenes/hub.tscn` | 主畫面：整面章節插畫 `%Backdrop`、上方星章等級／經驗條／體力膠囊、`Pages`（`ShopPage`、`GearPage`＝`inventory.tscn`、`ChapterPage`、`TalentPage`＝`talent_tree.tscn`、`SettingsPage`）、下方 `BottomBar` 五個圖示分頁鈕；章節卡 `%ChapterArt`、上鎖時的 `%LockedCover`、黃色「開始」鈕 | 全部位置、字級、顏色、文字、圖示、分頁鈕比例、章節卡大小 |
 | `scenes/iso_view.tscn` | 預設戰鬥畫面 | 地板圖塊（TileMap 編輯器直接畫）、城牆、城門與道具的位置；`column_scale` |
-| `scenes/view3d.tscn`、`billboard.tscn` | 2.5D 畫面（見上） | 鏡頭位置與角度、燈光、環境色、草地色調與重複次數、城牆／城門／場內外點綴的位置、立牌的 lean 與影子 |
-| `scenes/actors/*.tscn` | 2.5D 角色（兵長、三種巨人、Boss） | `height`、`tint`、`weapon`，換 `Model` 底下的 GLB 就換角色 |
+| `scenes/view3d.tscn`、`billboard.tscn` | 3D 第三人稱畫面（見上） | `View3D` 的「Third-person camera」欄位（越肩與追尾的距離、高度、前視距離、轉向速度、速度加寬的 fov）、Camera 的 fov、燈光、天空盒、草地色調與重複次數、城牆／城門／場內外點綴的位置、立牌的 lean 與影子 |
+| `scenes/actors/*.tscn` | 3D 角色（Kenney 兵長、三種巨人、Boss） | `height`、`tint`、`weapon`，換 `Model` 底下的 GLB 就換角色 |
 | `scenes/hud.tscn` | 左上角血量 `%Hearts` 與瓦斯／刀刃量表 `%Gear`、最上緣局內經驗條 `%RunExp` 與等級 `%RunLevel`、關卡 `%StageLabel`、右下角迴旋技能鈕 `%SkillButton`、右上角半透明暫停鈕、中央大字、受傷紅閃、三選一 `%ChoicePanel`（卡片是執行時生成的 `choice_card.tscn`）、復活 `%RevivePanel`、暫停（最高連斬、本局技能、繼續、放棄這局）、結算（`%ResultStats`、繼續） | 全部位置、字級、顏色、文字；`Hearts`、`Gear`、`SkillButton` 的大小與顏色 |
 | `scenes/boss.tscn`、`choice_card.tscn` | Boss（`%Body` 實體圓，`boss.gd` 畫圖與砸地）；三選一的卡片 | Boss 弱點與後頸的位置（`weak_offsets`、`nape_offset`）；卡片大小、字級、顏色 |
 | `scenes/talent_tree.tscn`、`talent_node.tscn` | 天賦樹畫面（在主畫面裡時隱藏關閉與裝備鈕）；每格是執行時依 `talents.gd` 資料生成的 `talent_node` | 版面、字級、顏色 |
 | `scenes/inventory.tscn`、`item_card.tscn` | 裝備畫面（弓箭傳說式）：中間兵長圖 `%Preview`、左右各兩個裝備欄、說明、裝備／三合一、背包四欄方塊；每格是執行時生成的 `item_card`，底色依稀有度 | 版面、字級、顏色、格子大小 |
-| `scenes/damage_number.tscn` | 傷害數字（`damage_number.gd` 逐字繪製） | 字型、一般／爆擊字級、描邊粗細、重疊、交錯、上飄距離、壽命、每字彈出間隔、一般與爆擊的上／下／描邊色 |
+| `scenes/damage_number.tscn` | 傷害數字（`damage_number.gd` 逐字繪製） | 字型、一般／爆擊字級、描邊粗細、重疊、交錯、上飄距離、壽命、每字彈出間隔、彈出時間／起始大小／回彈強度、一般與爆擊的上／下／描邊色 |
+| `scenes/spin_cut_in.tscn` | 迴旋斬的大絕橫幅：`%Dim` 暗幕、`%Strip` 斜帶（`Back` 速度線 shader、上下金邊、`Icon`、`%Title`、`Sub`）、`%Flash` 白閃；`spin_cut_in.gd` 只做動畫，播完自己釋放。由 `tools/build_cut_in.gd` 產生一次，之後以 `.tscn` 為準 | 斜度、帶寬、文字、字級與顏色、圖示、`hold`（停留秒數）；速度線的顏色與速度在 `shaders/speed_lines.gdshader` 的 uniform |
 | `scenes/float_text.tscn` | 連斬字（`%Text` Label，有描邊） | 描邊顏色與粗細；字級和顏色由 `main.gd` 依連斬決定 |
 | `scenes/slash_trail.tscn` | 命中時的刀身殘影與刀痕（程式畫） | 掃過的角度與時間、淡出時間、殘影數、刀身長度與粗細、顏色 |
 | `scenes/kill_fx.tscn` | 擊殺時的蒸氣粒子 `%Steam` | 粒子數量、壽命、速度、顏色 |
-| `data/combat_config.tres` | 所有手感數值（`scripts/combat_config.gd` 的預設值） | 發射速度、減速、反彈與巨木借力、瓦斯、刀刃耗損、掉落機率、氣力與迴旋、追擊、血量與無敵、天使回血量、三種巨人的 HP／移速／攻擊、硬質化的甲殼角度與破甲速度、Boss 弱點血量／身體大小／砸地間隔與範圍 |
+| `data/combat_config.tres` | 所有手感數值（`scripts/combat_config.gd` 的預設值） | 發射速度、減速、勾索（飛出時間與慢行比例）、反彈與巨木借力、瓦斯、刀刃耗損、掉落機率、氣力與迴旋、追擊、血量與無敵、天使回血量、三種巨人的 HP／移速／攻擊、硬質化的甲殼角度與破甲速度、Boss 弱點血量／身體大小／砸地間隔與範圍 |
 
 這些 scene 最初由 `tools/build_scenes.gd` 產生，已套用（2026-12-07；同日為全螢幕版與 M3 兩度重產 `main`、`hud`，並新增 `float_text`、`damage_number`、`upgrade_panel`、`upgrade_option`；2026-12-08 章節流程重產 `hud`、`main`，新增 `hub`、`boss`、`choice_card`；每次都先確認舊檔沒被手動改過）。之後以 `.tscn` 為準；重跑時檔案已存在就跳過，不會覆蓋。
 執行時的狀態（位置、血量、死亡）不會寫回 scene。「在編輯器改 HUD 間距後執行仍保留」這項還沒在編輯器裡實測。
@@ -208,18 +284,18 @@ prototypes/godot-kit/tools/run_tests.sh prototypes/levi-strongest run        # L
 | `scripts/main.gd` | RunDirector：一局的狀態（READY／STAGE_ACTIVE／STAGE_CLEAR／SKILL_CHOICE／REVIVE／PAUSED／VICTORY／DEFEAT）、每個物理 tick 的順序（時鐘 → 樹冷卻 → 巨人 → Boss → 兵長 → 撿取 → 本 tick 結算）、關卡與閘門、局內經驗與三選一、天使、復活、Boss、血量與無敵、結算（帳號經驗、最佳紀錄）、回主畫面、F1 面板 |
 | `scripts/chapters.gd`、`profile.gd`、`run_skills.gd` | 章節與每關的巨人數；帳號等級／體力／最佳紀錄／解鎖（存檔）；局內技能與局內經驗 |
 | `scripts/boss.gd` | Boss：三弱點 → 後頸兩階段、實體身體、預警砸地 |
-| `scripts/iso_view.gd`、`view3d.gd`、`mini_actor.gd`、`billboard.gd`、`look.gd`、`icons.gd` | 2.5D 畫面、3D 角色、立牌、2D／2.5D 開關與角色高度、圖示對照表 |
+| `scripts/iso_view.gd`、`view3d.gd`、`mini_actor.gd`、`levi_h3d.gd`、`billboard.gd`、`look.gd`、`icons.gd` | 2D 斜視角畫面、3D 第三人稱畫面、Kenney 角色、Hunyuan 兵長、立牌、2D／3D 開關與角色高度、圖示對照表 |
 | `scripts/wave_director.gd` | 一關的巨人：待生成清單、開場出怪、補怪節奏與上限、安全出怪點、巨人 AI 與互相推開、是否清除 |
 | `scripts/talents.gd` | 永久天賦樹：分支與前置、買點與重置、效果數值、JSON 存讀檔（測試改 `save_path`） |
 | `scripts/armory.gd` | 裝備：品項表、稀有度、背包與裝備欄、三合一、掉落擲骰、JSON 存讀檔（測試改 `save_path`） |
 | `scripts/build_stats.gd` | 天賦＋裝備＋局內技能的加成匯總，兵長和 RunDirector 只讀這裡 |
 | `scripts/soldier_look.gd` | 依裝備畫兵長（原創佔位造型），戰場與裝備畫面共用 |
 | `scripts/combat_feedback.gd` | 純表現：命中／擊殺／反彈／擋刀／換刀／迴旋／追擊／撿取／受傷的特效、傷害數字、飄字、震屏（只給擊殺、迴旋、受傷）、音效 |
-| `scripts/combat_clock.gd` | 唯一的戰鬥時間來源：瞄準 ×0.08、hit-stop 與暫停時為 0。不改 `Engine.time_scale` |
+| `scripts/combat_clock.gd` | 唯一的戰鬥時間來源：瞄準 ×0.08、迴旋橫幅的慢動作、hit-stop 與暫停時為 0。不改 `Engine.time_scale` |
 | `scripts/player_controller.gd` | 兵長狀態機（READY／AIMING／FLYING／RECOVERING／DISABLED／REAIM）、輸入（含空中轉向）、`move_and_collide` 碰撞（牆、巨木借力、奇行種彈板、硬質化擋刀）、掃掠斬擊、瓦斯／刀刃／氣力、迴旋技能、追擊、軌跡預覽（`test_move`，同一套碰撞與反彈公式）、平砍軌跡 |
 | `scripts/combat_rules.gd` | 純函式：發射速度、反彈、減速、傷害、線段對圓的掃掠命中 |
 | `scripts/titan.gd` | 巨人：三種定位＋Boss 的弱點與後頸、HP、走向兵長（奇行種亂竄、硬質化轉身）、預警攻擊（WALK → WINDUP → RECOVER）、受擊與死亡表現 |
-| `scripts/bumper.gd`、`slash_trail.gd`、`pickup.gd`、`hud.gd`、`hearts.gd`、`gear_gauge.gd`、`skill_button.gd`、`gate.gd`、`choice_card.gd`、`talent_tree.gd`、`talent_node.gd`、`inventory.gd`、`item_card.gd`、`kill_fx.gd`、`float_text.gd`、`damage_number.gd`、`sfx.gd` | 樹、掉落物、介面、血量、量表、技能鈕、天賦樹、擊殺特效、飄字、傷害數字、佔位音效 |
+| `scripts/bumper.gd`、`slash_trail.gd`、`pickup.gd`、`hud.gd`、`hearts.gd`、`gear_gauge.gd`、`skill_button.gd`、`gate.gd`、`choice_card.gd`、`talent_tree.gd`、`talent_node.gd`、`inventory.gd`、`item_card.gd`、`kill_fx.gd`、`float_text.gd`、`damage_number.gd`、`spin_cut_in.gd`、`crack.gd`、`sfx.gd` | 樹、掉落物、介面、血量、量表、技能鈕、天賦樹、擊殺特效、飄字、傷害數字、迴旋斬橫幅、裂痕貼圖、佔位音效 |
 
 碰撞層：1 `WorldSolid`（牆、樹）、2 `PlayerBody`、3 `EnemyHurtbox`、4 `EnemySolid`（奇行種、硬質化巨人）。兵長的 mask 是 1＋4。一般巨人不參與物理，斬擊用 `combat_rules.sweep_hit` 沿每一段路徑（含反彈後的每一段）掃描，所以高速也不會穿透。硬質化巨人砍得進去時，兵長對它的身體加 collision exception，改由掃掠斬擊處理；奇行種只在碰撞時受傷。
 
@@ -239,16 +315,25 @@ prototypes/godot-kit/tools/run_tests.sh prototypes/levi-strongest run        # L
 - 新增裝備系統（使用者 2026-12-08）：掉落、背包、四個裝備欄、N／R／SR／UR、三合一、造型變化，永久保留。規格沒有這一項。
 - **章節流程（使用者 2026-12-08，照弓箭傳說的流程）**：取代 §2「3 波＋Boss」與 §4.2 的標題畫面。一局是一章 10 關（第 10 關是 Boss）；局內三選一技能回來了（和永久天賦並存）；關卡不回血（取代 §7.2「清波回 1 血」），改由天使與技能回血；多了體力、帳號等級、每局一次免費復活。天賦點改由帳號升級取得。
 - 空中轉向是天賦（使用者 2026-12-08），按畫面任何地方開始，不是 §3 的「按在兵長身上」；每級每發 1 次。
+- 第三人稱鏡頭（使用者 2026-12-11）：3D 畫面在任何地方按住都能瞄準，拖曳方向照鏡頭換算；判定仍在 2D 平面上（使用者選擇不改成真 3D）。
 - Boss 照 §8：三個弱點（各 80 HP，規格寫 4 刀；一般命中 15～37，所以約 3～4 刀）→ 後頸一刀。終結演出只有「討伐！」大字＋擊殺回饋，沒有慢動作。
 - 奇行種 HP 60（照規格比例應是 90）、硬質化巨人 HP 90（照比例是 120）。
 
 ## TODO
 
-- **大廳（主畫面）的介面**（使用者 2026-12-09 訂為 TODO）：`scenes/hub.tscn` 目前是弓箭傳說式的初版，包括章節插畫、星章等級、體力、五個分頁、裝備與天賦頁。這一輪不再調整，之後再重新設計；商店、設定還是「尚未開放」。
-- **戰場美術**：使用者偏好 Kenney mini 的 3D 風格，但覺得太卡通。要依 `docs/hunyuan3d/GUIDE.md` 的流程（生參考圖 → Colab 上的 Hunyuan3D → `postprocess_glb.py`）做色調較沉穩、比例沒那麼 Q 的模型。
+完整清單與「等使用者決定」的項目見 [`PROGRESS.md`](PROGRESS.md) 最新一段的「目前還沒做的」。
+
+- **大地圖、原作地形、可破壞地形**（使用者 2026-12-11）：等使用者提供原作地形參考。
+- **大廳（主畫面）的介面**（使用者 2026-12-09 訂為 TODO）：`scenes/hub.tscn` 目前是弓箭傳說式的初版，包括章節插畫、星章等級、體力、五個分頁、裝備與天賦頁。之後再重新設計；商店、設定還是「尚未開放」。
+- **兵長的動作與飛行高度**：缺待機呼吸、斬擊、迴旋、受傷動作（可用 UAL 動作重定向）；目前在離地 1～2 m 飛，砍的是巨人的腳。
+- **手機實測與網頁版**：沒在手機上量過幀率；`build/` 的網頁版早於 12-11 之二以後的修改。
 
 ## 發現
 
 - 2026-12-08 重做前的機器人整局（M3 版）：三局都勝利，戰鬥時間 125～134 秒，21 發殺 66 隻。
 - 2026-12-08 重做後的機器人整局（`--fixed-fps 60`，種子 11／22／33；每次瞄最近的巨人最大力道發射，氣力滿就迴旋，不點天賦，存檔用 `user://bot_talents.json`）：三局都勝利，戰鬥時間 371～392 秒（約 6 分鐘，落在規格的 3～8 分鐘），51～55 發殺 64 隻，最高連斬 6～8；第 2 波最久（約 130 秒）；打完時備用刀都用完（剩的刀 70～80% 銳利）、瓦斯剩 3～4.3 罐，三局都滿血、各得 4 點。機器人不會站著發呆，所以受傷頻率不代表真人。
 - 其餘待手動試玩後填寫（規格 §12 的試玩指標）。
+
+巨木之森的 Meadow 使用[共用花草批次](../godot-assets/flora/README.md)。可在場景設定每格株數、植株尺寸與散布半徑，中央保留通行路線。
+
+`scenes/hud.tscn` 的 Gear/LowGas 控制低氣量百分比的字體和位置。低於 20% 時顯示警告三角形與百分比，補充到 20% 即收起。手把 Start 可切換暫停。

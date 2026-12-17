@@ -36,8 +36,13 @@ func _run() -> void:
 	await _test_ui_and_pause()
 	await _test_ten_shots()
 	await _test_preview_matches_flight()
+	await _test_grapple_hook()
+	await _test_torso_relay()
 	await _test_kills()
 	await _test_wall_shields()
+	await _test_launch_feel()
+	main.queue_free()
+	await _frames(3)
 	for path: String in ["user://test_play_talents.json", "user://test_play_armory.json", "user://test_play_profile.json"]:
 		for suffix: String in ["", ".bak"]:
 			DirAccess.remove_absolute(path + suffix)
@@ -49,6 +54,8 @@ func _fresh(keep_titans := true) -> void:
 		main.queue_free()
 		await _frames(2)
 	main = (load(MAIN) as PackedScene).instantiate()
+	# Fixed-step combat fixtures exercise event signals without real-time audio voices.
+	main.get_node("%Sfx").voices = 0
 	root.add_child(main)
 	main.begin_run()
 	main.wave.frozen = true
@@ -247,7 +254,10 @@ func _test_ten_shots() -> void:
 func _test_preview_matches_flight() -> void:
 	await _fresh(false)
 	var v := Vector2(1000, -150)
+	var old_length: float = levi.cfg.preview_length
+	levi.cfg.preview_length = 940.0
 	var predicted: PackedVector2Array = levi.predict(v)
+	levi.cfg.preview_length = old_length
 	_expect(predicted.size() >= 3, "preview finds a wall rebound")
 	var contacts: Array = []
 	levi.bounced.connect(func(_p: Vector2, _b: bool) -> void: contacts.append(levi.global_position))
@@ -255,8 +265,89 @@ func _test_preview_matches_flight() -> void:
 	await _until_settled()
 	_expect(contacts.size() >= 1 and contacts[0].distance_to(predicted[1]) < 1.0,
 		"first predicted rebound matches real flight (%s vs %s)" % [predicted[1], contacts[0] if contacts else null])
-	if contacts.size() >= 2 and predicted.size() >= 4:
-		_expect(contacts[1].distance_to(predicted[2]) < 1.5, "second predicted rebound matches real flight")
+	_expect(contacts.size() >= 2 and predicted.size() > 4, "preview samples the swing between two impacts")
+	if contacts.size() >= 2:
+		var miss := INF
+		for point in predicted:
+			miss = minf(miss, point.distance_to(contacts[1]))
+		_expect(miss < 1.5, "predicted rebound after the swing matches real flight within 1.5 px, miss %f" % miss)
+
+
+## ODM grapple (user 2026-12-11): the launch first fires a hook straight ahead onto the solid Levi will strike; he
+## creeps until it lands, then changes anchors as he passes side trees on long crossings.
+func _test_grapple_hook() -> void:
+	await _fresh(false)
+	var v := Vector2(1000, -150)
+	var start := levi.global_position
+	var fired: Array = []  # anchor of each hook
+	var struck: Array = []  # Levi's center at each rebound
+	levi.hook_fired.connect(func(at: Vector2) -> void:
+		_expect(levi.global_position.distance_to(at) <= levi.cfg.rope_max_length, "every tether stays in range")
+		fired.append(at)
+	)
+	levi.bounced.connect(func(_p: Vector2, _b: bool) -> void: struck.append(levi.global_position))
+	levi.launch(v)
+	var a: Vector2 = fired[0] if fired else start
+	_expect(fired.size() == 1 and levi.anchored and (a - start).normalized().dot(v.normalized()) > 0.99,
+		"the launch fires a hook straight ahead")
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	await _ticks(1)
+	var creep := levi.global_position.distance_to(start)
+	_expect(creep > 0.0 and creep < v.length() * dt * 0.5, "Levi creeps while the hook flies out (%.1f px)" % creep)
+	while levi.hook_wait > 0.0 and fired.size() == 1:
+		await _ticks(1)
+	var p0 := levi.global_position
+	await _ticks(1)
+	var first_pull := levi.global_position.distance_to(p0) / (levi.velocity.length() * dt)
+	_expect(first_pull >= levi.cfg.hook_creep - 0.01 and first_pull < 0.6, "tension builds as the reel takes up the cable")
+	await _frames(2)  # process_frame fires before the nodes' _process: wait for one full frame
+	var cables: Array = main.feedback._cables
+	_expect(cables.size() == 2 and cables[0].points.size() == 2 and cables[0].points[1].distance_to(a) <= 4.01
+		and cables[0].modulate.a == 1.0, "a pair of cables reaches the anchor")
+	await _until(func() -> bool: return struck.size() >= 2, "two rebounds", 3.0)
+	var reach: float = levi.cfg.body_radius + 1.0
+	_expect(struck.size() >= 2 and fired.size() >= 2 and fired[0].distance_to(struck[0]) <= reach,
+		"first direct reel reaches the wall")
+	if struck.size() >= 2:
+		var straight := Vector2(-v.x, v.y).normalized()
+		_expect(absf(straight.cross(struck[1] - struck[0])) > 10.0, "side hook bends the flight away from a straight bounce")
+	var side_tree: Node2D = main.bumpers.get_child(3)
+	_expect(fired.size() >= 2 and absf(fired[1].distance_to(side_tree.global_position) - side_tree.radius()) < 1.0,
+		"an out-of-range wall uses the side tree to enter a swing")
+	await _until_settled()
+	_expect(not levi.anchored, "landing lets go of the hook")
+	levi.global_position = SPAWN
+	var saved_range: float = levi.cfg.rope_max_length
+	levi.cfg.rope_max_length = 18.0
+	var shots := fired.size()
+	levi.launch(Vector2.UP * 500.0)
+	_expect(not levi.anchored and shots == fired.size(), "no phantom hook in empty space")
+	levi.cfg.rope_max_length = saved_range
+
+
+func _test_torso_relay() -> void:
+	await _fresh(false)
+	var near := SPAWN + Vector2.UP * 125
+	var far := SPAWN + Vector2.UP * 290
+	var bodies := _place([far, near], 9999.0)
+	var fired: Array[Vector2] = []
+	levi.hook_fired.connect(func(point: Vector2): fired.append(point))
+	levi.launch(Vector2.UP * 850)
+	_expect(levi.titan_anchor == bodies[1] and fired[0] == near, "nearest torso wins over the scenery without a talent")
+	bodies[1].global_position.x += 3
+	await _ticks(2)
+	_expect(levi.anchor == bodies[1].global_position, "anchor follows the moving torso")
+	await _until(func(): return levi.velocity.x > 0.05, "moving torso pulls the flight sideways", 0.4)
+	await _until(func(): return main.feedback._latched, "cable bites on contact", 0.15)
+	_expect(main.feedback._cables[0].width > 3.0, "tension glint")
+	await _until(func(): return fired.size() >= 2, "relay after passing first torso", 1.0)
+	_expect(levi.titan_anchor == bodies[0] and levi.hook_wait < 0, "next torso catches without slowing for another launch")
+	await _until(func(): return fired.size() >= 3, "second torso relays to surroundings", 1.0)
+	main.feedback.reduced_motion = true
+	await _ticks(2)
+	_expect(main.feedback._cables[0].width == 3.0 and main.feedback.shake.shake_scale == 0.0, "steady cable and camera")
+	_expect(levi.titan_anchor == null and levi.anchored and not bodies[0].dead, "pass-through returns to terrain even without a kill")
+	await _until_settled()
 
 
 func _test_kills() -> void:
@@ -264,7 +355,7 @@ func _test_kills() -> void:
 	await _fresh()
 	var target: Node2D = _place([SPAWN + Vector2(0, -150)])[0]
 	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
-	await _ticks(12)
+	await _until(func() -> bool: return not hit_damage.is_empty(), "first hit", 1.0)
 	_expect(hit_damage.size() == 1 and not target.dead, "one max-power hit does not kill (dealt %s)" % [hit_damage])
 	_expect(hit_damage.size() == 1 and is_equal_approx(target.hp, target.max_hp - hit_damage[0]), "hit lowers HP by the shown damage")
 	_expect(hit_damage.size() == 1 and hit_damage[0] > 20.0, "fast hit deals boosted damage")
@@ -275,7 +366,15 @@ func _test_kills() -> void:
 	# Stacking uses a real-time window, so time two direct hits back to back instead of the flight's.
 	main.feedback._on_enemy_hit(target.id, 12.0, target.global_position)
 	main.feedback._on_enemy_hit(target.id, 13.0, target.global_position)
-	_expect(numbers.size() == 3 and numbers[2].position.y < numbers[1].position.y - 20.0, "a quick second hit stacks above the first number")
+	_expect(numbers.size() == 3 and numbers[2].position.y < numbers[1].position.y - 12.0, "a quick second hit stacks above the first number")
+	_expect(numbers[1].position.y - numbers[2].position.y < 24.0 and numbers[2].get_index() > numbers[1].get_index(),
+		"stacked numbers overlap and the newer one draws on top")
+	var n: Node2D = numbers[2]
+	var peak := 0.0
+	for i in 21:
+		peak = maxf(peak, n.pop_scale(n.pop_time * i / 20.0))
+	_expect(n.pop_scale(0.0) < 0.3 and peak > 1.15 and is_equal_approx(n.pop_scale(n.pop_time), 1.0),
+		"a digit pops from small, overshoots (%.2f), then settles at full size" % peak)
 	main.feedback._on_enemy_hit(target.id, levi.cfg.base_damage * 1.6, target.global_position)
 	_expect(numbers.size() == 4 and numbers[3].critical and not numbers[2].critical, "boosted hit shows as critical")
 	_expect(target.take_hit(99.0) and kills == 0, "a second hit kills (direct call, no player kill event)")
@@ -296,6 +395,7 @@ func _test_kills() -> void:
 	await _fresh()
 	var trio := _place([SPAWN + Vector2(0, -45), SPAWN + Vector2(0, -48), SPAWN + Vector2(0, -51)], 1.0)
 	levi.launch(Vector2(0, -1000))
+	levi.hook_wait = -levi.REEL_RAMP  # fully tensioned reel
 	await _ticks(1)
 	_expect(kills == 3 and levi.combo == 3, "three kills in one tick each count once (%d)" % kills)
 	_expect(is_instance_valid(trio[0]) and not trio[0].take_hit(99.0) and kills == 3, "dead titan cannot be killed again")
@@ -315,3 +415,27 @@ func _test_wall_shields() -> void:
 	await _ticks(30)
 	_expect(not titan.dead and kills == 0, "titan behind a tree is not hit through it")
 	_expect(levi.velocity.y > 0.0, "tree reflects Levi")
+
+
+## Launch stretches Levi and ticks the phone; landing squashes and both spring back; a kill buzzes harder; being
+## hurt freezes combat for a moment.
+func _test_launch_feel() -> void:
+	await _fresh()
+	var buzzes: Array[float] = []
+	main.feedback.haptics.vibrated.connect(func(_ms: int, amp: float) -> void: buzzes.append(amp))
+	_place([SPAWN + Vector2(0, -150)], 1.0)
+	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
+	_expect(main.feedback.pop < -0.5, "launch stretches the body (pop %.2f)" % main.feedback.pop)
+	_expect(buzzes.size() >= 1 and buzzes[0] < 0.5, "launch is a light buzz (%s)" % [buzzes])
+	await _until(func() -> bool: return kills > 0, "first kill", 1.0)
+	_expect(kills == 1 and buzzes.size() >= 2 and buzzes[-1] > buzzes[0], "a kill buzzes harder than the launch (%s)" % [buzzes])
+	var landed: Array[float] = []
+	levi.shot_finished.connect(func(_id: int, _k: int, _r: StringName) -> void: landed.append(main.feedback.pop))
+	await _until_settled()
+	var landed_pop: float = landed[0] if landed.size() > 0 else 0.0
+	_expect(landed_pop > 0.3, "landing squashes the body (pop %.2f)" % landed_pop)
+	await create_timer(0.4).timeout
+	_expect(absf(main.feedback.pop) < 0.01, "the body springs back to rest (pop %.3f)" % main.feedback.pop)
+	await create_timer(0.2).timeout  # past the hit-stop cooldown
+	main.feedback.player_hurt(levi.global_position)
+	_expect(main.clock.hit_stop_left > 0.0, "being hurt freezes combat briefly")

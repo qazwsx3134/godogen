@@ -6,6 +6,9 @@ const Synth = preload("res://addons/proto_kit/synth.gd")
 
 func _ready() -> void:
 	_streams = {
+		&"catch_body": Synth.ramp(280.0, 92.0, 0.075, 0.27, 0.09),
+		&"catch_wood": Synth.ramp(1250.0, 530.0, 0.055, 0.18, 0.08),
+		&"heavy": Synth.ramp(160.0, 48.0, 0.105, 0.33, 0.04),
 		&"launch": Synth.ramp(240.0, 900.0, 0.18, 0.25, 0.05, 0.7),
 		&"hit": Synth.click(0.07, 0.45, 38.0),
 		&"kill": Synth.ramp(1400.0, 300.0, 0.16, 0.35, 0.0, 1.6),

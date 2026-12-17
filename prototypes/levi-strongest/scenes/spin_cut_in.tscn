@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/spin_cut_in.gd" id="1_k2hww"]
+[ext_resource type="Shader" path="res://shaders/speed_lines.gdshader" id="2_dc8t3"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/spin.png" id="3_p55i5"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vui55"]
+shader = ExtResource("2_dc8t3")
+shader_parameter/base = null
+shader_parameter/streak_color = null
+shader_parameter/speed = null
+shader_parameter/rows = null
+
+[node name="SpinCutIn" type="Control" unique_id=2051487839]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_k2hww")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1830413310]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Strip" type="Control" parent="." unique_id=1512426842]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = -80.0
+offset_right = 120.0
+offset_bottom = 80.0
+rotation = -0.13962634
+pivot_offset = Vector2(390, 80)
+mouse_filter = 2
+
+[node name="Back" type="ColorRect" parent="Strip" unique_id=1610957606]
+material = SubResource("ShaderMaterial_vui55")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="EdgeTop" type="ColorRect" parent="Strip" unique_id=632347012]
+layout_mode = 0
+anchor_right = 1.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(1, 0.82, 0.35, 1)
+
+[node name="EdgeBottom" type="ColorRect" parent="Strip" unique_id=332856343]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -6.0
+mouse_filter = 2
+color = Color(1, 0.82, 0.35, 1)
+
+[node name="Icon" type="TextureRect" parent="Strip" unique_id=1872644390]
+layout_mode = 0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 150.0
+offset_top = -55.0
+offset_right = 260.0
+offset_bottom = 55.0
+mouse_filter = 2
+texture = ExtResource("3_p55i5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Strip" unique_id=1225272501]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 250.0
+offset_top = -62.0
+offset_right = -110.0
+offset_bottom = 30.0
+theme_override_font_sizes/font_size = 76
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0.75, 0.25, 0.1, 1)
+theme_override_constants/outline_size = 14
+text = "迴旋斬"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Sub" type="Label" parent="Strip" unique_id=362079888]
+layout_mode = 0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 250.0
+offset_top = 30.0
+offset_right = -110.0
+offset_bottom = 62.0
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.8, 0.92, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+text = "— 人類最強・高速迴旋 —"
+horizontal_alignment = 1
+
+[node name="Flash" type="ColorRect" parent="." unique_id=1925754303]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0)

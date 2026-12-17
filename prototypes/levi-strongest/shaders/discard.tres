@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[sub_resource type="Shader" id="Shader_discard"]
+code = "shader_type spatial;
+// Draws nothing (and casts no shadow): hides one surface of a mesh, e.g. the tree crowns in the top-down view.
+render_mode unshaded;
+
+void fragment() {
+	discard;
+}
+"
+
+[resource]
+shader = SubResource("Shader_discard")

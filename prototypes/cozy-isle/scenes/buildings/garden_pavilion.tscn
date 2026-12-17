@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_nscov"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_stone.png" id="2_gdbgt"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Gazebo.fbx" id="3_snup7"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Well.fbx" id="4_aqew8"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Bench_1.fbx" id="5_6u2hw"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0q8vm"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_sbxy0"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_06xhg"]
+albedo_color = Color(0.92, 0.9, 0.86, 1)
+albedo_texture = ExtResource("2_gdbgt")
+roughness = 0.92
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_e8l8g"]
+size = Vector3(1.9, 0.65, 1.9)
+
+[node name="GardenPavilion" type="Node3D" unique_id=746735607]
+script = ExtResource("1_nscov")
+item_id = "garden_pavilion"
+
+[node name="Visual" type="Node3D" parent="." unique_id=1234556896]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=957263048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_0q8vm")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_sbxy0")
+
+[node name="FoundationSkirt" type="MeshInstance3D" parent="Visual" unique_id=1618800541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.325, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_06xhg")
+mesh = SubResource("BoxMesh_e8l8g")
+
+[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=1898954385]
+transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
+
+[node name="Gazebo_00" type="Node3D" parent="Visual/KitAssembly" unique_id=1289367618 instance=ExtResource("3_snup7")]
+
+[node name="Well_01" type="Node3D" parent="Visual/KitAssembly" unique_id=1508817850 instance=ExtResource("4_aqew8")]
+transform = Transform3D(0.67614806, 0, 0.18117332, 0, 0.7, 0, -0.18117332, 0, 0.67614806, 0.7, 0, 0.3)
+
+[node name="Bench_1_02" type="Node3D" parent="Visual/KitAssembly" unique_id=311930482 instance=ExtResource("5_6u2hw")]
+transform = Transform3D(-3.278354e-08, 0, 0.75, 0, 0.75, 0, -0.75, 0, -3.278354e-08, -0.68, 0, 0.36)

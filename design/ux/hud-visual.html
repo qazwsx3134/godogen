@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godogen　介面選樣</title>
+<style>
+@font-face{font-family:TC;src:url(../../prototypes/godot-ui/assets/fonts/NotoSansTC-Medium.otf)}
+@font-face{font-family:Book;src:url(../../prototypes/godot-ui/assets/fonts/NotoSerifTC-Bold.ttf)}
+*{box-sizing:border-box}body{background:#ebe9e2;color:#243535;margin:0;font:16px TC,sans-serif}
+main{max-width:1180px;margin:auto;padding:32px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font:30px Book,serif}header p{color:#506059;font-size:14px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}
+article{padding:24px;display:flex;flex-direction:column;gap:20px;color:var(--ink);background:var(--base);border-radius:12px}
+h2{font:22px Book,serif}small{font:13px TC,sans-serif;letter-spacing:1px;color:var(--accent)}
+button{position:relative;font:inherit;color:inherit;border:1px solid currentColor;border-radius:8px;background:transparent;min-height:48px;padding:8px 16px;cursor:pointer}
+button:is(:hover,:focus-visible),.target{outline:3px solid var(--accent);outline-offset:3px}
+button:active{transform:translateY(1px)}
+.levi{--base:#182635;--ink:#f3f6f8;--accent:#ffd47a}
+.track{height:10px;background:#091722;border-radius:2px;flex:1;min-width:54px;position:relative}
+.track i{display:block;width:var(--value);height:100%;background:var(--color);border-radius:2px}
+.low{color:#ffac88}.camp{--base:#241b2b;--ink:#fff4df;--accent:#f4c66d;border-radius:0;box-shadow:inset 0 0 0 4px #241b2b,inset 0 0 0 5px #9c835e}
+.camp button{border-radius:0;box-shadow:0 3px #100d15}.camp b{color:#acd9a2}
+.cozy{--base:#3f332f;--ink:#fff4df;--accent:#ffd693}.cozy button{border-radius:28px;padding-inline:22px}.cozy .target{background:#285349}
+.paper{--base:#f4e3c2;--ink:#432f24;--accent:#953d12;border:1px solid #b59869}.paper strong{font:36px Book,serif}.paper button{font-family:Book,serif}
+.fantasy{--base:#172d2d;--ink:#f7efdb;--accent:#f1cb79;grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center}
+.slots{display:flex;gap:16px}.slots button{padding:3px;width:68px;height:68px;border-radius:4px}.slots img{width:52px;image-rendering:pixelated}.slots span{position:absolute;bottom:0;right:2px;background:#172d2d;padding:0 3px}.slots .selected:before{content:"✓";position:absolute;top:-5px;left:-4px;background:var(--accent);color:#172d2d;width:22px}
+footer{font-size:14px;color:#4b5956} @media(max-width:840px){main{padding:16px}section{grid-template-columns:1fr}.fantasy{display:flex;align-items:start}article{padding:20px}.slots{gap:12px}}
+</style>
+<main>
+<header><h1>遊戲介面選樣</h1><p>視覺提案　／　可用 Tab 檢查焦點，按鈕僅展示樣式</p></header>
+<section>
+<article class="levi">
+<div class="row"><h2>Levi Strongest</h2><small>戰鬥　／　資源告警</small></div>
+<div class="row low"><span>⚠ 氣體</span><div class="track"><i style="--value:16%;--color:#ffac88"></i></div><strong>16%</strong></div>
+<div class="row"><span>刀刃</span><div class="track"><i style="--value:72%;--color:#c4e3f2"></i></div><span>備用　▮ ▮ ▮</span></div>
+<div class="row"><button class="target">繼續</button><button>視角　越肩</button><button class="low">放棄這局</button></div>
+</article>
+<article class="camp">
+<div class="row"><h2>Parallax Camp</h2><small>村莊　／　對話</small></div>
+<b>米露　·　道具商</b><p>林道上的蝸牛慢得很，可別小看牠們的殼。要帶幾瓶紅藥水嗎？</p>
+<div class="row"><button>離開</button><button class="target">逛商店</button></div>
+</article>
+<article class="cozy">
+<div class="row"><h2>Cozy Isle</h2><small>島嶼　／　建造</small></div>
+<div class="row"><span>黃昏　·　自轉中</span><button>島嶼</button></div>
+<div class="row"><button class="target">建造</button><button>地形</button></div>
+</article>
+<article class="paper">
+<div class="row"><h2>Godot UI　羊皮紙</h2><small>計數與主操作</small></div>
+<div class="row"><strong>128</strong><button>＋1</button></div>
+<div class="row"><button>背包</button><button>選單</button><button class="target">抽牌</button></div>
+</article>
+<article class="fantasy">
+<div><h2>Godot UI　奇幻背包</h2><small>左格有勾號代表已選取，中格外框代表焦點</small></div>
+<div class="slots">
+<button class="selected" aria-label="短劍，已選取"><img alt="" src="../../prototypes/godot-ui/assets/items/short_sword_01.png"><span>3</span></button>
+<button class="target" aria-label="書"><img alt="" src="../../prototypes/godot-ui/assets/items/book_01.png"></button>
+<button aria-label="水晶"><img alt="" src="../../prototypes/godot-ui/assets/items/crystal_01.png"></button>
+</div></article>
+</section>
+<footer>各區為獨立的元件樣本。戰鬥資源與暫停操作僅在此並列比較。遊戲內維持分開顯示。</footer>
+</main>
+</html>

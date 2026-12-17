@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/trees/Tree_1.fbx" id="1_tree"]
+
+[node name="GiantTree" type="Node3D"]
+
+[node name="TreeModel" parent="." instance=ExtResource("1_tree")]
+scale = Vector3(6.4, 17.7, 6.4)

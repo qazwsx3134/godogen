@@ -9,6 +9,7 @@
 | 路徑 | 內容 | 適用情境 |
 |---|---|---|
 | `addons/godot_vfx/vfez/` | 參考 VFEZ-godot 的無貼圖程序著色器（`vfez_common.gdshaderinc`、`vfez_aura_3d.gdshader`、`vfez_halo_billboard_3d.gdshader`、`vfez_beam_3d.gdshader`、`vfez_laser_ray_3d.gdshader`、`vfez_crystal_glow_3d.gdshader`）與材質工廠 `vfez_material_3d.gd` | 可疊加射線、星環、四射雷射光束、捲動噪點、Fresnel 邊緣光與七彩光譜（`prismatic_mix`），無需外部貼圖 |
+| `addons/godot_vfx/vfez/weapon_trail_2d.gdshader` | 可由動畫軌控制 `progress` 的 2D 刀弧、箭矢、法球與環狀閃光。隨 `--core` 同步 | parallax-camp 的劍、弓、杖施法場景 |
 | `addons/godot_vfx/layers/` | 參考 vfx.lab 分層時間軸的 3D 可編輯場景：`gem_aura_3d.tscn`（1～4 階四射 3D 雷射光束 4→8→12→16 道／七彩星環／粒子）、`sky_beam_3d.tscn`（三層同心粗雷射光柱直射天際＋衝擊波＋上升星塵）、`impact_burst_3d.tscn`（撞擊爆閃＋擴散環＋火花） | 寶石揭露、首次稀有發現、獨特道具慶祝、鍛造與打擊爆裂 |
 | `addons/godot_vfx/2d/`、`3d/`、`assets/` | 原 `godot-kit` 整併的 41 組 Scenario 2D／3D 圖集與 46 組 00GameDevs 原生 3D 特效，入口見 `addons/godot_vfx/library.gd` | 技能投射物、爆炸、法陣、範圍預警、武器拖尾與全畫面打擊幀 |
 | `addons/godot_vfx/pixel/` | 獨立封裝的 2D／3D 像素粒子與地面環（原 `pixel_vfx*`） | 像素風爆發與立體方塊碎屑 |

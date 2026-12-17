@@ -1,7 +1,10 @@
 extends Node2D
 ## MMO-style damage number (presentation only, real time): chunky digits drawn one by one, each with a white
-## outline, alternately raised, slightly overlapping, popping in left to right, filled with a vertical gradient
-## (orange top -> yellow bottom; critical: red top -> pink bottom). Drifts up, then fades.
+## outline, alternately raised, slightly overlapping, filled with a vertical gradient that gets brighter toward the
+## bottom (orange top -> pale yellow bottom; critical: red top -> pale pink bottom). Each digit pops in left to right
+## from small to big with a springy overshoot (godot-ui rule 1: grow from the centre, TRANS_BACK-style, <= 0.2 s).
+## Drifts up, then fades. combat_feedback.gd stacks quick hits: each newer number sits a little higher, overlaps the
+## previous one and draws on top of it.
 ## The gradient runs in shaders/damage_number.gdshader. Every look value is an export: tune it in damage_number.tscn.
 
 const GRADIENT := preload("res://shaders/damage_number.gdshader")
@@ -15,13 +18,16 @@ const CRITICAL_FILL := Color(0, 1, 1)
 @export var outline_color := Color.WHITE
 @export var overlap := 3.0
 @export var stagger := 4.0
-@export var rise := 30.0
+@export var rise := 40.0
 @export var life := 1.0
-@export var pop_delay := 0.03
-@export var normal_top := Color("ff7a00")
-@export var normal_bottom := Color("ffe14a")
-@export var critical_top := Color("e60d33")
-@export var critical_bottom := Color("ff9ec0")
+@export var pop_delay := 0.035
+@export var pop_time := 0.2  ## seconds for one digit to grow in
+@export var pop_from := 0.2  ## starting scale of a digit
+@export var pop_overshoot := 3.0  ## back-ease strength: 3 peaks about 25% past full size
+@export var normal_top := Color("ff5a00")
+@export var normal_bottom := Color("fff7b8")
+@export var critical_top := Color("d4062b")
+@export var critical_bottom := Color("ffd9e6")
 @export var burst_color := Color("e60d33")
 
 var text := ""
@@ -52,13 +58,21 @@ func _size() -> int:
 	return critical_size if critical else font_size
 
 
+## Digit scale `t` seconds after it starts popping: pop_from -> overshoot -> 1 (back ease out).
+func pop_scale(t: float) -> float:
+	var u := clampf(t / pop_time, 0.0, 1.0) - 1.0
+	return lerpf(pop_from, 1.0, 1.0 + (pop_overshoot + 1.0) * u * u * u + pop_overshoot * u * u)
+
+
 func _process(delta: float) -> void:
 	_age += delta
 	if _age >= life:
 		queue_free()
 		return
-	position.y = _start_y - rise * ease(_age / life, 0.4)
-	modulate.a = 1.0 - smoothstep(life * 0.7, life, _age)
+	# Holds while it pops, then floats up and fades out on the way.
+	var k := clampf((_age - pop_time) / maxf(life - pop_time, 0.01), 0.0, 1.0)
+	position.y = _start_y - rise * ease(k, 0.6)
+	modulate.a = 1.0 - smoothstep(0.35, 1.0, k)
 	queue_redraw()
 
 
@@ -73,17 +87,18 @@ func _draw() -> void:
 	var x := -total / 2.0
 	var baseline := size * 0.35
 	if critical:
-		_draw_burst(Vector2(x - 6.0, -size * 0.15), size * 0.62)
+		_draw_burst(Vector2(x - 6.0, -size * 0.15), size * 0.62 * pop_scale(_age))
 	for i in text.length():
 		var w: float = widths[i]
 		var t := _age - i * pop_delay
 		if t < 0.0:
 			break
-		# Pop by drawing the glyph larger for the first 0.09 s (no draw transform, so the shader's local y stays true).
-		var pop_size := roundi(size * (1.0 + 0.6 * maxf(1.0 - t / 0.09, 0.0)))
+		# Grow from the glyph's centre by drawing it at a scaled font size (no draw transform, so the shader's
+		# local y stays true and the gradient keeps its place).
+		var pop_size := maxi(roundi(size * pop_scale(t)), 1)
 		var pw := font.get_char_size(text.unicode_at(i), pop_size).x
 		var lift := -stagger if i % 2 == 1 else 0.0
-		var at := Vector2(x + (w - pw) / 2.0, baseline + lift + (pop_size - size) * 0.3)
+		var at := Vector2(x + (w - pw) / 2.0, baseline + lift + (pop_size - size) * 0.35)
 		draw_char_outline(font, at, text[i], pop_size, outline_size, outline_color)
 		draw_char(font, at, text[i], pop_size, CRITICAL_FILL if critical else NORMAL_FILL)
 		x += w - overlap

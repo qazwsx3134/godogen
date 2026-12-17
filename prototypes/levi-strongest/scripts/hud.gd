@@ -4,6 +4,7 @@ extends CanvasLayer
 ## combat decisions.
 
 signal pause_pressed
+signal view_pressed  ## the 3D view's camera button: over the shoulder <-> straight down
 signal resume_pressed
 signal quit_pressed
 signal continue_pressed
@@ -13,6 +14,7 @@ signal revive_pressed
 signal give_up_pressed
 
 const CardScene = preload("res://scenes/choice_card.tscn")
+const CutIn = preload("res://scenes/spin_cut_in.tscn")
 
 @onready var banner: Label = %Banner
 @onready var hearts: Control = %Hearts
@@ -29,6 +31,7 @@ var _banner_left := 0.0
 
 func _ready() -> void:
 	%PauseButton.pressed.connect(pause_pressed.emit)
+	%ViewButton.pressed.connect(view_pressed.emit)
 	%ResumeButton.pressed.connect(resume_pressed.emit)
 	%QuitButton.pressed.connect(quit_pressed.emit)
 	%ContinueButton.pressed.connect(continue_pressed.emit)
@@ -58,8 +61,14 @@ func show_banner(text: String, seconds: float) -> void:
 	_banner_left = seconds
 
 
+## The spin ultimate's banner (scenes/spin_cut_in.tscn); it frees itself.
+func play_cut_in() -> void:
+	add_child(CutIn.instantiate())
+
+
 func show_stage(text: String) -> void:
-	%StageLabel.text = text
+	var parts := text.split("　")
+	%StageLabel.text = "%s\n%s   %s" % [parts[1], parts[0], parts[2]] if parts.size() == 3 else text
 
 
 func show_run_exp(level: int, exp: int, need: int) -> void:
@@ -81,8 +90,19 @@ func flash_damage() -> void:
 	flash.color.a = 0.35
 
 
+## The camera button shows the current 3D camera; hidden in the 2D view.
+func set_view_mode(top: bool, shown := true) -> void:
+	%ViewButton.visible = shown
+	%ViewButton.text = "視角　俯視" if top else "視角　越肩"
+
+
 func set_paused(paused: bool, best_combo := 0, skills: Array[String] = []) -> void:
+	%PauseButton.focus_mode = Control.FOCUS_NONE if paused else Control.FOCUS_ALL
 	pause_panel.visible = paused
+	if paused:
+		%ResumeButton.grab_focus()
+	else:
+		%PauseButton.grab_focus(true)
 	%BestLabel.text = "最高 %d 連斬" % best_combo
 	%SkillList.text = "本局技能\n" + ("\n".join(skills) if not skills.is_empty() else "（還沒有）")
 

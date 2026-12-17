@@ -20,6 +20,13 @@ signal active_zone_changed(zone: CameraZone)
 @export_range(1, 1000, 1) var fall_speed_reference := 450.0
 
 @export_group("Impact")
+@export var reduced_motion := false:
+	set(value):
+		reduced_motion = value
+		if value:
+			_shake_elapsed = _shake_duration
+			_zoom_punch = 0.0
+			_punch = Vector2.ZERO
 @export var landing_threshold := 270.0
 @export var landing_ceiling := 490.0
 @export var land_offset := 5.0
@@ -118,6 +125,8 @@ func update_framing(delta: float) -> void:
 
 
 func play_zoom_punch(amount := 0.028) -> void:
+	if reduced_motion:
+		return
 	_zoom_punch = maxf(_zoom_punch, amount)
 
 
@@ -185,10 +194,14 @@ func play_recoil(direction: float) -> void:
 
 
 func punch(amount: Vector2) -> void:
+	if reduced_motion:
+		return
 	_punch += amount
 
 
 func shake(direction: Vector2, strength: float, duration: float, frequency: float) -> void:
+	if reduced_motion:
+		return
 	_shake_dir = direction.normalized()
 	_shake_strength = strength
 	_shake_duration = duration

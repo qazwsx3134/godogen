@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Inn.fbx" id="1_er4mo"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/House_2.fbx" id="2_040fu"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Bell_Tower.fbx" id="3_k3s7b"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Gazebo.fbx" id="4_7o2ke"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/House_1.fbx" id="5_iap0s"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/House_3.fbx" id="6_tf5kp"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/Mill.fbx" id="7_avxkf"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/House_4.fbx" id="8_bttxh"]
+
+[node name="MarketSquare" type="Node3D" unique_id=975947831]
+
+[node name="Inn_0" type="Node3D" parent="." unique_id=334172157 instance=ExtResource("1_er4mo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -3)
+
+[node name="House_2_1" type="Node3D" parent="." unique_id=615181767 instance=ExtResource("2_040fu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.4)
+
+[node name="Bell_Tower_2" type="Node3D" parent="." unique_id=595759550 instance=ExtResource("3_k3s7b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -3)
+
+[node name="Gazebo_3" type="Node3D" parent="." unique_id=637638765 instance=ExtResource("4_7o2ke")]
+
+[node name="House_1_4" type="Node3D" parent="." unique_id=1830561761 instance=ExtResource("5_iap0s")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.8, 0, 0)
+
+[node name="House_3_5" type="Node3D" parent="." unique_id=1766498517 instance=ExtResource("6_tf5kp")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5, 0, 1)
+
+[node name="Mill_6" type="Node3D" parent="." unique_id=927377988 instance=ExtResource("7_avxkf")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4, 0, 4)
+
+[node name="House_4_7" type="Node3D" parent="." unique_id=459297218 instance=ExtResource("8_bttxh")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4.7, 0, 4)

@@ -56,6 +56,7 @@ func _run() -> void:
 	await _test_harness_input()
 	_test_sprite_check()
 	await _test_sprite_inspector()
+	await _test_anim_inspector3d()
 	_finish("PROTO KIT TESTS")
 
 
@@ -1497,5 +1498,127 @@ func _test_sprite_inspector() -> void:
 	page.step_frame(1)
 	_expect(page.frame == 0, "inspector: stepping wraps in the sheet's order")
 	_expect(page._issues.item_count == page._issue_rows.size() and page._issue_rows.size() >= 4, "inspector: every issue is listed")
+	page.queue_free()
+	await process_frame
+
+
+## A rig built in code: Hips with a LeftFoot child, a box mesh `height` tall, and (when `clip` is set) an AnimationPlayer
+## whose clip walks the hips forward 2 m in 1 s and snaps the foot 60 degrees at t = 0.5.
+func _anim_rig(height: float, clip: String, with_mesh := true) -> Node3D:
+	var rig := Node3D.new()
+	var sk := Skeleton3D.new()
+	sk.name = "Skeleton3D"
+	rig.add_child(sk)
+	sk.add_bone("Hips")
+	sk.set_bone_rest(0, Transform3D(Basis(), Vector3(0, height * 0.53, 0)))
+	sk.add_bone("LeftFoot")
+	sk.set_bone_parent(1, 0)
+	sk.set_bone_rest(1, Transform3D(Basis(), Vector3(0, -height * 0.5, 0)))
+	sk.reset_bone_poses()
+	if with_mesh:
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.25, height, 0.15) 
+		mi.mesh = box
+		mi.position.y = height * 0.5
+		sk.add_child(mi)
+	if clip != "":
+		var anim := Animation.new()
+		anim.length = 1.0
+		var pos := anim.add_track(Animation.TYPE_POSITION_3D)
+		anim.track_set_path(pos, "Skeleton3D:Hips")
+		var rot := anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(rot, "Skeleton3D:LeftFoot")
+		for i in 31:
+			var t := i / 30.0
+			anim.position_track_insert_key(pos, t, Vector3(0, height * 0.53, 2.0 * t * height / 1.7))
+			anim.rotation_track_insert_key(rot, t, Quaternion(Vector3.RIGHT, deg_to_rad(60.0) if t >= 0.5 else 0.0))
+		var lib := AnimationLibrary.new()
+		lib.add_animation(clip, anim)
+		var ap := AnimationPlayer.new()
+		ap.name = "AnimationPlayer"
+		rig.add_child(ap)
+		ap.add_animation_library("", lib)
+	return rig
+
+
+func _test_anim_inspector3d() -> void:
+	const AnimCheck = preload("res://addons/proto_kit/anim_check3d.gd")
+	var page: Control = load("res://addons/proto_kit/anim_inspector3d.tscn").instantiate()
+	page.sources.clear()  # _ready may have scanned the kit; start from the rigs below only
+	root.add_child(page)
+	await process_frame
+	page.sources.clear()
+	page.add_source("hero.glb", _anim_rig(1.7, "walk"))
+	page.add_source("hop.fbx", _anim_rig(1.7, "hop", false))  # clips only, same bones (a Mixamo "without skin" file)
+	var other := Node3D.new()  # a different rig: its clip must not be offered
+	var osk := Skeleton3D.new()
+	osk.name = "Skeleton3D"
+	other.add_child(osk)
+	osk.add_bone("Root")
+	var oap := AnimationPlayer.new()
+	other.add_child(oap)
+	var oanim := Animation.new()
+	var tr := oanim.add_track(Animation.TYPE_ROTATION_3D)
+	oanim.track_set_path(tr, "Skeleton3D:Root")
+	oanim.rotation_track_insert_key(tr, 0.0, Quaternion())
+	var olib := AnimationLibrary.new()
+	olib.add_animation("spin", oanim)
+	oap.add_animation_library("", olib)
+	page.add_source("other.glb", other)
+	page.add_source("tiny.fbx", _anim_rig(0.017, "walk"))  # imported 100x too small
+	page._refresh_models()
+	_expect(page.get_node("%ModelList").item_count == 2, "anim inspector: rigs with a mesh are models, clips-only files are not")
+	page.select_model(0)
+	var keys: Array = page.clips.map(func(c: Dictionary) -> String: return c.key)
+	_expect(keys.has("walk") and keys.has("ext1/hop") and not keys.any(func(k: String) -> bool: return k.ends_with("spin")),
+		"anim inspector: own clips plus same-skeleton clips from other files, not other rigs' (%s)" % [keys])
+	page.set_playing(false)
+	page.select_clip(keys.find("walk"))
+	page.seek(0.5)
+	var sk: Skeleton3D = page._skeleton
+	_expect(is_equal_approx(sk.get_bone_pose_position(0).z, 2.0 * 0.5), "anim inspector: seeking poses the bones at that time")
+	var rows: Array = []
+	for i in page.get_node("%Issues").item_count:
+		rows.append(page.get_node("%Issues").get_item_text(i))
+	_expect(rows.any(func(r: String) -> bool: return "LeftFoot" in r and "60" in r), "anim inspector: a 60-degree one-frame turn is flagged (%s)" % [rows])
+	_expect(rows.any(func(r: String) -> bool: return "水平 2.00 m" in r), "anim inspector: root motion distance is reported")
+	page.get_node("%InPlaceCheck").button_pressed = true
+	page.seek(0.8)
+	_expect(is_zero_approx(sk.get_bone_pose_position(0).z), "anim inspector: in place keeps the hips at their first-frame spot")
+	page.get_node("%InPlaceCheck").button_pressed = false
+	page.step_frame(1)
+	_expect(is_equal_approx(page.time, 0.8 + 1.0 / 30.0), "anim inspector: stepping moves one sample (1/30 s)")
+
+	# Chain: walk then hop; hop starts at local zero, so it is carried to where walk ended.
+	page.add_to_chain("walk")
+	page.add_to_chain("ext1/hop")
+	page.play_chain()
+	page.set_playing(false)
+	page.seek(1.2)
+	var carried: Vector3 = page.get_node("%ModelRoot").position
+	_expect(is_equal_approx(carried.z, 2.0) and is_zero_approx(carried.y), "anim inspector: the next clip starts where the last one ended (%s)" % carried)
+	_expect(is_equal_approx(page.total_length(), 2.0), "anim inspector: the chain plays both clips")
+
+	page.select_model(page._model_row(3))
+	_expect(is_equal_approx(page.display_scale, 100.0) and "×100" in page.get_node("%Issues").get_item_text(0),
+		"anim inspector: a 1.7 cm model is shown at x100 with a warning")
+
+	# A file loaded at runtime by absolute path (outside res://), as dropped files and --dir are.
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var src := _anim_rig(1.7, "walk")
+	root.add_child(src)
+	doc.append_from_scene(src, state)
+	var file := ProjectSettings.globalize_path("user://anim_inspector_fixture.glb")
+	doc.write_to_filesystem(state, file)
+	src.queue_free()
+	var loaded: Node3D = page._load(file)
+	var players: Array = loaded.find_children("*", "AnimationPlayer", true, false) if loaded else []
+	_expect(not players.is_empty() and players[0].has_animation("walk"), "anim inspector: a .glb outside the project loads with its clips")
+	if loaded:
+		loaded.free()
+	DirAccess.remove_absolute(file)
+	_expect(is_equal_approx(AnimCheck.frame_step(page._player.get_animation("walk")), 1.0 / 30.0), "anim check: sample spacing from the keys")
 	page.queue_free()
 	await process_frame

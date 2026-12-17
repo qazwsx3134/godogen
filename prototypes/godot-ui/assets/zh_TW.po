@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Bag"
+msgstr "背包"
+
+msgid "Menu"
+msgstr "選單"
+
+msgid "Fantasy showcase"
+msgstr "奇幻介面展示"
+
+msgid "Draw Card"
+msgstr "抽牌"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Audio"
+msgstr "音效"
+
+msgid "Video"
+msgstr "畫面"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Backpack"
+msgstr "背包"
+
+msgid "Loot"
+msgstr "獲得道具"
+
+msgid "Close"
+msgstr "關閉"
+
+msgid "Quest"
+msgstr "委託"
+
+msgid "Gather moon apples in the orchard, guarded by wolves.\nReturn for a bountiful reward!"
+msgstr "到狼群守著的果園採集月光蘋果。\n帶回蘋果就能領取豐厚報酬！"
+
+msgid "Accept quest"
+msgstr "接受委託"
+
+msgid "Inventory"
+msgstr "道具"
+
+msgid "Location discovered"
+msgstr "發現新地點"
+
+msgid "Mystic Vale"
+msgstr "秘境山谷"
+
+msgid "Card table"
+msgstr "回到牌桌"
+
+msgid "Reset preview"
+msgstr "重設展示"
+
+msgid "Options"
+msgstr "偏好設定"
+
+msgid "Motion: Casual"
+msgstr "動態・活潑"
+
+msgid "Motion: Premium"
+msgstr "動態・沉穩"
+
+msgid "Reduce motion: Off"
+msgstr "減少動態・關"
+
+msgid "Reduce motion: On"
+msgstr "減少動態・開"
+
+msgid "Select"
+msgstr "選取"
+
+msgid "Quest accepted"
+msgstr "已接受委託"
+
+msgid "Quest — in progress"
+msgstr "委託進行中"
+

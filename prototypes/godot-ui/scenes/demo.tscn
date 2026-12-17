@@ -5,8 +5,10 @@
 [ext_resource type="Script" path="res://addons/proto_kit/ui_anim/container_tween.gd" id="2_6abv7"]
 [ext_resource type="AudioStream" path="res://assets/sfx/appear.ogg" id="3_k1mpm"]
 [ext_resource type="PackedScene" path="res://scenes/juicy_button.tscn" id="4_ydix6"]
-[ext_resource type="Texture2D" path="res://assets/kenney/mouse_left.png" id="7_04bex"]
+[ext_resource type="Script" path="res://scripts/juicy_button.gd" id="6_f1hw0"]
+[ext_resource type="AudioStream" path="res://assets/sfx/bong_001.ogg" id="7_18vu0"]
 [ext_resource type="Script" path="res://addons/proto_kit/ui_anim/tween_once.gd" id="8_18vu0"]
+[ext_resource type="AudioStream" path="res://assets/sfx/select_002.ogg" id="8_hj0bg"]
 [ext_resource type="Script" path="res://scripts/card_hand.gd" id="9_hj0bg"]
 [ext_resource type="PackedScene" path="res://scenes/card.tscn" id="10_ijaeb"]
 [ext_resource type="Script" path="res://addons/proto_kit/ui_anim/auto_tween.gd" id="11_ssbcb"]
@@ -14,6 +16,19 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/open.ogg" id="12_c0h4v"]
 [ext_resource type="PackedScene" path="res://scenes/inventory.tscn" id="12_nbj7l"]
 [ext_resource type="AudioStream" path="res://assets/sfx/close.ogg" id="13_kxneo"]
+[ext_resource type="Script" path="res://scripts/inventory.gd" id="18_ijaeb"]
+[ext_resource type="Texture2D" path="res://assets/items/apple_red_01.png" id="19_ssbcb"]
+[ext_resource type="Texture2D" path="res://assets/items/potion_red_01.png" id="20_nbj7l"]
+[ext_resource type="Texture2D" path="res://assets/items/potion_blue_01.png" id="21_tmadj"]
+[ext_resource type="Texture2D" path="res://assets/items/short_sword_01.png" id="22_keb61"]
+[ext_resource type="Texture2D" path="res://assets/items/bow_unloaded_01.png" id="23_n3amx"]
+[ext_resource type="Texture2D" path="res://assets/items/bomb_01.png" id="24_dgtg0"]
+[ext_resource type="Texture2D" path="res://assets/items/book_01.png" id="25_rtn4a"]
+[ext_resource type="Texture2D" path="res://assets/items/crystal_01.png" id="26_kxiys"]
+[ext_resource type="Texture2D" path="res://assets/items/gold-coin_pile-S_01.png" id="27_y24d5"]
+[ext_resource type="Texture2D" path="res://assets/items/carrot_01.png" id="28_1mbge"]
+[ext_resource type="Texture2D" path="res://assets/items/shovel_01.png" id="29_itma0"]
+[ext_resource type="Texture2D" path="res://assets/items/katana_01.png" id="30_0wqbi"]
 
 [node name="Demo" type="Control" unique_id=472813729]
 layout_mode = 3
@@ -29,7 +44,7 @@ script = ExtResource("1_3mope")
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.9098039, 0.8627451, 0.76862746, 1)
+color = Color(0.95686275, 0.8901961, 0.7607843, 1)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=1902305200]
 layout_mode = 0
@@ -43,7 +58,7 @@ theme_override_constants/separation = 64
 
 [node name="Title" type="VBoxContainer" parent="Center/Columns" unique_id=782655453]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 16
 script = ExtResource("2_6abv7")
 appear_sound = ExtResource("3_k1mpm")
 
@@ -53,47 +68,82 @@ theme_type_variation = &"Title"
 text = "GODOT UI"
 horizontal_alignment = 1
 
-[node name="Bag" parent="Center/Columns/Title" unique_id=1208500778 instance=ExtResource("4_ydix6")]
+[node name="Bag" type="Button" parent="Center/Columns/Title" unique_id=1208500778 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 56)
 layout_mode = 2
 size_flags_horizontal = 4
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
 text = "Bag"
+script = ExtResource("6_f1hw0")
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
-[node name="MenuToggle" parent="Center/Columns/Title" unique_id=956248059 instance=ExtResource("4_ydix6")]
+[node name="MenuToggle" type="Button" parent="Center/Columns/Title" unique_id=956248059 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 56)
 layout_mode = 2
 size_flags_horizontal = 4
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
 text = "Menu"
+script = ExtResource("6_f1hw0")
 shadow_dir = 1
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
-[node name="Plus" parent="Center/Columns/Title" unique_id=456268037 instance=ExtResource("4_ydix6")]
+[node name="Long" type="Button" parent="Center/Columns/Title" unique_id=1130288723 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(286, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "+1"
-icon = ExtResource("7_04bex")
-shadow_dir = 2
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
+text = "Fantasy showcase"
+script = ExtResource("6_f1hw0")
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
-[node name="Long" parent="Center/Columns/Title" unique_id=1130288723 instance=ExtResource("4_ydix6")]
+[node name="Draw" type="Button" parent="Center/Columns/Title" unique_id=319600953 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 64)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "A Much Longer Button"
-
-[node name="Draw" parent="Center/Columns/Title" unique_id=319600953 instance=ExtResource("4_ydix6")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
 text = "Draw Card"
+script = ExtResource("6_f1hw0")
 shadow_dir = 2
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
-[node name="Counter" type="Label" parent="Center/Columns/Title" unique_id=667119958]
+[node name="Score" type="VBoxContainer" parent="Center/Columns" unique_id=100279879]
+custom_minimum_size = Vector2(154, 0)
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Counter" type="Label" parent="Center/Columns/Score" unique_id=667119958]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Number"
 text = "0"
 horizontal_alignment = 1
 script = ExtResource("8_18vu0")
+
+[node name="Plus" type="Button" parent="Center/Columns/Score" unique_id=456268037 instance=ExtResource("4_ydix6")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
+text = "+1"
+custom_minimum_size = Vector2(112, 54)
+script = ExtResource("6_f1hw0")
+shadow_dir = 2
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
 [node name="Hand" type="HBoxContainer" parent="." unique_id=2047968256]
 unique_name_in_owner = true
@@ -153,21 +203,36 @@ text = "Settings"
 [node name="AutoTween" type="Node" parent="Overlay/Center/Menu/Items/MenuHead" unique_id=1535942041]
 script = ExtResource("11_ssbcb")
 
-[node name="Audio" parent="Overlay/Center/Menu/Items" unique_id=398925835 instance=ExtResource("4_ydix6")]
+[node name="Audio" type="Button" parent="Overlay/Center/Menu/Items" unique_id=398925835 instance=ExtResource("4_ydix6")]
 layout_mode = 2
-text = "Audio"
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
+text = "Motion: Casual"
+script = ExtResource("6_f1hw0")
 shadow_dir = 2
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
-[node name="Video" parent="Overlay/Center/Menu/Items" unique_id=379684004 instance=ExtResource("4_ydix6")]
+[node name="Video" type="Button" parent="Overlay/Center/Menu/Items" unique_id=379684004 instance=ExtResource("4_ydix6")]
 layout_mode = 2
-text = "Video"
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
+text = "Reduce motion: Off"
+script = ExtResource("6_f1hw0")
 shadow_dir = 2
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
-[node name="Back" parent="Overlay/Center/Menu/Items" unique_id=436665308 instance=ExtResource("4_ydix6")]
+[node name="Back" type="Button" parent="Overlay/Center/Menu/Items" unique_id=436665308 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
 layout_mode = 2
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
 text = "Back"
+script = ExtResource("6_f1hw0")
 shadow_dir = 2
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
 
 [node name="BagOverlay" type="Control" parent="." unique_id=2138361830]
 unique_name_in_owner = true
@@ -192,6 +257,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Inventory" parent="BagOverlay/Center" unique_id=1220281232 instance=ExtResource("12_nbj7l")]
+[node name="Inventory" type="PanelContainer" parent="BagOverlay/Center" unique_id=1220281232 instance=ExtResource("12_nbj7l")]
 unique_name_in_owner = true
 layout_mode = 2
+theme = ExtResource("1_7hm0d")
+script = ExtResource("18_ijaeb")
+start_items = Array[Texture2D]([ExtResource("19_ssbcb"), ExtResource("20_nbj7l"), ExtResource("21_tmadj"), ExtResource("22_keb61"), ExtResource("23_n3amx"), ExtResource("24_dgtg0"), ExtResource("25_rtn4a")])
+start_counts = Array[int]([5, 3, 1, 1, 1, 12, 1])
+loot_pool = Array[Texture2D]([ExtResource("19_ssbcb"), ExtResource("20_nbj7l"), ExtResource("21_tmadj"), ExtResource("22_keb61"), ExtResource("23_n3amx"), ExtResource("24_dgtg0"), ExtResource("25_rtn4a"), ExtResource("26_kxiys"), ExtResource("27_y24d5"), ExtResource("28_1mbge"), ExtResource("29_itma0"), ExtResource("30_0wqbi")])

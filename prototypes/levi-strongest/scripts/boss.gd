@@ -71,7 +71,8 @@ func part_killed(titan: Node2D) -> void:
 		is_defeated = true
 		_windup_left = 0.0
 		defeated.emit()
-	elif titan in parts and phase == 1 and parts.all(func(p: Node2D) -> bool: return p.dead):
+	# A broken part frees itself after its death animation: freed counts as broken.
+	elif titan in parts and phase == 1 and parts.all(func(p) -> bool: return not is_instance_valid(p) or p.dead):
 		phase = 2
 		(shape.shape as CircleShape2D).radius = cfg.boss_kneel_radius
 		nape = _wave.spawn_at(&"nape", global_position + nape_offset)

@@ -14,6 +14,7 @@ const Chapters = preload("res://scripts/chapters.gd")
 const Profile = preload("res://scripts/profile.gd")
 const PickupScene = preload("res://scenes/pickup.tscn")
 const BossScene = preload("res://scenes/boss.tscn")
+const BumperScene = preload("res://scenes/bumper.tscn")
 const HUB := "res://scenes/hub.tscn"
 const Look = preload("res://scripts/look.gd")
 const Icons = preload("res://scripts/icons.gd")
@@ -75,6 +76,28 @@ func _ready() -> void:
 	armory.load_save()
 	profile.load_save(int(Time.get_unix_time_from_system()))
 	rng.seed = run_seed if run_seed != 0 else randi()
+	var chapter_data: Dictionary = Chapters.CHAPTERS[chapter]
+	var field_scale := float(chapter_data.get("field_scale", 1.0))
+	if field_scale != 1.0:
+		_resize_field(field_scale)
+	var layout: PackedScene = chapter_data.get("arena")
+	if layout:
+		var arena := layout.instantiate() as Node3D
+		%View3D.add_child(arena)
+		$Walls.set_meta(&"boundary_only", arena.name == &"GiantForest")
+		var bumper_count := int(chapter_data.get("bumpers", bumpers.get_child_count()))
+		while bumpers.get_child_count() < bumper_count:
+			bumpers.add_child(BumperScene.instantiate())
+		for i in bumpers.get_child_count():
+			var anchor: Marker3D = arena.get_node_or_null("Anchor%d" % (i + 1)) as Marker3D
+			if anchor:
+				var anchor_position: Vector3 = arena.to_global(anchor.position)
+				var bumper := bumpers.get_child(i) as StaticBody2D
+				bumper.position = playfield.get_center() + Vector2(anchor_position.x, anchor_position.z) * Look.PX_PER_M
+				var bumper_shape := bumper.get_node("Shape") as CollisionShape2D
+				bumper_shape.shape = bumper_shape.shape.duplicate()
+				(bumper_shape.shape as CircleShape2D).radius = float(anchor.get_meta(&"radius_px", 22.0))
+				bumper.set_meta(&"building_obstacle", bool(anchor.get_meta(&"building_obstacle", false)))
 	_spawn_point = player.global_position
 	wave.cfg = config
 	wave.field = playfield
@@ -100,10 +123,49 @@ func _ready() -> void:
 		hud.hide_revive()
 		_finish(Run.DEFEAT, "陣亡"))
 	hud.skill_pressed.connect(func() -> void: player.activate_spin())
+	player.spin_started.connect(hud.play_cut_in)
 	gate.hide()
 	_add_dev_panel()
 	if autostart:
 		begin_run()
+
+
+## Chapters 2–3 use a larger world while keeping the same authored 540×960 layout proportions.
+## Rebase scene-authored positions around the new centre, then rebuild the 2D boundary and its fallback camera.
+func _resize_field(scale_factor: float) -> void:
+	var old_center := playfield.get_center()
+	var new_size := playfield.size * scale_factor
+	playfield = Rect2(Vector2.ZERO, new_size)
+	var new_center := playfield.get_center()
+	for node: Node2D in [player, %BossSpot, gate]:
+		node.position = new_center + (node.position - old_center) * scale_factor
+	for node: Node2D in %SpawnSlots.get_children():
+		node.position = new_center + (node.position - old_center) * scale_factor
+	$Ground.position = playfield.position
+	$Ground.size = playfield.size
+	%Camera.position = new_center
+	%Camera.zoom = Vector2(540.0 / new_size.x, 960.0 / new_size.y)
+	_configure_boundaries()
+
+
+func _configure_boundaries() -> void:
+	var center := playfield.get_center()
+	var top := $Walls/Top as CollisionShape2D
+	var bottom := $Walls/Bottom as CollisionShape2D
+	var left := $Walls/Left as CollisionShape2D
+	var right := $Walls/Right as CollisionShape2D
+	top.shape = top.shape.duplicate()
+	bottom.shape = bottom.shape.duplicate()
+	left.shape = left.shape.duplicate()
+	right.shape = right.shape.duplicate()
+	(top.shape as RectangleShape2D).size = Vector2(playfield.size.x + 40.0, 40.0)
+	(bottom.shape as RectangleShape2D).size = Vector2(playfield.size.x + 40.0, 40.0)
+	(left.shape as RectangleShape2D).size = Vector2(40.0, playfield.size.y)
+	(right.shape as RectangleShape2D).size = Vector2(40.0, playfield.size.y)
+	top.position = Vector2(center.x, playfield.position.y - 20.0)
+	bottom.position = Vector2(center.x, playfield.end.y + 20.0)
+	left.position = Vector2(playfield.position.x - 20.0, center.y)
+	right.position = Vector2(playfield.end.x + 20.0, center.y)
 
 
 ## The battle is drawn by %IsoView (2D sprites, the default) or %View3D (the 2.5D camera); the other is freed.
@@ -115,13 +177,27 @@ func _setup_view() -> void:
 		view.queue_free()
 		iso.setup(self)
 		player.press_hits = iso.press_hits
+		hud.set_view_mode(false, false)
 		return
 	iso.queue_free()
 	view.setup(self)
-	player.screen_to_world = view.screen_to_world
+	view.set_top_down(profile.view == "top")
+	hud.set_view_mode(view.top_down)
+	hud.view_pressed.connect(_toggle_view)
+	player.screen_to_world = view.drag_to_world
 	player.press_hits = view.press_hits
+	feedback.socket_screen = view.socket_screen
 	feedback.project = view.world_to_screen
 	feedback.screen_layer = view.screen_fx
+
+
+## HUD camera button (3D view): over the shoulder <-> straight down. The player's choice stays in the profile.
+func _toggle_view() -> void:
+	player.cancel_aim()
+	profile.view = "third" if profile.view == "top" else "top"
+	profile.save()
+	%View3D.set_top_down(profile.view == "top")
+	hud.set_view_mode(profile.view == "top")
 
 
 func _physics_process(delta: float) -> void:
@@ -157,7 +233,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.physical_keycode == KEY_P:
+	if event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START and event.pressed) or (key and key.pressed and not key.echo and key.physical_keycode == KEY_P):
 		set_paused(state != Run.PAUSED)
 
 
@@ -198,6 +274,7 @@ func _start_stage(number: int) -> void:
 		boss.queue_free()
 		boss = null
 	player.reset_to(_spawn_point)
+	feedback.clear_cables()
 	wave.start(Chapters.stage(chapter, number), rng.randi(), _spawn_point)
 	var is_boss := Chapters.is_boss(chapter, number)
 	if is_boss:
@@ -208,6 +285,7 @@ func _start_stage(number: int) -> void:
 		boss.setup(config, wave)
 		boss.attack_struck.connect(_on_boss_attack)
 		boss.phase_changed.connect(func(_phase: int) -> void:
+			feedback.big_moment(boss.global_position)
 			hud.show_banner("弱點全破！斬後頸！", 1.6))
 	state = Run.STAGE_ACTIVE
 	player.set_enabled(true)
@@ -256,6 +334,7 @@ func _next_prompt() -> void:
 		clock.paused = false
 		player.set_enabled(true)
 		gate.show()
+		player.exit_zone = gate.zone()
 		hud.show_banner("把兵長射進上方的門", 1.6)
 		return
 	state = Run.SKILL_CHOICE
@@ -372,6 +451,8 @@ func _finish(result: Run, headline: String) -> void:
 	clock.paused = false
 	var won := result == Run.VICTORY
 	if won:
+		if boss:
+			feedback.big_moment(boss.global_position)
 		_collect_pickups(true)
 		_gain_gear(Armory.roll(rng), boss.global_position if boss else player.global_position)  # boss reward
 	feedback.sfx.play(&"clear" if won else &"defeat")
@@ -459,6 +540,7 @@ func _add_dev_panel() -> void:
 	panel.bind_number("Hero", "樹反彈係數", config, &"bumper_restitution", 0.5, 1.5, 0.01)
 	panel.add_action("Hero", "補滿瓦斯與刀刃", player.refill)
 	panel.add_action("Hero", "氣力全滿", func() -> void: player.energy = config.energy_max)
+	panel.add_action("Hero", "本局開啟追擊", func() -> void: build.run.pick("pursuit"))
 	panel.add_action("Hero", "補滿血", func() -> void:
 		hp = max_hp()
 		hud.set_hp(hp, max_hp()))

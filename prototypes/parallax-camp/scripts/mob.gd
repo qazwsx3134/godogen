@@ -9,6 +9,8 @@ const DIE_STRIPS := {100100: [53, 0.12], 100101: [67, 0.18]}
 
 @export var wander_range := 26.0
 @export var wander_speed := 14.0
+@export var hurt_offset := Vector2(0, -12)
+@export_range(1.0, 60.0) var hurt_radius := 12.0
 
 @onready var _art: Sprite2D = %Art
 @onready var _hp_bar: ProgressBar = %HpBar
@@ -34,6 +36,14 @@ var _air_y := 0.0
 var _bound_min_x := 24.0
 var _bound_max_x := 1576.0
 var _tween: Tween
+
+
+func hurt_center() -> Vector2:
+	return to_global(hurt_offset + Vector2(0.0, _air_y))
+
+
+func world_hurt_radius() -> float:
+	return hurt_radius * absf(global_scale.x)
 
 
 func setup(id: String, data: Dictionary, at: Vector2, boss := false, title := "", min_x := 24.0, max_x := 1576.0) -> void:

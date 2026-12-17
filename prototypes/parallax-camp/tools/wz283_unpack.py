@@ -45,7 +45,7 @@ def decode_entry_bytes(content: dict) -> bytes:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--har", default="prototypes/parallax-camp/har/mgrpgworld.com.har")
+    parser.add_argument("--har", default="prototypes/parallax-camp/mgrpgworld.com.har")
     parser.add_argument("--out", default="prototypes/parallax-camp/art/wz283_local")
     parser.add_argument("--per-cat", type=int, default=10, help="Max items per cosmetic/equip category (0 = all)")
     args = parser.parse_args()

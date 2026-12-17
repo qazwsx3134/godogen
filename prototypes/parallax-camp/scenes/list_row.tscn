@@ -31,10 +31,9 @@ autowrap_mode = 3
 [node name="Action2" parent="." unique_id=1455128973 instance=ExtResource("1_a7d3r")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(130, 60)
+custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 4
-focus_mode = 0
 text = "動作"
 hover_sound = ExtResource("2_hfxxt")
 unhover_sound = ExtResource("3_86emb")
@@ -42,10 +41,9 @@ press_sound = ExtResource("4_r3cqq")
 
 [node name="Action" parent="." unique_id=1847029229 instance=ExtResource("1_a7d3r")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 60)
+custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 size_flags_vertical = 4
-focus_mode = 0
 text = "動作"
 hover_sound = ExtResource("2_hfxxt")
 unhover_sound = ExtResource("3_86emb")

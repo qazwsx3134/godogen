@@ -1,5 +1,7 @@
 # parallax-camp 實作交接（給 Codex）
 
+本文件記錄森林營地初版的交接。狩獵場目前進度、驗證與後續里程碑見 [PROGRESS.md](PROGRESS.md)。
+
 你在另一個 pane 已經做完美術；這次換你實作 Godot 原型。主 session（Claude）只負責驗收。
 
 ## 1. 目標

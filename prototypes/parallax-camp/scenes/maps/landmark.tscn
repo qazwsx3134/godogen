@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="Landmark" type="Sprite2D"]
+z_index = -2
+texture_filter = 1
+region_enabled = true
+region_filter_clip_enabled = true

@@ -26,3 +26,11 @@
 所有原型踩過的坑統一列在 [`prototypes/LESSONS.md`](prototypes/LESSONS.md)：開工前或遇到不合理的失敗時先查，新的坑也寫在那份。2026-10-02 至 10-27 原本列在本檔的 14 條都已收進去；`LESSONS.md` 裡標「CLAUDE.md ＋日期」的來源，原文在本檔 2026-11-11 之前的 git 歷史。
 
 做 Godot 原型到 itch.io 網頁版的完整做法與坑，見 skill `godot-prototype-to-itch`（原始檔在 `prototypes/godot-kit/skills/`，用 `prototypes/godot-kit/install_skills.sh` 複製安裝，不用 symlink）。
+
+## GodotPrompter
+
+This is a Godot project with GodotPrompter skills available. Invoke the matching `godot-prompter:*` skill before building a new Godot system. To change or extend an existing one, follow the project's code. This applies to all agents, subagents, and sessions working in this repository.
+
+Key skills when building a new system include `player-controller`, `state-machine`, `event-bus`, `scene-organization`, `component-system`, `resource-pattern`, `godot-ui`, `hud-system`, `ai-navigation`, `camera-system`, `audio-system`, `save-load`, `inventory-system`, and `godot-testing`.
+
+For the full skill list, invoke `godot-prompter:using-godot-prompter`. In this repository, use the corresponding local skill name when the namespace is omitted.

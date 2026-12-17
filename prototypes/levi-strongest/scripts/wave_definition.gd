@@ -11,3 +11,6 @@ extends Resource
 @export var spawn_interval := 1.0
 ## Titan HP multiplier (later chapters).
 @export var hp_scale := 1.0
+
+## Ordered relay targets in arena pixels. Empty uses the scene spawn slots.
+var formation: Array[Vector2] = []

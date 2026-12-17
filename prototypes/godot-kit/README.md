@@ -529,6 +529,31 @@ var issues := SpriteCheck.check_sheet(load("res://resources/sheets/leader.tres")
 
 畫面是 `sprite_inspector.tscn`，用 `tools/build_sprite_inspector.gd` 產生後就當原始檔維護，重跑產生器要加 `-- --force`。中文字型依序找專案的 GUI 字型、專案裡第一個 `.ttf／.otf`、系統字型。已採用：skybound-blades（`tests/test_sprites.gd` 檢查全部角色 sheet）。
 
+## anim_inspector3d：3D 骨架動作預覽頁
+
+在 Godot 裡直接看 3D 角色的動作，不用錄影片：選模型、播放或逐格、轉鏡頭、串起好幾段動作，旁邊列出自動檢查。只讀不改：不寫回任何模型或動作檔。
+
+```bash
+godot --path prototypes/<原型> res://addons/proto_kit/anim_inspector3d.tscn
+godot --path prototypes/<原型> res://addons/proto_kit/anim_inspector3d.tscn -- --dir "D:/repo/godot/hunyuan3d-colab/levi"
+godot --path prototypes/<原型> res://addons/proto_kit/anim_inspector3d.tscn -- --model res://models/hero.glb
+```
+
+- **來源**：專案裡所有 `.glb／.gltf／.fbx`（略過 `addons/`、`build/`、有 `.gdignore` 的資料夾），加上 `--dir`、`--model` 和拖進視窗的檔案。專案外的檔案在執行期用 `FBXDocument`／`GLTFDocument` 載入，不必先複製進專案，也因此不套用專案的匯入設定。
+- **動作**：模型自己的動作，加上**其他檔案裡骨頭名稱相同的動作**（Mixamo 的「Without Skin」動作檔、同一套 Kenney 角色），自動接到目前的模型上。不做 BoneMap 重定向：骨名不同的動作不會出現。
+- **播放**：播放／暫停、時間軸拖曳、`←／→` 逐格（依動作的取樣間隔）、0.1x～2x、循環、「原地播放」（拿掉腰部水平位移，看 root motion 以外的動作）、黃線是腰部軌跡。
+- **鏡頭**：左鍵拖曳旋轉、右鍵平移、滾輪縮放；前／側／後／上／斜五個預設；可以跟著腰部移動。地格 0.5 m，紅柱 1.6 m，紅線 X 軸、藍線 Z 軸（模型正面朝 +Z）。
+- **串接**：雙擊或「＋加入」把動作排進清單，「▶ 播放串接」依序硬切播放。勾「下一段接在上一段結束的位置」時，下一段從上一段結束處開始（像遊戲控制器接手位移）。接縫姿勢差超過 5° 會列出來。
+- **自動檢查**（`anim_check3d.gd`，也能在測試裡用）：單幀骨頭轉超過 30°（可能跳格）、腳低於地面 3 cm 以上、腰部位移（root motion）、串接接縫、模型尺寸（高度不在 0.2～20 m 時以 10 的次方放大縮小顯示，並提醒去改匯入設定，例如 Mixamo FBX 常見的 1.6 cm）。點一列跳到那一刻。
+
+```gdscript
+const AnimCheck = preload("res://addons/proto_kit/anim_check3d.gd")
+var r := AnimCheck.report(player, skeleton, model_root, &"run", 1.0)  # {pops, lowest, hips_path, step, length}
+var fit := AnimCheck.remap_clip(other_anim, "Skeleton3D", skeleton)  # {ok, anim}：把別的檔的動作接到這副骨架
+```
+
+畫面是 `anim_inspector3d.tscn`，用 `tools/build_anim_inspector3d.gd` 產生後就當原始檔維護，重跑產生器要加 `-- --force`。字型找法同 sprite_inspector，字級固定 15（不跟原型的大字主題）。直式專案裡單獨執行時，視窗會改成 1500×900 橫式。啟動時會把專案裡的模型全部載入一次，模型很多時開啟較慢。已採用：levi-strongest（只複製，沒有遊戲程式引用）。
+
 ## 類型掃描模組：升級三選一、升級樹、局內目標、UI 樣式與版型
 
 2026-10-25 依[類型掃描研究](../../research/genre-scan/2026-10-25/README.md)寫成，**目前沒有原型採用**，收錄的理由是使用者要做成共用參考；第一個採用的原型負責回報 API 哪裡不順。測試：`tools/run_tests.sh prototypes/godot-kit genre_modules`。

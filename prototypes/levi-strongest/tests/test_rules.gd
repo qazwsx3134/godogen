@@ -8,6 +8,23 @@ const Clock = preload("res://scripts/combat_clock.gd")
 func _init() -> void:
 	var cfg := CombatConfig.new()
 
+	var cable := Rules.Swing.new()
+	var initial := Vector2(100, 0)
+	cable.attach(Vector2.ZERO)
+	var travel := cable.advance(initial, Vector2(0, 500), 0.06, false, cfg)
+	var swung := initial + travel
+	_expect(absf(swung.length() - 100.0) < 0.001 and travel.x < 0.0, "taut line bends motion at constant radius")
+	_expect(absf(cable.velocity.dot(swung.normalized())) < 0.01, "velocity remains tangent")
+	_expect(is_equal_approx(cable.velocity.length(), 500.0), "tension alone cannot add speed")
+	var boosted := Rules.Swing.new()
+	boosted.attach(Vector2.ZERO)
+	boosted.advance(initial, Vector2(0, 500), 0.06, true, cfg)
+	_expect(boosted.velocity.length() > 500.0 and boosted.turned > cable.turned, "gas increases tangential speed")
+	var released := swung + cable.advance(swung, cable.velocity, 0.12, false, cfg)
+	var exit_v := cable.velocity
+	_expect(cable.point == Vector2.INF and is_equal_approx(exit_v.angle(), PI/2 + deg_to_rad(cfg.release_angle_deg)), "release keeps arc tangent")
+	_expect(cable.advance(released, exit_v, 0.05, false, cfg).is_equal_approx(exit_v * 0.05), "coast after release")
+
 	# Launch mapping: drag vector is anchor - pointer, so dragging left launches right.
 	var right := Rules.launch_velocity(Vector2(100, 0), cfg)
 	_expect(right.x > 0.0 and is_zero_approx(right.y), "drag left launches right")

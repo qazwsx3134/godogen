@@ -160,6 +160,7 @@ script = ExtResource("8_dp3eg")
 
 [node name="Feedback" type="Node" parent="." unique_id=1151955130]
 unique_name_in_owner = true
+process_priority = 1
 script = ExtResource("9_0ld40")
 
 [node name="Hud" parent="." unique_id=927765218 instance=ExtResource("10_gqmmt")]

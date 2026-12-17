@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_61p7s"]
+[ext_resource type="Texture2D" path="res://assets/textures/retro/wall_stone.png" id="2_qqj11"]
+[ext_resource type="PackedScene" path="res://assets/models/medieval-village/House_2.fbx" id="3_mn34s"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c3880"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_hg58i"]
+size = Vector2(1.9, 1.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5bpc0"]
+albedo_color = Color(0.92, 0.9, 0.86, 1)
+albedo_texture = ExtResource("2_qqj11")
+roughness = 0.92
+texture_filter = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_smfi8"]
+size = Vector3(1.8, 0.68, 1.8)
+
+[node name="HillsideHome" type="Node3D" unique_id=1981639906]
+script = ExtResource("1_61p7s")
+item_id = "hillside_home"
+
+[node name="Visual" type="Node3D" parent="." unique_id=625090053]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=2101606174]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_c3880")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_hg58i")
+
+[node name="FoundationSkirt" type="MeshInstance3D" parent="Visual" unique_id=918410892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_5bpc0")
+mesh = SubResource("BoxMesh_smfi8")
+
+[node name="KitAssembly" type="Node3D" parent="Visual" unique_id=484004507]
+transform = Transform3D(0.66, 0, 0, 0, 0.66, 0, 0, 0, 0.66, 0, 0, 0)
+
+[node name="House_2_00" type="Node3D" parent="Visual/KitAssembly" unique_id=315701388 instance=ExtResource("3_mn34s")]

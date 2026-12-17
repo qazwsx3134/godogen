@@ -50,6 +50,9 @@ func _run() -> void:
 	await _test_drops()
 	await _test_pursuit()
 	await _test_spin()
+	await _test_nape_critical()
+	await _test_titan_turning()
+	await _test_surface_cracks()
 	await _test_air_turn()
 	await _test_abnormal()
 	await _test_armored()
@@ -57,8 +60,10 @@ func _run() -> void:
 	await _test_profile()
 	await _test_gear()
 	await _test_hub()
+	await _test_large_chapter_fields()
 	await _test_iso_view()
 	await _test_view_3d()
+	await _test_levi_h3d()
 	_wipe_save()
 	_finish("RUN")
 
@@ -158,6 +163,9 @@ func _test_stage_clear_draft_and_gate() -> void:
 	levi.launch(Vector2(0, -1050))
 	await _until(func() -> bool: return main.stage == 2, "flying into the gate starts stage 2", 4.0)
 	_expect(main.state == main.Run.STAGE_ACTIVE and levi.global_position == SPAWN and not main.gate.visible, "stage 2 starts at the spawn point, gate closed")
+	_expect(not levi.anchored and levi.hook_target == null and levi.hook_wait == 0.0, "stage entry releases the previous grapple")
+	for cable in main.feedback._cables:
+		_expect(cable.get_point_count() == 0, "no cable spans the gate and the new spawn")
 
 
 func _test_angel() -> void:
@@ -272,6 +280,7 @@ func _test_boss() -> void:
 		levi.velocity = Vector2(0, -900)
 		part.hp = 1.0
 		levi._hit_titan(part, part.global_position)
+		await _ticks(30)  # parts broken earlier free themselves after the death animation (the boss stayed unkillable)
 	_expect(boss.phase == 2 and boss.nape != null and not main.wave.cleared(), "breaking all weak points exposes the nape")
 	await physics_frame
 	_expect(main.state == main.Run.STAGE_ACTIVE, "the fight goes on until the nape is cut")
@@ -378,11 +387,13 @@ func _test_pursuit() -> void:
 	main.wave.clear_all()
 	main.wave.pending.append(&"normal")
 	main.talents.ranks[&"chain_pursuit"] = 1
-	# Kill one titan straight ahead; the next target sits ahead-right inside the cone, a decoy sits behind.
+	# Kill one titan straight ahead; the nearest other titan sits behind-right of the kill, a decoy further ahead.
 	var first: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -80))
 	first.hp = 1.0
-	var target: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(60, -150))  # ~120 px from the kill point
-	main.wave.spawn_at(&"normal", SPAWN + Vector2(0, 40))
+	var target: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(60, -30))  # ~62 px from the kill point
+	target.hp = 9999.0
+	target.max_hp = 9999.0
+	main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -250))
 	var pursued: Array = []
 	levi.pursued.connect(func(_from: Vector2, to: Vector2) -> void: pursued.append(to))
 	levi.launch(Vector2(0, -900))
@@ -390,8 +401,14 @@ func _test_pursuit() -> void:
 		await physics_frame
 		if not pursued.is_empty():
 			break
-	_expect(pursued.size() == 1 and pursued[0] == target.global_position, "pursuit picks the titan inside the forward cone")
-	_expect(levi.velocity.normalized().dot((target.global_position - levi.global_position).normalized()) > 0.95, "Levi heads for the pursuit target")
+	_expect(pursued.size() == 1 and pursued[0] == target.global_position, "pursuit hooks the nearest titan, even behind")
+	_expect(levi.hook_target == target and levi.velocity.length() >= main.config.pursuit_min_speed * main.config.pursuit_speed_boost - 1.0,
+		"the grapple reels Levi in faster (%d px/s)" % levi.velocity.length())
+	for i in 30:
+		await physics_frame
+		if target.hp < target.max_hp:
+			break
+	_expect(target.hp < target.max_hp and levi.hook_target == null, "the grapple carries Levi into the hooked titan, then lets go")
 
 	# A tree between the kill and the only candidate blocks pursuit.
 	await _fresh()
@@ -407,7 +424,7 @@ func _test_pursuit() -> void:
 	var blocked: Array = []
 	levi.pursued.connect(func(_from: Vector2, to: Vector2) -> void: blocked.append(to))
 	levi.launch(Vector2(0, -600))
-	await _ticks(12)
+	await _until(func() -> bool: return not is_instance_valid(near) or near.dead, "hit before checking blocked pursuit", 1.0)
 	_expect(near.dead and blocked.is_empty(), "pursuit never targets through a tree")
 
 	# Caps: at most pursuit_max_per_shot per shot.
@@ -437,6 +454,8 @@ func _test_spin() -> void:
 	main.wave.clear_all()
 	main.wave.pending.append(&"normal")
 	side = main.wave.spawn_at(&"normal", SPAWN + Vector2(40, -250))
+	side.hp = 9999.0  # the spin now kills a fresh titan, which frees it
+	side.max_hp = 9999.0
 	levi.energy = main.config.energy_max
 	levi.launch(Vector2(0, -1000))
 	await physics_frame
@@ -444,8 +463,14 @@ func _test_spin() -> void:
 	await _press(main.hud.skill)
 	_expect(levi.spinning() and levi.energy == 0.0, "the skill button starts the spin and spends the energy")
 	_expect(levi.shot_id == 1, "pressing the skill button never launches")
-	await _ticks(20)
+	var burst: float = levi.velocity.length()
+	_expect(burst > 1000.0 * 1.25 and levi.velocity.normalized().is_equal_approx(Vector2.UP),
+		"the spin bursts forward along the current path (%d px/s)" % burst)
+	_expect(main.clock.slow_left > 0.0 and main.hud.get_children().any(func(n: Node) -> bool: return n.name == "SpinCutIn"),
+		"the spin plays the cut-in banner in slow motion")
+	await _ticks(60)
 	_expect(side.hp < side.max_hp, "spin slash reaches a titan 40 px to the side")
+	_expect(levi.spinning() and levi.velocity.length() > burst * 0.9, "the spin keeps its speed (%d px/s)" % levi.velocity.length())
 
 	# Piercing a normal titan: basic slash loses speed, the spin keeps it.
 	var losses := []
@@ -463,13 +488,80 @@ func _test_spin() -> void:
 			levi.activate_spin()
 		var before := [0.0]  # lambdas capture locals by value: use a box
 		levi.enemy_hit.connect(func(_id: int, _d: float, _p: Vector2) -> void: before[0] = levi.velocity.length(), CONNECT_ONE_SHOT)
-		for i in 20:
+		for i in 90:  # the spin starts in the cut-in's slow motion
 			await physics_frame
 			if before[0] > 0.0:
 				break
 		var after: float = levi.velocity.length()
 		losses.append(1.0 - after / before[0] if before[0] > 0.0 else -1.0)
 	_expect(losses[0] > 0.08 and losses[1] < 0.03, "basic pierce costs speed, spin pierce does not (%s)" % [losses])
+
+
+## A cut entering from behind a titan's neck is a critical: nape_damage_multiplier, and the nape_struck signal.
+func _test_nape_critical() -> void:
+	var dealt := []
+	var napes := []
+	for facing in [Vector2.DOWN, Vector2.UP]:  # DOWN: faces Levi (front hit); UP: back turned (nape hit)
+		await _fresh()
+		main.wave.frozen = true
+		main.wave.clear_all()
+		main.wave.pending.append(&"normal")
+		var t: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -200))
+		t.hp = 9999.0
+		t.max_hp = 9999.0
+		t.facing = facing
+		levi.nape_struck.connect(func(_id: int, _p: Vector2) -> void: napes.append(facing))
+		levi.enemy_hit.connect(func(_id: int, d: float, _p: Vector2) -> void: dealt.append(d), CONNECT_ONE_SHOT)
+		levi.launch(Vector2(0, -700))
+		await _ticks(25)
+	_expect(dealt.size() == 2 and absf(dealt[1] / dealt[0] - main.config.nape_damage_multiplier) < 0.05,
+		"a hit from behind the neck deals x%.1f (%s)" % [main.config.nape_damage_multiplier, dealt])
+	_expect(napes == [Vector2.UP], "only the hit from behind is a nape critical (%s)" % [napes])
+	_expect(levi.is_nape_hit(main.wave.titans[0], main.wave.titans[0].global_position + Vector2(40, 0)) == false, "a side hit is no nape hit")
+
+
+## Titans chase along their facing and turn slowly; they only wind up on Levi in front of them.
+func _test_titan_turning() -> void:
+	await _fresh()
+	main.wave.clear_all()
+	main.wave.pending.append(&"normal")
+	main.wave.frozen = false
+	main.wave._spawn_left = 999.0
+	var t: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -40))  # inside attack range, back to Levi
+	t._grace = 0.0
+	t.facing = Vector2.UP
+	await _ticks(30)
+	var turned := absf(Vector2.UP.angle_to(t.facing))
+	_expect(turned > 0.1 and turned <= main.config.titan_turn_speed * 0.5 + 0.05, "a titan turns slowly (%.2f rad in 0.5 s)" % turned)
+	_expect(t.act == t.Act.WALK, "no attack on Levi behind it")
+	await _until(func() -> bool: return t.act == t.Act.WINDUP, "it winds up once it has turned to face Levi", 4.0)
+	_expect(t.facing.dot((levi.global_position - t.global_position).normalized()) > cos(deg_to_rad(main.config.titan_attack_half_angle_deg)) - 0.01,
+		"the wind-up starts with Levi in front")
+
+
+## Walls and trees report impacts (presentation: cracks); titans never do. The ground crack pool stays capped.
+func _test_surface_cracks() -> void:
+	await _fresh()
+	main.wave.frozen = true
+	main.wave.clear_all()
+	main.wave.pending.append(&"normal")
+	var hits := []
+	levi.surface_hit.connect(func(_at: Vector2, _n: Vector2, speed: float, tree: Node2D) -> void: hits.append([speed, tree]))
+	levi.launch(Vector2(-1000, 0))
+	await _ticks(26)  # 16 ticks of travel plus the grapple's creep
+	_expect(not hits.is_empty() and hits[0][1] == null and hits[0][0] > 250.0, "hitting the wall reports a wall impact (%s)" % [hits])
+	_expect(main.feedback._cracks.size() == 1, "a wall impact leaves one ground crack")
+	levi.force_stop()
+	await _ticks(10)
+	hits.clear()
+	var tree: Node2D = main.bumpers.get_child(2)
+	levi.global_position = tree.global_position + Vector2(0, 120)
+	levi.launch(Vector2(0, -800))
+	await _ticks(15)
+	_expect(not hits.is_empty() and hits[0][1] == tree, "hitting a tree reports that tree")
+	for i in 30:
+		main.feedback.crack(Vector2(270, 480), Vector2.UP, 900.0, null)
+	_expect(main.feedback._cracks.size() == main.feedback.CRACK_POOL, "cracks reuse a capped pool (%d)" % main.feedback._cracks.size())
 
 
 ## Abnormal titan: a moving bumper. Levi bounces off it and hits it; a kill gives gas and speed.
@@ -523,7 +615,7 @@ func _test_armored() -> void:
 	t.facing = Vector2.UP  # armor faces away: Levi comes from behind
 	levi.global_position = SPAWN
 	levi.launch(Vector2(0, -700))
-	await _ticks(25)
+	await _until(func() -> bool: return levi.global_position.y < t.global_position.y, "pass armored target after reel acceleration", 1.0)
 	_expect(t.hp < t.max_hp and levi.global_position.y < t.global_position.y, "from behind the blade cuts and passes through")
 	levi.force_stop()
 	await _ticks(10)
@@ -739,6 +831,91 @@ func _test_hub() -> void:
 	await _frames(2)
 
 
+## Chapters 2–3: full-size world geometry, camera framing, boundaries, spawn/gate positions and map-specific bumpers.
+func _test_large_chapter_fields() -> void:
+	MainScript.view_3d = true
+	for chapter in [1, 2]:
+		if main:
+			main.queue_free()
+			main = null
+			await _frames(2)
+		MainScript.chapter = chapter
+		main = (load(MAIN) as PackedScene).instantiate()
+		main.run_seed = 1234
+		root.add_child(main)
+		current_scene = main
+		await _frames(2)
+		var map_name := "巨木之森" if chapter == 1 else "瑪利亞之牆"
+		var expected_bumpers := 24 if chapter == 1 else 36
+		_expect(main.playfield.size == Vector2(1080, 1920), "%s has a doubled 1080×1920 playable field" % map_name)
+		_expect(main.wave.field == main.playfield, "%s wave spawns use the expanded bounds" % map_name)
+		_expect(main.bumpers.get_child_count() == expected_bumpers, "%s instantiates %d map collision anchors" % [map_name, expected_bumpers])
+		_expect(main.player.position.is_equal_approx(Vector2(540, 1760)) and main.gate.position.is_equal_approx(Vector2(540, 60)),
+			"%s rebases the player spawn and gate to the enlarged field" % map_name)
+		_expect(main.get_node("Walls/Top").shape.size == Vector2(1120, 40) and main.get_node("Walls/Left").shape.size == Vector2(40, 1920),
+			"%s has matching expanded collision boundaries" % map_name)
+		_expect(main.get_node("Camera").zoom.is_equal_approx(Vector2(0.5, 0.5)), "%s fallback camera frames the full field" % map_name)
+		var view: Node3D = main.get_node("View3D")
+		var ground := view.get_node("Ground") as MeshInstance3D
+		_expect((ground.mesh as PlaneMesh).size == Vector2(135, 240), "%s 3D ground and decal plane cover the whole world" % map_name)
+		view.set_top_down(true)
+		_expect(view.camera.position.is_equal_approx(Vector3(0, 250, 0)), "%s top-down camera stays centred over the expanded world" % map_name)
+		if chapter == 1:
+			var forest := view.get_node("GiantForest")
+			for node in forest.get_children():
+				if node.name.begins_with("Tree_") or node.name.begins_with("Tree-"):
+					_expect(absf(node.global_position.x) > 67.5 or absf(node.global_position.z) > 120.0, "decorative trunks remain beyond playable bounds")
+			for i in expected_bumpers:
+				_expect(view._trees[i].position.is_equal_approx(view.to3(main.bumpers.get_child(i).position)), "playable trees match collision shapes")
+			var distant_canopies := forest.get_node("DistantCanopies") as MultiMeshInstance3D
+			_expect(absf(forest.scale.x * forest.distant_positions()[0].x) > 67.5,
+				"forest LOD trees start outside the playable width")
+			_expect(not distant_canopies.visible, "top-down hides distant forest crowns")
+		else:
+			var maria := view.get_node("Maria")
+			for i in 12:
+				_expect(view._trees[i].scene_file_path.contains("/trees/") and absf(view._trees[i].position.x) > 10.0, "street trees leave the central avenue clear")
+			var houses := 0
+			var inns := 0
+			for child in maria.get_children():
+				if child.scene_file_path.ends_with("medieval_house.tscn"):
+					houses += 1
+				elif child.scene_file_path.ends_with("medieval_inn.tscn"):
+					inns += 1
+			_expect(houses == 21 and inns == 3, "Maria's walled district contains 21 reusable houses and 3 inns")
+			_expect(main.bumpers.get_child(12).radius() == 64.0 and main.bumpers.get_child(13).radius() == 48.0,
+				"house obstacle radii match Inn and House_2 footprints")
+			_expect(view._trees[12] == null and view._trees[13] == null, "house collision anchors do not add duplicate 3D columns")
+		view.set_top_down(false)
+		for number in range(1, 10):
+			var def := Chapters.stage(chapter, number)
+			var origin := Vector2(540, 1760)
+			main.wave.frozen = true
+			main.wave.start(def, 1234, origin)
+			await _frames(2)
+			main.wave.frozen = false
+			_expect(main.wave.titans.size() == def.initial, "opening formation size")
+			for i in main.wave.titans.size():
+				_expect(main.wave.titans[i].position == def.formation[i], "%s %d slot %d is safe" % [map_name, number, i])
+			for i in 2:
+				var point := def.formation[i]
+				_expect(main.wave.titans[i].kind == &"normal", "pass-through opening")
+				_expect(main.player._torso_ahead(origin, point - origin) == main.wave.titans[i],
+					"%s %d clear relay %d" % [map_name, number, i])
+				origin = point
+			if number in [2, 6, 7]:
+				_expect(main.wave.titans.size() == 4 and not main.wave.pending.is_empty(), "recovery limits pressure")
+				main.wave.titans[0].remove()
+				main.wave.tick(2.6, Vector2(540, 1760))
+				_expect(main.wave.titans.back().position.distance_to(def.formation[4]) < 100.0, "reserve enters next lane")
+	if main:
+		main.queue_free()
+		main = null
+		await _frames(2)
+	MainScript.chapter = 0
+	MainScript.view_3d = false
+
+
 ## The default 2D view (Isometric Miniature sprites): one sprite per titan, sprites sort by y, pressing Levi's upper
 ## body aims, and his sprite turns to the launch direction.
 func _test_iso_view() -> void:
@@ -747,6 +924,7 @@ func _test_iso_view() -> void:
 	await _frames(2)
 	var iso: Node2D = main.get_node("%IsoView")
 	_expect(not main.has_node("%View3D") or main.get_node("%View3D").is_queued_for_deletion(), "the 3D view is not used")
+	_expect(not main.hud.get_node("%ViewButton").visible, "the 2D view has no camera button")
 	_expect(iso.get_node("%Sprites").y_sort_enabled and iso.get_node("%Floor").get_used_cells().size() >= 50,
 		"sprites sort by y over a tiled floor")
 	_expect(iso._titans.size() == main.wave.titans.size(), "one sprite per titan (%d)" % iso._titans.size())
@@ -765,6 +943,40 @@ func _test_iso_view() -> void:
 
 ## The 2.5D view: screen <-> ground mapping, pressing Levi's body on screen aims, dragging down launches him up the
 ## arena, models follow the titans, and leaving the battle restores the root viewport.
+## The Hunyuan3D + Mixamo Levi (scripts/levi_h3d.gd). Its files stay out of git, so the check skips without them.
+func _test_levi_h3d() -> void:
+	var LeviH3D := preload("res://scripts/levi_h3d.gd")
+	if not LeviH3D.available():
+		print("SKIP: assets/models/levi_h3d/ missing, the 3D view uses the Kenney Levi")
+		return
+	var a: Node3D = LeviH3D.new()
+	root.add_child(a)
+	var mesh: MeshInstance3D = a.model.find_children("*", "MeshInstance3D", true, false)[0]
+	a.set_look(Vector2.UP, 0.0)
+	var tall: float = preload("res://scripts/look.gd").HEIGHT[&"levi"]
+	_expect(absf(mesh.get_aabb().size.y * a.model.scale.y - tall) < 0.01, "the 1.6 cm FBX is scaled to Levi's %.1f m" % tall)
+	_expect(a.anim.current_animation == "idle" and a.anim.is_playing(), "Levi stands in his idle pose")
+	a.aim_power = 1.0
+	a.play(&"holding-both")
+	_expect(is_equal_approx(a.anim.current_animation_position, LeviH3D.AIM_DEPTH), "full aim power = the deepest crouch")
+	a.play(&"sprint")
+	_expect(a.anim.current_animation == "fly" and a.anim.speed_scale == 1.0, "launch plays the take-off")
+	a.kick(Vector2.RIGHT)  # a wall on his left, its face toward +x
+	a.set_look(Vector2.RIGHT, 0.0)
+	_expect(a.anim.current_animation == "kick" and is_equal_approx(a.rotation.y, atan2(-1.0, 0.0)),
+		"a wall bounce turns his feet to the wall")
+	a.anim.advance(1.0)
+	_expect(a.anim.current_animation == "glide", "after the kick he glides")
+	a.play(&"idle")
+	_expect(a.anim.current_animation == "land", "stopping plays the landing")
+	a.anim.advance(1.5)
+	_expect(a.anim.current_animation == "idle", "then he stands")
+	var hips: int = a.anim.get_animation(&"fly").find_track(NodePath(LeviH3D.HIPS), Animation.TYPE_POSITION_3D)
+	var end: Vector3 = a.anim.get_animation(&"fly").position_track_interpolate(hips, 1.4)
+	_expect(end.x == 0.0 and end.z == 0.0 and end.y > 0.01, "root motion is cut, the rise stays (%s)" % end)
+	a.free()
+
+
 func _test_view_3d() -> void:
 	if main:
 		main.queue_free()
@@ -772,6 +984,21 @@ func _test_view_3d() -> void:
 		await _frames(2)
 	_wipe_save()
 	MainScript.view_3d = true
+	for ch in [1, 2]:
+		MainScript.chapter = ch
+		var battle := (load(MAIN) as PackedScene).instantiate()
+		root.add_child(battle)
+		battle.begin_run()
+		await _frames(2)
+		var view := battle.get_node("%View3D")
+		var arena := view.get_node("GiantForest" if ch == 1 else "Maria")
+		_expect(view.get_node("Walls").visible == (ch == 2), "chapter perimeter")
+		for i in battle.bumpers.get_child_count():
+			var anchor := arena.get_node("Anchor%d" % (i + 1))
+			_expect(view.to3(battle.bumpers.get_child(i).position).is_equal_approx(anchor.global_position), "chapter bumper projection")
+		battle.queue_free()
+		await _frames(2)
+	MainScript.chapter = 0
 	main = (load(MAIN) as PackedScene).instantiate()
 	main.run_seed = 1234
 	root.add_child(main)
@@ -790,6 +1017,18 @@ func _test_view_3d() -> void:
 	_expect(view._titans.size() == main.wave.titans.size(), "one model per titan (%d)" % view._titans.size())
 	_expect(view._levi.anim.current_animation == "idle" and view._levi.anim.is_playing(), "Levi's model plays its idle clip")
 	_expect(view.get_node("%Walls").get_child_count() > 30, "the arena walls are built from Kenney mini pieces")
+	var Look := preload("res://scripts/look.gd")
+	var ground: Vector2 = (view.get_node("%Ground").mesh as PlaneMesh).size
+	_expect(ground.is_equal_approx(main.playfield.size / Look.PX_PER_M), "the 3D ground matches the arena at Look.PX_PER_M (%s)" % ground)
+	var sized := true
+	for t in main.wave.titans:
+		sized = sized and is_equal_approx(view._titans[t.get_instance_id()].height, Look.HEIGHT[t.kind])
+	_expect(sized, "titan models are as tall as Look.HEIGHT says (damage numbers sit on their heads)")
+	levi.surface_hit.emit(Vector2(0, 500), Vector2.RIGHT, 1200.0, null)
+	levi.surface_hit.emit(Vector2(250, 500), Vector2.LEFT, 1200.0, main.bumpers.get_child(2))
+	var crack: Sprite3D = view._cracks[0]
+	_expect(view._cracks.size() == 2 and absf(crack.position.x - view.to3(Vector2(0, 500)).x) < 0.05
+		and crack.global_basis.z.normalized().is_equal_approx(Vector3.RIGHT), "a wall crack lies on the wall face, facing the arena")
 	# A titan freed while still listed in wave.titans (killed between the wave prune and the view sync) must not raise
 	# "Trying to assign invalid previously freed instance" in the view; run_tests.sh fails on that SCRIPT ERROR.
 	var ghost: Node2D = main.wave.titans[0]
@@ -799,16 +1038,64 @@ func _test_view_3d() -> void:
 		if not is_instance_valid(main.wave.titans[i]):
 			main.wave.titans.remove_at(i)
 	_expect(view._titans.size() == main.wave.titans.size(), "a freed titan's model is removed (%d)" % view._titans.size())
-	var body: Vector2 = view.world_to_screen(levi.global_position, 0.6)
+	# Third person: the camera stands behind Levi, looking where he faces (up the arena at the start).
+	var levi3: Vector3 = view.to3(levi.global_position)
+	var back: Vector3 = view.camera.global_position - levi3
+	var on_screen: Vector2 = view.world_to_screen(levi.global_position, 1.0)
+	_expect(Vector2(back.x, back.z).dot(Vector2.UP) < -1.0 and back.y > 1.5, "the camera stands behind and above Levi (%s)" % back)
+	_expect(on_screen.y > 480.0 and absf(on_screen.x - 270.0) < 120.0, "Levi sits in the lower middle of the screen (%s)" % on_screen)
+	var body := Vector2(120, 300)  # nowhere near Levi
 	_mouse(body, true)
 	await _frames(1)
-	_expect(levi.state == levi.State.AIMING, "pressing Levi's body on screen starts aiming")
+	_expect(levi.state == levi.State.AIMING, "pressing anywhere on screen starts aiming")
+	_move(body + Vector2(-150, 10))  # pull left: aim right (east)
+	await _frames(1)
+	for i in 10:
+		view._update_camera(0.1)
+	_expect(view._cam_fwd.dot(Vector2.RIGHT) > 0.7 and view._drag_fwd.is_equal_approx(Vector2.UP),
+		"charging turns the camera toward the aim while the drag mapping keeps the press view (%s)" % view._cam_fwd)
 	_move(body + Vector2(0, 120))
 	await _frames(1)
 	_mouse(body + Vector2(0, 120), false)
 	await _frames(1)
 	_expect(levi.state == levi.State.FLYING and levi.velocity.y < -300.0 and absf(levi.velocity.x) < 60.0,
 		"dragging down on screen launches Levi up the arena (%s)" % levi.velocity)
+	view._drag_fwd = Vector2.RIGHT  # pressed while the camera looked east: a drag down pulls west, launching east
+	var pull: Vector2 = view.drag_to_world(Vector2(200, 300)) - view.drag_to_world(Vector2(200, 400))
+	var side: Vector2 = view.drag_to_world(Vector2(300, 300)) - view.drag_to_world(Vector2(200, 300))
+	_expect(pull.normalized().is_equal_approx(Vector2.RIGHT) and is_equal_approx(pull.length(), 100.0)
+		and side.normalized().is_equal_approx(Vector2.DOWN), "drags map relative to the camera (%s, %s)" % [pull, side])
+	var gauge := main.hud.get_node("%Gear") as Control
+	gauge.show_gear(0.16, 0.72, 3)
+	_expect(gauge.get_node("LowGas").visible and gauge.get_node("LowGas").text == "16%", "low gas includes percentage")
+	gauge.show_gear(0.2, 0.72, 3)
+	_expect(not gauge.get_node("LowGas").visible, "warning clears at twenty percent")
+	var view_button: Button = main.hud.get_node("%ViewButton")
+	_expect(not view_button.is_visible_in_tree() and view_button.text.ends_with("越肩") and not view.top_down, "the 3D view starts over the shoulder")
+	main.set_paused(true)
+	_expect(view_button.is_visible_in_tree() and main.hud.get_node("%ResumeButton").has_focus(), "pause exposes camera and focuses resume")
+	view_button.pressed.emit()
+	main.set_paused(false)
+	var crown: MeshInstance3D = view._tree_meshes[0][0]
+	_expect(crown.get_surface_override_material(1) == view.NO_LEAVES and crown.material_overlay == null,
+		"top-down hides the tree crowns and their hit flash")
+	var titan_anim: AnimationPlayer = view._actor(&"normal").anim
+	var clips := Array(titan_anim.get_animation_list())
+	clips.sort()
+	_expect(clips == ["attack-melee-right", "die", "idle", "walk"], "titans carry only their four UAL clips (%s)" % [clips])
+	_expect(view.top_down and view_button.text.ends_with("俯視") and view._levi.scale.x > 1.0,
+		"the camera button switches to the top-down view")
+	var saved: RefCounted = Profile.new()
+	saved.load_save(0)
+	_expect(saved.view == "top", "the camera choice is saved in the profile")
+	var a: Vector2 = view.world_to_screen(Vector2(100, 200))
+	var b: Vector2 = view.world_to_screen(Vector2(300, 200))
+	var q := Vector2(200, 500)
+	_expect(a.distance_to(b) > 100.0 and view.drag_to_world(view.world_to_screen(q)).distance_to(q) < 1.0,
+		"top-down: the arena fills most of the screen and drags map to the ground under the finger (%.2f)" % a.distance_to(b))
+	view_button.pressed.emit()
+	_expect(not view.top_down and view._levi.scale.is_equal_approx(Vector3.ONE), "pressing again goes back over the shoulder at true scale")
+	_expect(crown.get_surface_override_material(1) == null and crown.material_overlay != null, "the crowns come back over the shoulder")
 	main.queue_free()
 	main = null
 	await _frames(2)

@@ -1,5 +1,32 @@
 # parallax-camp 進度
 
+## 2026-12-11（五）｜master｜M3 三段連段、劍弓杖及二轉
+
+本次接續 `25bb12a7` 收錄的 M0～M2 狩獵場，M3 修改留在工作區。
+
+- 技能視窗可設定三段普攻、主攻與已學攻擊技能。預存一次連按，在後搖取消視窗接招。手動及掛機接續同一序列。MP 不足時採同段普攻，藍水照下一招準備，近到期增益保留 MP。實際命中累計右側連擊數。
+- 劍弧、箭矢、法球以 `WeaponStyleResource` 定義，蓄力及命中軌可在 `cast_effect.tscn` 編輯。特效 shader 來自 `godot-vfx --core`。弓箭手、法師獲得四階職業武器及 Base Lv.30 二轉風行獵手、星紋術師。存檔 v8 保留主攻選擇，並移轉舊遠距職業武器的數值、強化和鎖定。
+- `moves.tres` 同時供即時與閉式結算讀取時序、倍率和耗藍。兩次各 240 秒的地圖實測後，林道／高台／深林／遺跡／星光坡的 `walk` 分別為 0.95／0.97／1.01／0.86／1.21 秒。升級模擬約 2.2 小時至 Lv.10、20.7 小時至 Lv.22、70.7 小時至 Lv.30。
+- 換圖會同步清掉舊跳字及其動畫，並停止在途投射物。手動攻擊鈕與底部導覽列留出點按間距。
+
+**驗證**
+
+- `godot --headless --editor --import --quit` 通過，`--quit-after 120` 從主入口啟動成功。執行前後狩獵場、技能編排與招式特效場景的檔案雜湊一致。
+- L1 `godot --headless --script res://tests/test_idle_sim.gd` 通過。六組配置的一小時擊殺與經驗誤差最高約 1%，24 小時結算 4.50 ms。
+- L2 `godot --headless --fixed-fps 60 --script res://tests/test_hunt_field.gd` 通過。五張圖即時／離線擊殺為 101／98、43／44、67／64、51／52、50／49。另驗證連段存檔、投射物先飛行、分格命中、手動切自動續段、換圖清除特效和跳字。
+- Xvfb 離屏檢視 1440×810 技能面板、三系武器特效及連擊字樣。`bash prototypes/godot-vfx/sync.sh --check parallax-camp` 通過。
+- `python3 -m unittest -v tests.test_repo_rules` 通過 8／9。剩下的靜態規則測試列出 `levi-strongest` 的七項違規，已與 HEAD 比對。限於 parallax-camp 及 godot-vfx 重跑該測試通過。
+
+**攻擊軌跡回修**
+
+- 劍在各命中格以面向的刀弧檢查怪物受擊圈，刀光使用相同的角度與半徑。遠程出手時固定飛行方向，沿實際飛行位置掃掠。實牆與地面擋住投射物。穿透箭每支對同一個怪只命中一次，法術第二段在原撞擊點重新查詢範圍內的怪。
+- L2 `godot --headless --fixed-fps 60 --script res://tests/test_attack_paths.gd` 在舊判定重現四個案例，修後通過。涵蓋揮砍途中進入刀弧、背後方向、左右鏡像、目標離開飛行線、玩家發射後移動、穿透、實牆及法術第二段。
+- Godot headless 匯入及 Xvfb 離屏發招檢視通過。重跑 L1 `test_idle_sim.gd` 和 L2 `test_hunt_field.gd` 通過，五張圖即時與離線擊殺差距為 2%～5%。
+
+主要檔案為 [招式資源](resources/combat/moves.tres)、[技能編排場景](scenes/ui/combo_slots.tscn)、[招式特效場景](scenes/combat/cast_effect.tscn)、[狩獵場行為](scripts/hunt_field.gd) 及 [離線計算](scripts/idle_sim.gd)。
+
+真人連段手感待試玩，手機真機延後。Web 匯出沿用 2026-12-01，營地與 Ridge Run 的 60／144 FPS 接地回歸沿用 2026-12-10。正式紙娃娃、時裝、坐騎及寵物列在 M5。下一個里程碑是 M4 的稀有度、熔煉、套裝、首領破防與目標導航。
+
 ## 2026-12-10（四）｜master｜M0 止血接線、M1 現代化 HD 視口與紙娃娃研究室、M2 打擊感 2.0 與楓之谷漸層白框跳字（未 commit）
 
 - **開發日記（可發文整理版）**：`docs/parallex/devlog-2026-12-10.md`

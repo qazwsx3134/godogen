@@ -11,43 +11,18 @@
 | commit | 日期 | 做了什麼 |
 |---|---|---|
 | 本次提交（以 `git log -1 -- ios/LeviHost` 查核） | 2026-12-17 | feat(ios-host): 新增 Swift × Godot 4.7 iOS 宿主框架規格（`docs/ios-swift-framework/SPEC.md`）、`godot-kit` iOS `.pck` 匯出腳本與 `NativeHost` 橋接、以及 `levi-strongest` 的 `LeviHost` SwiftUI PoC（含 Game Center / StoreKit 2 / Keychain / `GKSavedGame`、`mobile` 渲染器分流與 `LESSONS.md` 更新）；Godot 單元與規則測試、PCK 匯出與 Swift 6 Services 型別檢查通過，Xcode 實機建置待驗 |
-| 未提交 | 2026-12-08 | levi-strongest：依 `docs/LEVI_FAN_GAME_SPEC.md` 完成 M1～M3，再依使用者回饋重做資源與成長（迴旋技能、掉落補給、三種巨人、刀光殘影、永久天賦、裝備）；之後改成弓箭傳說式章節流程（主畫面五分頁、體力、帳號等級、10 關＋Boss、局內三選一、天使、閘門、復活），完成 Boss 與空中轉向天賦；再改成 2.5D（3D 鏡頭）、用 agent-sprite-forge 生成原創圖示／章節卡、弓箭傳說風格主題與版面；戰場再改回 2D，用 Kenney Isometric Miniature 斜視角素材（地板、城牆、石柱、8 方向 Male 角色），2.5D 畫面保留但預設關閉。rules／play／run 測試通過，等手動驗收；另修 godot-kit `camera_shake.gd` 語法錯誤 |
+| 本次提交（以 `git log -1` 查核） | 2026-12-14 | 收錄多專案最新進度：`cozy-isle`、`parallax-camp`、`levi-strongest`、`godot-ui`、`godot-assets`（flora／quaternius）、`design/ux` 與 `AGENTS.md`（遊戲畫面按鈕規範）；本次為整理提交，測試未重跑 |
+| `2cf5df6e` | 2026-12-11 | feat: add cozy-isle prototype and project documentation |
+| `28fdee90` | 2026-12-08 | feat: add levi-strongest prototype with scripts, scenes, shaders, and assets |
+| `25bb12a7` | 2026-12-05 | refactor: update agent hooks, restructure rules, and add parallax-camp features |
 | 本次提交（以 `git log -1 -- prototypes/godot-ui` 查核） | 2026-11-28 | feat(godot-ui): 新增奇幻主題場景與四套 Kenney 共用素材，場景匯入和奇幻測試通過，舊 UI 測試的音效錯誤可在基準重現 |
-| 本次提交（以 `git log -1 -- AGENTS.md` 查核） | 2026-11-28 | docs(repo): 加入共用 F1 開發面板和外部 3D 素材索引的使用原則，供後續 Godot 原型套用。純文件更新 |
-| 本次提交（以 `git log -1 -- docs/mz-dream` 查核） | 2026-11-28 | docs(mz-dream): 收錄鏡頭、草地、角色遮擋的 WebGL 畫面研究與參考圖集，PNG 標頭和切框 JSON 驗證通過 |
-| 本次提交（以 `git log -1 -- prototypes/one-more-rock` 查核） | 2026-11-28 | feat(one-more-rock): 收錄採石、搬運和工坊原型、露頭礦片、八路升級、拾運與破石機、共用 F1 開發面板。六項 Godot 回歸與 Web 匯出已有證據，手機真機待驗 |
-| 本次提交（以 git log 查核） | 2026-11-25 | feat(parallax-camp): 新增森林營地與跑跳試驗道、分件旅人和鏡頭系統；沿用 60／144 FPS 測試證據 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | feat(walker-tps): expand combat and urban environments；整理提交，測試未重跑 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | feat(pixel-aquarium): add aquarium prototype；整理提交，測試未重跑 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | art(parallax-camp): add prototype artwork；整理提交，測試未重跑 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | feat(hole-eater): add 3D hole prototype；整理提交，測試未重跑 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | feat(godot-ui): add reusable UI components；整理提交，測試未重跑 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | feat(godot-assets): add shared UI asset library；整理提交，測試未重跑 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | feat(godot-kit): add shared tools and optional addons；整理提交，測試未重跑 |
-| 本次提交（以 `git log` 查核） | 2026-11-23 | chore: record repository guidance and ignore Godot caches；整理提交，測試未重跑 |
-| 未提交 | 2026-11-13 | debt-commission：稽核 P0–P2 全修（設定層級、手機字級 ×1.25、cut-in 殘留、目錄／卷宗／存檔卡等）；新增標題橫幅、捲動 CG（`bg` `scroll`）、調查方向鈕與矮螢幕自動收起、卷宗直長卡片＋羅馬數字空卡、工具列圖示按鈕 |
-| 未提交 | 2026-11-13 | debt-commission：UI／UX 稽核報告 `reviews/2026-11-13-uiux-audit.md`（P0 設定被目錄蓋住；字級偏小等），`screen_audit.gd` 加量測模式；尚未修 |
-| 未提交 | 2026-11-13 | debt-commission：「吐槽！」改一般深藍按鈕；角色熱區改由角色 scene 的 `Art/Spots/<名稱>` node 決定（`"spot"`）；結局改成全暗→卷軸→點一下才出現重玩／回標題（`end_controls.tscn` 刪除）|
-| 未提交 | 2026-11-12 | debt-commission：換背景轉場重做（墨暈分批暈開＋退墨、故障跳格錯位＋RGB 分離、筆刷實心墨帶＋飛白；新舊畫面都參與、直式橫式一致）|
-| 未提交 | 2026-11-12 | debt-commission：故事可設直式／橫式（`orientation`，畫布 1080×1920 ↔ 1920×1080，node 的 `metadata/portrait_layout`）、「功能展示（直式）」、功能展示補進階段落（話題／證言／連擊＋QTE／導演）、編輯器「畫面方向」、`tools/screen_audit.gd`；LESSONS 加 3 條 |
-| 未提交 | 2026-11-12 | walker-tps：勾索拆成 `Combat/Grapple`、繩索甩尾、移動加速（6／9 m/s）、圖層常數；asset-gen：新增 `modeling.md`（程序化建模 pipeline 與拓撲規則）與 `tools/check_topology.py`，docs/86 melee／tank 拓撲檢查結果；LESSONS 加 4 條 |
-| `3065d559`（使用者提交） | 2026-11-12 | docs/86 melee／tank 敵機模型；debt-commission 程式結構 D1–D7（具型別 runner、畫面 enum、驗證搬出、機器人思考時間）；walker-tps scout AI 狀態機／預判／協同、步態地形傾斜；三個專案的程式改善文件 |
-| `62849c19` | 2026-11-11 | walker-tps：首次收錄完整戰鬥原型、地圖／雙機體素材、14 個處理後音效與署名；補忽略規則，Git 乾淨副本匯入／音效／戰鬥驗證 |
-| 最新（`git log -1`） | 2026-11-07 | 合併 origin/master：mortal-city 以 Mac 的 roguelike（ADR 0001）為準，WSL 舊架構的 `c8fb8afd` 只留下不衝突的圖與新檔，其餘待移植（見 mortal-city PROGRESS「合併」段） |
-| `2ea3970a` | 2026-11-07 | mortal-city：進度與待辦整理（只有文件）；11-05 段落搬進新的 `MILESTONE.md` |
-| `cf9bc101`＋`5090c606` | 2026-11-06 | mortal-city 改成單機文字冒險 roguelike（ADR 0001）：新宿切片（程序地圖、8 種節點、名聲卡牌／道具三選一、救命保單、傳奇檔案）、霓虹 icon 與贓貨黑市、回覆逐則出現、連續進度條、系統訊息分行與自動捲動、任務完成 toast＋結案畫面、戰鬥特效；灣岸 03／06 試讀稿（未接入）；LESSONS 加 2 條 |
-| `18c37763` | 2026-11-05 | debt-commission：`main.gd` 拆成外殼＋五個分段檔（G6）、章節選擇「流程圖」（G4）、換背景 shader 轉場（brush／ink／glitch）、手感回饋（震動分級、HUD 與提示跳動、固定音效）、kit 同步；LESSONS 加 2 條 |
-| 最新（`git log -1`） | 2026-11-10 | debt-commission：TODO 列出 33 項音效待辦；Codex（Luna max）產生的第一批介面候選圖 42 張（按鈕三套、「吐槽！」按鈕、標題題字、開機畫面、App 圖示、評價印章、結局卡、鑑賞封條、碎眼鏡）放在 `art_src/ui/gen-20261110/`，等作者挑 |
-| `965d4a89` | 2026-11-10 | mortal-city：救命保單最多一張、分廉價／標準／白金三級（決定救回來的下場）；地圖最後一關不再被上緣漸淡遮住；做法選單拿掉風險與裝備的百分比；換區換一批中間人與神機醫（阿凜、潮伯、海鷗，頭像待畫）；名聲：6 則事件的「亮出名號」選項，名聲每 3 級通緝 +1、精英對手依名聲加強 |
-| `18e03b97` | 2026-11-09 | 依 game-critic 評審改善兩個原型。debt-commission：S 評價要 60% PERFECT、`tools/bot_players.gd` 五種機器人玩家、冷場原因／調查落空提示／普通吐槽音效／長按上滑教學、過時文件、README 玩法假設草稿、stage 改 Pre-Production。mortal-city：致命機率上畫面、掉寶與路線脫鉤、地圖「下一步」資訊、回饋與二次確認、`pnpm smoke`；危險節點取捨（起始三選一、安全選項付代價、重傷生還與舊傷、風險 ×1.5）、義體不限數量＋神經錯亂＋裝備屬性門檻、流派卡權重與保底、漲價＋訂製與升級義體 |
-| `996c51d5` | 2026-11-09 | game-critic 評審報告：debt-commission 與 mortal-city 各一份（`reviews/2026-11-09-game-critic.md`），建議列進兩邊 TODO |
-| `db3ec71a` | 2026-11-09 | debt-commission：故事只留功能展示與桂短篇，舊故事搬進 `tests/fixtures/`；`prototypes/GAME_DEV_FLOW.md` |
 
 ## 專案入口
 
 | 專案 | 現況（一句） | 進度 | 歷史 |
 |---|---|---|---|
 | iOS Swift 宿主框架（LeviHost PoC） | 12-17 完成 Spec（單一遊戲上架、Local-first + Apple 原生服務）、`godot-kit` `.pck` 匯出與 `NativeHost` 橋接、以及 `levi-strongest` SwiftUI 宿主骨架；待 Xcode 連網拉取 `SwiftGodotKit` 與實機驗證 | [PROGRESS](ios/LeviHost/PROGRESS.md) | — |
+| cozy-isle 微縮浮空島 | 12-11 完成首版完整可玩循環（平滑有機高度場地形＋清澈水塘、12→16→20 隨機擴島、升／降／水塘雕刻即時連動建築、Kenney Retro Fantasy+Urban 積木組裝共 9 款建築、Q 彈收合抽屜 UI、`/game-feel` 落地塵土＋Trauma 微震、Mobile 像素細描邊後製與本機存檔）；匯入 0 error、`test_island_poc.gd` 全 16 項 L2 PASS，待實玩檢驗核心 Loop 後決定 M2-C 正式美術或真機效能 | [PROGRESS](prototypes/cozy-isle/PROGRESS.md) | — |
 | godot-ui 共用介面 | 12-09 商業級 UI 階段 1 地基完成、未提交：字型、單一 Theme、焦點框、kit `Modal`／`InputHint`／動畫 profile，兩個測試 ALL PASS；ABCD 風格參考圖在 `art_src/ref-20261209/` 等作者選方向，下一步是階段 2 動效與階段 3 美術 | [PROGRESS](prototypes/godot-ui/PROGRESS.md) | — |
 | godot-assets 共用素材庫 | 新增四套 Kenney UI、圖樣和開發貼圖，附包內授權與素材索引 | [PROGRESS](prototypes/godot-assets/PROGRESS.md) | — |
 | 《夢靨植人》畫面研究 | 已整理原作畫面與 Godot 做法，下一步是鏡頭、植被遮擋和躲藏的最小試作 | [PROGRESS](docs/mz-dream/PROGRESS.md) | — |
@@ -57,6 +32,7 @@
 | debt-commission 萬事屋吐槽 ADV | 故事為功能展示（橫式＋直式）與桂短篇；11-12 直式／橫式可切換與功能展示進階段落（未提交，待作者看畫面）；11-12 程式結構改善 D1–D7 完成（D3 延後），完整測試 56/57（`reading_scenes` 改動前就失敗）；介面圖待作者看畫面及手機；音效與評審 #2 仍在 TODO | [PROGRESS](prototypes/debt-commission/PROGRESS.md) | [MILESTONE](prototypes/debt-commission/MILESTONE.md) |
 | godot-kit 共用模組 | VFX 區已整併至獨立專案 `prototypes/godot-vfx`；其餘維持 Phantom Camera、可選裝 addon 與 SaveSlots | [PROGRESS](prototypes/godot-kit/PROGRESS.md) | — |
 | pixel-aquarium 像素水族箱 | 同種成魚自動配對、離線產卵與孵化；手機背包、道具回售、點按旋轉及拖曳通過 L2，採 B 木紋、葉飾及緊湊 UI，真機待驗 | [PROGRESS](prototypes/pixel-aquarium/PROGRESS.md) | — |
+| parallax-camp 森林營地 | 12-11 M3 已接入三段連段與離線結算、劍弓杖特效及弓法二轉，下一個里程碑為 M4 裝備稀有度、套裝與首領戰 | [PROGRESS](prototypes/parallax-camp/PROGRESS.md) | [MILESTONE](prototypes/parallax-camp/MILESTONE.md) |
 | walker-tps 四足戰甲 | 11-21 城市場景：廢棄大樓／塔樓（shader 窗格）、程序化柏油與彈坑、T 型路障、高架鐵道、路燈／電線桿／廢車／看板；主砲直擊 55＋濺射 5.5 m、後座力加強；L2 通過（未提交）；手感與手機效能待實玩，大樓可破壞待決定 | [PROGRESS](prototypes/walker-tps/PROGRESS.md) | — |
 | seal-meadow 蓬蓬草原 | 暖陶瓦風格與商店三視圖已定方向；可走商店、入口與路牌樣板已接入，正式 2D 紙娃娃及手機真人驗收待做，多人延後 | [PROGRESS](prototypes/seal-meadow/PROGRESS.md) | [MILESTONE](prototypes/seal-meadow/MILESTONE.md) |
 | hero-horde-idle 全員推王 | 等真人前三層、手機恢復成本與作者素材 | [PROGRESS](prototypes/hero-horde-idle/docs/PROGRESS.md) | [MILESTONE](prototypes/hero-horde-idle/docs/MILESTONE.md) |

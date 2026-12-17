@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/paper_doll/field_doll.gd" id="1_doll"]
+
+[node name="FieldDoll" type="Node2D"]
+z_index = 2
+light_mask = 64
+texture_filter = 1
+script = ExtResource("1_doll")

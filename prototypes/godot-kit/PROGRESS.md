@@ -3,6 +3,13 @@
 由根目錄 `Progress.md` 拆出（2026-11-02）。新的放最上面；每次 commit、出門／下班／暫停前更新本檔，根目錄只更新一行摘要。共用模組說明見 [README](README.md)。
 
 
+## 2026-12-11｜master｜anim_inspector3d：3D 骨架動作預覽頁（未提交）
+
+- 使用者要在 Godot 裡直接看 Hunyuan3D＋Mixamo 的兵長動作，不用看影片。新增 `addons/proto_kit/anim_check3d.gd`（唯讀檢查：單幀跳動、腳穿地、root motion、接縫、同骨名動作重接）、`anim_inspector3d.gd／.tscn／_grid.gdshader`、產生器 `tools/build_anim_inspector3d.gd`（50 個 node）。README 新段落、`catalog/specs.json` 加兩筆（只新增，未重排）。
+- 驗證：`tools/run_tests.sh prototypes/godot-kit proto_kit`，新的 `_test_anim_inspector3d` 12 項全過（同骨名動作接上、別的骨架不接、逐格 1/30 s、原地、60° 跳格被列出、串接接續位置、1.7 cm 模型 ×100、專案外 .glb 執行期載入）。套件整體仍 FAIL，只剩 `music` 的 3 項；用 `git archive HEAD` 的乾淨副本跑同一套件，失敗相同，是既有問題，這次沒處理。`capabilities.py check` 只剩既有的 `loading.game_data`（HEAD 副本同樣）。
+- 在 levi-strongest 用 xvfb 開 `--dir hunyuan3d-colab/levi` 截圖看過：三段動作、×100 修正、黃線軌跡、Launch→Wall 串接接縫 ✓。
+- 只把新檔案複製到 levi-strongest；沒有跑 `sync.sh`，因為它的副本和 kit 還差 12 個檔（ui_anim、polish3d 的 uid），整包同步會一起蓋掉。
+
 ## 2026-12-01｜master｜VFX 區整併至 prototypes/godot-vfx（未提交）
 
 - 依使用者需求將 `addons/proto_kit/vfx/`、`docs/vfx/`、`tools/vfx/`、`showcase/` 與三支 VFX 測試移入獨立專案 [prototypes/godot-vfx](../godot-vfx/README.md)，並與新的 VFEZ／vfx.lab 分層特效模組統一管理。`addons/proto_kit/pixel_vfx*` 維持保留於 kit 以相容既有模組。

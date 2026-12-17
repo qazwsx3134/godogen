@@ -15,6 +15,8 @@ func _ready() -> void:
 		&"punch_low": Synth.ramp(150.0, 48.0, 0.11, 0.38, 0.0, 0.55),
 		&"crit_ring": Synth.notes([1175.0, 1568.0], 0.045, true),
 		&"kill": Synth.ramp(520.0, 170.0, 0.18, 0.28, 0.0, 0.6),
+		&"gather": Synth.ramp(460.0, 720.0, 0.08, 0.18, 0.02),
+		&"treasure": Synth.notes([784.0, 1175.0, 1568.0], 0.055, true),
 		&"coin": Synth.notes([988.0, 1319.0], 0.05, true),
 		&"levelup": Synth.notes([523.0, 659.0, 784.0, 1047.0], 0.08, true),
 		&"hurt": Synth.ramp(300.0, 120.0, 0.12, 0.32, 0.0, 0.5),

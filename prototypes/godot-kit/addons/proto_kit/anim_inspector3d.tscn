@@ -1,0 +1,309 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/proto_kit/anim_inspector3d.gd" id="1_025ws"]
+[ext_resource type="Shader" path="res://addons/proto_kit/anim_inspector3d_grid.gdshader" id="2_vud6v"]
+
+[sub_resource type="Environment" id="Environment_wunxe"]
+background_mode = 1
+background_color = Color(0.62, 0.68, 0.75, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.65, 0.65, 0.7, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_no2hb"]
+render_priority = 0
+shader = ExtResource("2_vud6v")
+shader_parameter/floor_color = null
+shader_parameter/line_color = null
+shader_parameter/cell = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_08w0v"]
+size = Vector2(60, 60)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iflux"]
+albedo_color = Color(0.9, 0.25, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ftlqb"]
+size = Vector3(0.04, 1.6, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8dsmr"]
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.2, 1)
+
+[node name="AnimInspector3D" type="Control" unique_id=1719856803]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_025ws")
+
+[node name="Background" type="ColorRect" parent="." unique_id=847807527]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.11, 0.12, 0.14, 1)
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1019624849]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="Columns" type="HBoxContainer" parent="Margin" unique_id=29930192]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Left" type="VBoxContainer" parent="Margin/Columns" unique_id=751037007]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ModelTitle" type="Label" parent="Margin/Columns/Left" unique_id=703149214]
+layout_mode = 2
+text = "模型（有骨架的 FBX／GLB）"
+
+[node name="ModelList" type="ItemList" parent="Margin/Columns/Left" unique_id=2056635275]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+
+[node name="ClipTitle" type="Label" parent="Margin/Columns/Left" unique_id=368852294]
+layout_mode = 2
+text = "動作（點一下播放，雙擊加入串接）"
+
+[node name="ClipList" type="ItemList" parent="Margin/Columns/Left" unique_id=1617580450]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ChainTitle" type="Label" parent="Margin/Columns/Left" unique_id=1037468157]
+layout_mode = 2
+text = "串接（依序播放）"
+
+[node name="ChainList" type="ItemList" parent="Margin/Columns/Left" unique_id=471139546]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+
+[node name="ChainButtons" type="HBoxContainer" parent="Margin/Columns/Left" unique_id=1887162159]
+layout_mode = 2
+
+[node name="ChainAdd" type="Button" parent="Margin/Columns/Left/ChainButtons" unique_id=2097749665]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "＋ 加入"
+
+[node name="ChainRemove" type="Button" parent="Margin/Columns/Left/ChainButtons" unique_id=1462151411]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "－ 移除"
+
+[node name="ChainPlay" type="Button" parent="Margin/Columns/Left/ChainButtons" unique_id=804467194]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "▶ 播放串接"
+
+[node name="ChainCarry" type="CheckBox" parent="Margin/Columns/Left" unique_id=1345638694]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "下一段接在上一段結束的位置"
+
+[node name="DropHint" type="Label" parent="Margin/Columns/Left" unique_id=1965400251]
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 2
+text = "把 FBX／GLB 拖進視窗就能載入（專案外的檔案也可以）。空白鍵播放，←→ 逐格"
+autowrap_mode = 3
+
+[node name="Middle" type="VBoxContainer" parent="Margin/Columns" unique_id=218002997]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ViewContainer" type="SubViewportContainer" parent="Margin/Columns/Middle" unique_id=887036531]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+stretch = true
+
+[node name="Viewport" type="SubViewport" parent="Margin/Columns/Middle/ViewContainer" unique_id=555160187]
+unique_name_in_owner = true
+own_world_3d = true
+msaa_3d = 1
+
+[node name="Camera" type="Camera3D" parent="Margin/Columns/Middle/ViewContainer/Viewport" unique_id=1120050540]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 2.2, 3.5)
+fov = 40.0
+
+[node name="Sun" type="DirectionalLight3D" parent="Margin/Columns/Middle/ViewContainer/Viewport" unique_id=1175224914]
+transform = Transform3D(0.81915206, -0.43938506, 0.36868784, 0, 0.64278764, 0.76604444, -0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Environment" type="WorldEnvironment" parent="Margin/Columns/Middle/ViewContainer/Viewport" unique_id=1361591071]
+environment = SubResource("Environment_wunxe")
+
+[node name="Ground" type="MeshInstance3D" parent="Margin/Columns/Middle/ViewContainer/Viewport" unique_id=2034120438]
+material_override = SubResource("ShaderMaterial_no2hb")
+mesh = SubResource("PlaneMesh_08w0v")
+
+[node name="Pole" type="MeshInstance3D" parent="Margin/Columns/Middle/ViewContainer/Viewport" unique_id=1760832406]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.8, 0)
+material_override = SubResource("StandardMaterial3D_iflux")
+mesh = SubResource("BoxMesh_ftlqb")
+
+[node name="ModelRoot" type="Node3D" parent="Margin/Columns/Middle/ViewContainer/Viewport" unique_id=1474228250]
+unique_name_in_owner = true
+
+[node name="Trail" type="MeshInstance3D" parent="Margin/Columns/Middle/ViewContainer/Viewport" unique_id=1594879124]
+unique_name_in_owner = true
+material_override = SubResource("StandardMaterial3D_8dsmr")
+cast_shadow = 0
+
+[node name="Transport" type="HBoxContainer" parent="Margin/Columns/Middle" unique_id=1035464518]
+layout_mode = 2
+
+[node name="PrevButton" type="Button" parent="Margin/Columns/Middle/Transport" unique_id=1221968869]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 36)
+layout_mode = 2
+focus_mode = 0
+text = "◀ 上一格"
+
+[node name="PlayButton" type="Button" parent="Margin/Columns/Middle/Transport" unique_id=1086538588]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 36)
+layout_mode = 2
+focus_mode = 0
+text = "暫停"
+
+[node name="NextButton" type="Button" parent="Margin/Columns/Middle/Transport" unique_id=535005064]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 36)
+layout_mode = 2
+focus_mode = 0
+text = "下一格 ▶"
+
+[node name="Timeline" type="HSlider" parent="Margin/Columns/Middle/Transport" unique_id=1881955443]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="TimeLabel" type="Label" parent="Margin/Columns/Middle/Transport" unique_id=1136530586]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+text = "0.00 / 0.00 s"
+
+[node name="Right" type="VBoxContainer" parent="Margin/Columns" unique_id=680228981]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CamTitle" type="Label" parent="Margin/Columns/Right" unique_id=226095505]
+layout_mode = 2
+text = "鏡頭（左鍵拖曳旋轉，右鍵平移，滾輪縮放）"
+autowrap_mode = 3
+
+[node name="CamButtons" type="GridContainer" parent="Margin/Columns/Right" unique_id=1439562011]
+layout_mode = 2
+columns = 5
+
+[node name="CamFront" type="Button" parent="Margin/Columns/Right/CamButtons" unique_id=1877853333]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 32)
+layout_mode = 2
+focus_mode = 0
+text = "前"
+
+[node name="CamSide" type="Button" parent="Margin/Columns/Right/CamButtons" unique_id=691798971]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 32)
+layout_mode = 2
+focus_mode = 0
+text = "側"
+
+[node name="CamBack" type="Button" parent="Margin/Columns/Right/CamButtons" unique_id=2075839920]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 32)
+layout_mode = 2
+focus_mode = 0
+text = "後"
+
+[node name="CamTop" type="Button" parent="Margin/Columns/Right/CamButtons" unique_id=1878873753]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 32)
+layout_mode = 2
+focus_mode = 0
+text = "上"
+
+[node name="CamThreeQuarter" type="Button" parent="Margin/Columns/Right/CamButtons" unique_id=1751760298]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 32)
+layout_mode = 2
+focus_mode = 0
+text = "斜"
+
+[node name="SpeedTitle" type="Label" parent="Margin/Columns/Right" unique_id=1253704633]
+layout_mode = 2
+text = "速度"
+
+[node name="Speed" type="OptionButton" parent="Margin/Columns/Right" unique_id=447575790]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LoopCheck" type="CheckBox" parent="Margin/Columns/Right" unique_id=987718387]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "循環（L）"
+
+[node name="FollowCheck" type="CheckBox" parent="Margin/Columns/Right" unique_id=657466970]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "鏡頭跟著腰部（F）"
+
+[node name="InPlaceCheck" type="CheckBox" parent="Margin/Columns/Right" unique_id=321537226]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "原地播放，去掉水平位移（P）"
+
+[node name="TrailCheck" type="CheckBox" parent="Margin/Columns/Right" unique_id=888185285]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "腰部軌跡（黃線）"
+
+[node name="Info" type="Label" parent="Margin/Columns/Right" unique_id=1926980210]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+text = "選一個模型"
+autowrap_mode = 3
+
+[node name="IssuesTitle" type="Label" parent="Margin/Columns/Right" unique_id=322248061]
+layout_mode = 2
+text = "檢查（點一列跳到那一刻）"
+
+[node name="Issues" type="ItemList" parent="Margin/Columns/Right" unique_id=1696509191]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3

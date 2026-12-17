@@ -6,6 +6,7 @@
 
 | 素材包 | 版本與授權 | 內容 |
 |---|---|---|
+| [Quaternius 村落與巨木](quaternius/) | Medieval Village Pack、Stylized Tree Pack，CC0 1.0 | 8 棟建築、水井、長椅、2 種巨木、樹材質、市集廣場與林地組合場景 |
 | [MorbidEmber／Pixel RPG Starter Pack](morbidember/pixel-rpg-starter-pack/) | v1.1，MIT | 64 個獨立 64×64 道具圖示與 512×512 圖集。[Godot Asset Store](https://store.godotengine.org/asset/morbidember/pixel-rpg-starter-pack/) |
 | [Kenney／Input Prompts](kenney/input-prompts/) | 1.5A，CC0 1.0 | 依裝置分類的鍵鼠、觸控、控制器圖示，含 PNG、SVG 和字型。[Kenney](https://kenney.nl/assets/input-prompts) |
 | [Kenney／UI Pack – Pixel Adventure](kenney/ui-pack-pixel-adventure/) | 2.0，CC0 1.0 | 粗框與細框的像素 UI，含獨立 PNG、圖集及預覽。[Kenney](https://kenney.nl/assets/ui-pack-pixel-adventure) |
@@ -24,3 +25,5 @@
 
 - **合成音效用 Bfxr**。保留可重調的 `.bfxr` 設定，匯出 WAV 放到遊戲的 `res://`。採礦用的預設、調整方向與試聽入口見 [One More Rock 音效配方](../one-more-rock/README.md#音效配方)。 [Bfxr](https://www.bfxr.net/)
 - **低多邊形 3D 道具可從 Polyfork 取用 GLB**。免費 low-poly 網格可選 CC BY 4.0，隨原始碼分享時使用這個授權，保留作者、素材來源、授權及修改註記。Polyfork 自家授權允許免署名隨遊戲發行，限制再散布獨立素材檔。下載時按素材頁確認版本，HD 和 `.mjs` 來源檔適用 Polyfork 自家授權。 [素材目錄](https://polyfork.dev/assets) · [官方授權說明](https://polyfork.dev/licensing)
+
+- [共用花草批次](flora/README.md) 供 Levi 與 Cozy Isle 的格狀植被使用，附百萬株驗證方式。

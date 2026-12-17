@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[node name="Landscape" type="Node2D" unique_id=1541994989]
+
+[node name="Peaks" type="Parallax2D" parent="." unique_id=691897144]
+z_index = -6
+scroll_scale = Vector2(0.06, 0.12)
+
+[node name="Art" type="Sprite2D" parent="Peaks" unique_id=1676149795]
+position = Vector2(335, 112)
+
+[node name="Hills" type="Parallax2D" parent="." unique_id=152026244]
+z_index = -5
+scroll_scale = Vector2(0.115, 0.32)
+
+[node name="Art" type="Sprite2D" parent="Hills" unique_id=767757243]
+position = Vector2(336, 244)

@@ -70,3 +70,12 @@ godot --path . res://scenes/fantasy_demo.tscn   # 開奇幻 UI 示範
 `tools/apply_ui_foundation.gd` 是 2026-12-09 已套用的一次性修補（收樣式進 Theme、換字型、加焦點框與彈窗），不要重跑。`build_scenes.gd`、`build_fantasy.gd` 重跑會蓋掉這次與之後的手動修改。
 
 商業級 UI 的美術方向參考圖（A 暗黑奇幻／B 溫暖手繪 JRPG／C 像素 HD-2D／D 現代霧面玻璃）在 `art_src/ref-20261209/`，對照現況截圖 `current_fantasy_demo.png`。
+
+## 兩套示範的共同操作
+
+在羊皮紙牌桌選「奇幻介面展示」，由奇幻頁的「回到牌桌」返回。切換展示會重建場景，示範手牌和物品狀態不保留。兩邊的設定都能切換動態與減少動態，偏好在本次執行期間共用。用 `godot --path . --language zh_TW` 可查看繁體中文，字串在 `assets/zh_TW.po`。
+
+- 牌桌的 `Center/Columns/Score` 排列數字與加分鍵，`Title` 群組決定按鈕順序。編輯 `parchment_theme.tres` 調整墨色和焦點。
+- 奇幻展示的 `%Slots` 中，左上勾號表示選取，外框為導覽焦點。勾號與羊皮紙背包共用 `scripts/selection_mark.gd`。
+- 狀態與返回規則見[共用互動規範](../../design/ux/interaction-patterns.md)。觸控不顯示鍵鼠提示。
+- 兩套示範都能用方向鍵、A 確認、B 返回。奇幻示範的次要選項和重設鍵最小高度為 52 個設計單位。

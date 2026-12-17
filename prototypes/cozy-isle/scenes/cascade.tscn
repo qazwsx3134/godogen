@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/cascade.gdshader" id="1_6o75s"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8ff0d"]
+render_priority = 0
+shader = ExtResource("1_6o75s")
+
+[sub_resource type="QuadMesh" id="QuadMesh_48sh4"]
+
+[node name="Cascade" type="MeshInstance3D" unique_id=495822584]
+material_override = SubResource("ShaderMaterial_8ff0d")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_48sh4")

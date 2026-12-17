@@ -19,6 +19,7 @@ var stamina_since := 0
 var unlocked := 1  # chapters 0 .. unlocked-1 can be played
 var best := {}  # chapter index (as String) -> best stage reached
 var chapter := 0  # last chapter shown on the hub
+var view := "third"  # 3D battle camera: "third" (over the shoulder) or "top" (straight down); HUD button
 
 
 static func exp_to_next(lv: int) -> int:
@@ -77,7 +78,7 @@ func record(ch: int, reached: int, cleared: bool) -> bool:
 
 func save() -> Error:
 	return AtomicFile.write_text(save_path, JSON.stringify({"version": VERSION, "level": level, "exp": exp,
-		"stamina": stamina, "stamina_since": stamina_since, "unlocked": unlocked, "best": best, "chapter": chapter}))
+		"stamina": stamina, "stamina_since": stamina_since, "unlocked": unlocked, "best": best, "chapter": chapter, "view": view}))
 
 
 ## Missing or broken values fall back to a fresh profile; numbers are clamped.
@@ -93,4 +94,5 @@ func load_save(now: int) -> void:
 		unlocked = maxi(int(data.get("unlocked", 1)), 1)
 		best = data.get("best", {}) if data.get("best") is Dictionary else {}
 		chapter = maxi(int(data.get("chapter", 0)), 0)
+		view = "top" if data.get("view") == "top" else "third"
 	regen(now)

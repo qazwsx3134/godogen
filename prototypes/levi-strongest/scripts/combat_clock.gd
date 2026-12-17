@@ -6,6 +6,9 @@ var cfg: CombatConfig
 var aiming := false
 var paused := false
 var hit_stop_left := 0.0
+## Slow motion (the spin cut-in): combat runs at `slow_scale` for `slow_left` more real seconds.
+var slow_left := 0.0
+var slow_scale := 1.0
 var _hit_stop_cooldown := 0.0
 
 
@@ -19,7 +22,16 @@ func tick(real_dt: float) -> float:
 			_hit_stop_cooldown = cfg.hit_stop_cooldown
 		return 0.0
 	_hit_stop_cooldown = maxf(_hit_stop_cooldown - real_dt, 0.0)
-	return real_dt * (cfg.aim_time_scale if aiming else 1.0)
+	var scale := cfg.aim_time_scale if aiming else 1.0
+	if slow_left > 0.0:
+		slow_left -= real_dt
+		scale = minf(scale, slow_scale)
+	return real_dt * scale
+
+
+func slow_motion(seconds: float, scale: float) -> void:
+	slow_left = seconds
+	slow_scale = scale
 
 
 ## Several kills in one tick coalesce to the longest request, capped; a short cooldown after each

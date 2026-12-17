@@ -25,7 +25,7 @@ const SPAWN_TIME := 0.35
 var id := 0
 var hp := 0.0
 var dead := false
-## Armored titans: the direction the armored front points.
+## Where the titan looks and walks; it turns slowly, so its back (the nape) can be flanked. Armored: the plate side.
 var facing := Vector2.DOWN
 var act := Act.WALK
 var act_left := 0.0
@@ -98,27 +98,31 @@ func attack_range() -> float:
 func tick(dt: float, target: Vector2) -> void:
 	if dead or dt <= 0.0 or is_boss_part():
 		return
-	if _grace > 0.0:
+	var to := target - position
+	if _grace > 0.0:  # spawns looking at Levi
 		_grace -= dt
+		if to.length() > 1.0:
+			facing = to.normalized()
 		return
-	if kind == &"armored":
-		var want := (target - position).normalized()
-		if want != Vector2.ZERO:
-			facing = facing.rotated(clampf(facing.angle_to(want), -cfg.armored_turn_speed * dt, cfg.armored_turn_speed * dt))
+	if kind != &"abnormal" and act != Act.WINDUP and to.length() > 1.0:
+		var turn := (cfg.armored_turn_speed if kind == &"armored" else cfg.titan_turn_speed) * dt
+		facing = facing.rotated(clampf(facing.angle_to(to), -turn, turn))
 	match act:
 		Act.WALK:
-			var to := target - position
-			if to.length() <= attack_range():
+			var ahead := kind == &"abnormal" or facing.dot(to.normalized()) >= cos(deg_to_rad(cfg.titan_attack_half_angle_deg))
+			if to.length() <= attack_range() and ahead:
 				act = Act.WINDUP
 				act_left = cfg.attack_windup
 			elif kind == &"abnormal":
 				# Moving bumper: darts between random points instead of crowding Levi.
 				if _wander == Vector2.ZERO or position.distance_to(_wander) < 12.0:
 					_wander = Vector2(_rng.randf_range(60, 480), _rng.randf_range(80, 820))
-				position += (_wander - position).normalized() * speed * dt
+				facing = (_wander - position).normalized()
+				position += facing * speed * dt
 				_walk_phase += dt * speed * 0.25
 			elif to.length() > attack_range() * 0.8:
-				position += to.normalized() * speed * dt
+				# Walks where it looks; slows while still turning toward Levi.
+				position += facing * speed * dt * clampf(facing.dot(to.normalized()), 0.3, 1.0)
 				_walk_phase += dt * speed * 0.25
 		Act.WINDUP:
 			act_left -= dt
@@ -218,6 +222,8 @@ func _draw() -> void:
 		var a := facing.angle()
 		draw_arc(Vector2.ZERO, radius + 3.0, a - half, a + half, 20, Color(0.82, 0.9, 0.95, k), 6.0)
 		draw_arc(Vector2.ZERO, radius + 6.0, a - half * 0.6, a + half * 0.6, 14, Color(1, 1, 1, 0.6 * k), 2.0)
+	if not dead:
+		_draw_nape_mark(k)
 	if dead:
 		return
 	if act == Act.WINDUP:
@@ -230,9 +236,18 @@ func _draw() -> void:
 	draw_rect(Rect2(top, Vector2(HP_BAR_W * hp / max_hp, 4)), Color(0.9, 0.25, 0.2))
 
 
-## 2.5D view: the body is a billboard; the ground keeps the armour arc and a contact ring.
+## The nape sector behind the titan: a red arc on the ground (cuts from here are criticals).
+func _draw_nape_mark(k: float) -> void:
+	var half := deg_to_rad(cfg.nape_half_angle_deg)
+	var back := (-facing).angle()
+	draw_arc(Vector2.ZERO, radius + 2.0, back - half, back + half, 14, Color(1.0, 0.25, 0.2, 0.55 * k), 3.0)
+
+
+## Battle views: the body is a model or sprite; the ground keeps the armour arc, the nape arc and a contact ring.
 func _draw_ground_marks(k: float) -> void:
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(0, 0, 0, 0.25 * k), 2.0)
+	if not dead:
+		_draw_nape_mark(k)
 	if kind == &"armored":
 		var half := deg_to_rad(cfg.armored_front_half_angle_deg)
 		var a := facing.angle()

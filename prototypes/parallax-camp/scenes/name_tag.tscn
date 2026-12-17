@@ -2,7 +2,16 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansTC.otf" id="1_ovejf"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
+draw_center = false
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 3
+border_color = Color(0.96, 0.78, 0.43, 1)
+
 [node name="NameTag" type="Label" unique_id=1993217605]
+focus_mode = 2
 theme_override_colors/font_color = Color(1, 0.93, 0.7, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 7
@@ -10,3 +19,26 @@ theme_override_fonts/font = ExtResource("1_ovejf")
 theme_override_font_sizes/font_size = 22
 text = "道具商"
 horizontal_alignment = 1
+
+[node name="BodyHit" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -60.0
+offset_right = 60.0
+offset_bottom = 152.0
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+
+[node name="Focus" type="Panel" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -8.0
+offset_top = -4.0
+offset_right = 8.0
+offset_bottom = 4.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tag")

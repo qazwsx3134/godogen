@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_style_resource.gd" id="1_maq3m"]
+
+[resource]
+script = ExtResource("1_maq3m")
+grip = Vector2(5, -20)
+weapon_height = 28.0
+angles = Vector3(-45, -128, 82)
+effect_color = Color(1, 0.78039217, 0.41960785, 1)

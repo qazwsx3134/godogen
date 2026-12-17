@@ -28,3 +28,18 @@
 - [Sunshine Clouds 2 e4ecc2d](https://github.com/Bonkahe/SunshineClouds2/tree/e4ecc2da53f0b675f5998a08eb7225fb83712054/addons/SunshineClouds2)。範例遮罩放進 addon 目錄，範例 `.tres` 隨之調整路徑。上游的示範程式執行檔放在上游下載。
 
 各套件的授權檔在 `third_party/<ID>/LICENSE`。AmbientCG 的下載素材另見 [ambientCG 授權](https://docs.ambientcg.com/license/)。
+
+## 評估過但未預設收錄的外部專案（選型備忘與分層原則）
+
+專業專案按「依賴重量與維護成本」分四層管理，避免將重型 C++ 外掛或龐大參考庫直接塞進每個原型的 `addons/`：
+1. **參考研究層**（不打包進遊戲）：如 GLSL 材質研究庫，只挑選合適配方改寫為手機輕量 `.gdshader`。
+2. **選用重型外掛層**（`third_party/`）：需跨平台編譯二進位的 GDExtension，僅於真的需要大地形／體素串流的專案單獨導入。
+3. **共用輕量層**（`godot-kit/addons/`、`godot-vfx/`）：純 `.gd` / `.gdshader`，零編譯、跨平台即用。
+4. **遊戲專屬層**（`prototypes/<game>/`）：單一遊戲專用的地形與建築系統。
+
+| 專案 | 定位與限制 | 何時採用／不採用 |
+|---|---|---|
+| [Auburn/FastNoise2](https://github.com/Auburn/FastNoise2) | C++ SIMD 節點式雜訊庫 | **一般原型不必另裝**：Godot 4 已內建同作者的 `FastNoiseLite`，足以在 < 0.1 ms 內生成中小型隨機地形與植披分佈；僅超大規模即時串流地形才考慮。 |
+| [TokisanGames/Terrain3D](https://github.com/TokisanGames/Terrain3D) | C++ GDExtension GPU Clipmap 大地形（支援 Android/iOS runtime，編輯器以桌面為主） | **適合**：平方公里級開放世界跑步／TPS（如後續大地圖原型）。**不適合**：`12×12` 浮空微縮島等需要懸空底面與整島自轉的小盤面遊戲。 |
+| [Zylann/godot_voxel](https://github.com/Zylann/godot_voxel) | C++ 引擎模組／GDExtension 體素世界（Transvoxel / Blocky） | **適合**：可任意挖洞、雕刻或無限串流的體素沙盒。**限制**：Android/iOS 需用 NDK 與 Xcode 交叉編譯 `.so`/`.dylib` 或自編引擎模板，維護成本高，靜態微縮島不建議引入。 |
+| [gokayfem/glsl-studies](https://github.com/gokayfem/glsl-studies#material-studies) | 500+ 個 WebGL2 GLSL ES 3.00 程序化材質研究（附預覽圖） | **絕佳的 Shader 配方參考庫**：不整包複製進專案，而是從中挑選水波、白砂、苔蘚石材、織物等手法，轉寫為符合 Godot 4 Mobile 效能預算的輕量 `.gdshader`。 |

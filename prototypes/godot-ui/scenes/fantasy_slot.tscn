@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/fantasy_slot.gd" id="2_mark"]
 [ext_resource type="Script" path="res://addons/proto_kit/ui_anim/tween_once.gd" id="1_qdtbb"]
 
 [node name="FantasySlot" type="Button" unique_id=1875165362]
+script = ExtResource("2_mark")
 custom_minimum_size = Vector2(76, 76)
 theme_type_variation = &"FantasySlot"
 toggle_mode = true

@@ -1,13 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/mini_actor.gd" id="1_ixoch"]
-[ext_resource type="PackedScene" path="res://assets/models/mini-shop/character-employee.glb" id="2_6lli0"]
+[ext_resource type="PackedScene" path="res://assets/models/ual/UAL2_Standard.glb" id="2_6lli0"]
 
 [node name="MiniActor" type="Node3D" unique_id=2073656299]
 script = ExtResource("1_ixoch")
-height = 2.9
-tint = Color(0.95, 0.8, 0.75, 1)
+height = 9.0
+model_height = 1.83
+tint = Color(0.74, 0.58, 0.52, 1)
 
 [node name="Model" type="Node3D" parent="." unique_id=849507368 instance=ExtResource("2_6lli0")]
 unique_name_in_owner = true
-transform = Transform3D(3.717949, 0, 0, 0, 3.717949, 0, 0, 0, 3.717949, 0, 0, 0)
+transform = Transform3D(4.91803, 0, 0, 0, 4.91803, 0, 0, 0, 4.91803, 0, 0, 0)

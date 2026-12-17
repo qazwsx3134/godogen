@@ -1,0 +1,730 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_5ysmq"]
+[ext_resource type="Shader" path="res://shaders/hd2d_vignette.gdshader" id="2_6fi6k"]
+[ext_resource type="Theme" path="res://scenes/island_theme.tres" id="2_uo2fv"]
+[ext_resource type="Script" path="res://scripts/cozy_button.gd" id="3_uo2fv"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_047uy"]
+shader = ExtResource("2_6fi6k")
+shader_parameter/strength = 0.36
+shader_parameter/softness = 0.55
+shader_parameter/tint = Color(0.07, 0.05, 0.09, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_047uy"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22352941, 0.16078432, 0.12941177, 0.8509804)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.89411765, 0.70980394, 0.5019608)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5pdws"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22352941, 0.16078432, 0.12941177, 0.8509804)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.89411765, 0.70980394, 0.5019608)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hd3ao"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22352941, 0.16078432, 0.12941177, 0.8509804)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.89411765, 0.70980394, 0.5019608)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mphia"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.24, 0.72, 0.52, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 1, 0.96, 0.9)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0i1j5"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22352941, 0.16078432, 0.12941177, 0.8509804)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.89411765, 0.70980394, 0.5019608)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0m4u7"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22352941, 0.16078432, 0.12941177, 0.8509804)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.89411765, 0.70980394, 0.5019608)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_apjy4"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22352941, 0.16078432, 0.12941177, 0.8509804)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.89411765, 0.70980394, 0.5019608)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eld54"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.14, 0.16, 0.22, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.72, 0.56, 0.75)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5n1hp"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22352941, 0.16078432, 0.12941177, 0.8509804)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.89411765, 0.70980394, 0.5019608)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[node name="Hud" type="CanvasLayer" unique_id=1113563672]
+script = ExtResource("1_5ysmq")
+
+[node name="Root" type="Control" parent="." unique_id=283571631]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_uo2fv")
+
+[node name="VignetteOverlay" type="ColorRect" parent="Root" unique_id=148163489]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_047uy")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="TopLeftBar" type="PanelContainer" parent="Root" unique_id=1542012535]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 16.0
+offset_bottom = 60.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_047uy")
+
+[node name="TLHBox" type="HBoxContainer" parent="Root/TopLeftBar" unique_id=1141345827]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RotateBtn" type="Button" parent="Root/TopLeftBar/TLHBox" unique_id=448065827]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "↻ 開"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="TimeCycleBtn" type="Button" parent="Root/TopLeftBar/TLHBox" unique_id=930370040]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "☀ 晴晝"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="SculptDrawer" type="PanelContainer" parent="Root" unique_id=769452820]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -148.0
+offset_top = -160.0
+offset_right = 148.0
+offset_bottom = -90.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_5pdws")
+
+[node name="SculptHBox" type="HBoxContainer" parent="Root/SculptDrawer" unique_id=1775978493]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SculptRaiseBtn" type="Button" parent="Root/SculptDrawer/SculptHBox" unique_id=87573964]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 48)
+layout_mode = 2
+tooltip_text = "點島面抬高地形（造山丘與懸崖）"
+theme_override_font_sizes/font_size = 14
+text = "⛰ 抬高"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="SculptLowerBtn" type="Button" parent="Root/SculptDrawer/SculptHBox" unique_id=1314467779]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 48)
+layout_mode = 2
+tooltip_text = "點島面降低地形（降到底會挖出水塘）"
+theme_override_font_sizes/font_size = 14
+text = "⛏ 降低"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="SculptWaterBtn" type="Button" parent="Root/SculptDrawer/SculptHBox" unique_id=1608857376]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 48)
+layout_mode = 2
+tooltip_text = "點島面直接挖水塘或填回草地"
+theme_override_font_sizes/font_size = 14
+text = "💧 水塘"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="TopRightBar" type="PanelContainer" parent="Root" unique_id=654554282]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 60.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hd3ao")
+
+[node name="TRHBox" type="HBoxContainer" parent="Root/TopRightBar" unique_id=1745500582]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="UndoBtn" type="Button" parent="Root/TopRightBar/TRHBox" unique_id=2065727851]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+tooltip_text = "撤銷上一步"
+theme_override_font_sizes/font_size = 18
+text = "復原"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="IslandBtn" type="Button" parent="Root/TopRightBar/TRHBox" unique_id=499771520]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(86, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "島嶼"
+
+[node name="FencePlusN" type="Button" parent="Root" unique_id=1065627669]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 0
+tooltip_text = "往此方向延長圍籬"
+theme_override_styles/normal = SubResource("StyleBoxFlat_mphia")
+theme_override_font_sizes/font_size = 18
+text = "＋"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="FencePlusE" type="Button" parent="Root" unique_id=1118572472]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 0
+tooltip_text = "往此方向延長圍籬"
+theme_override_styles/normal = SubResource("StyleBoxFlat_mphia")
+theme_override_font_sizes/font_size = 18
+text = "＋"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="FencePlusS" type="Button" parent="Root" unique_id=1278908826]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 0
+tooltip_text = "往此方向延長圍籬"
+theme_override_styles/normal = SubResource("StyleBoxFlat_mphia")
+theme_override_font_sizes/font_size = 18
+text = "＋"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="FencePlusW" type="Button" parent="Root" unique_id=414081325]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 0
+tooltip_text = "往此方向延長圍籬"
+theme_override_styles/normal = SubResource("StyleBoxFlat_mphia")
+theme_override_font_sizes/font_size = 18
+text = "＋"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="ItemBubble" type="PanelContainer" parent="Root" unique_id=1480764806]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 480.0
+offset_top = 260.0
+offset_right = 680.0
+offset_bottom = 312.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_0i1j5")
+
+[node name="BubbleVBox" type="VBoxContainer" parent="Root/ItemBubble" unique_id=1207096649]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeightRow" type="HBoxContainer" parent="Root/ItemBubble/BubbleVBox" unique_id=646295307]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="HeightMinusBtn" type="Button" parent="Root/ItemBubble/BubbleVBox/HeightRow" unique_id=975124681]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "−"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="HeightValLabel" type="Label" parent="Root/ItemBubble/BubbleVBox/HeightRow" unique_id=1790859811]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "1.0×"
+horizontal_alignment = 1
+
+[node name="HeightPlusBtn" type="Button" parent="Root/ItemBubble/BubbleVBox/HeightRow" unique_id=1995712576]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "＋"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="ActionRow" type="HBoxContainer" parent="Root/ItemBubble/BubbleVBox" unique_id=587081798]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="ConfirmBtn" type="Button" parent="Root/ItemBubble/BubbleVBox/ActionRow" unique_id=1950219148]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 34)
+layout_mode = 2
+tooltip_text = "確認落成"
+theme_override_font_sizes/font_size = 14
+text = "✓"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="RotateItemBtn" type="Button" parent="Root/ItemBubble/BubbleVBox/ActionRow" unique_id=248383361]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 34)
+layout_mode = 2
+tooltip_text = "旋轉 90°"
+theme_override_font_sizes/font_size = 14
+text = "↻"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="DeleteItemBtn" type="Button" parent="Root/ItemBubble/BubbleVBox/ActionRow" unique_id=151032259]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 34)
+layout_mode = 2
+tooltip_text = "拆除（可撤銷）"
+theme_override_font_sizes/font_size = 14
+text = "🗑"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="CancelItemBtn" type="Button" parent="Root/ItemBubble/BubbleVBox/ActionRow" unique_id=471026870]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 34)
+layout_mode = 2
+tooltip_text = "取消"
+theme_override_font_sizes/font_size = 14
+text = "✕"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="BuildDrawer" type="PanelContainer" parent="Root" unique_id=898101766]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -465.0
+offset_top = -360.0
+offset_right = 465.0
+offset_bottom = -90.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_0m4u7")
+
+[node name="BuildVBox" type="VBoxContainer" parent="Root/BuildDrawer" unique_id=1278180178]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BuildTitle" type="Label" parent="Root/BuildDrawer/BuildVBox" unique_id=1278180180]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.91, 0.72, 0.95)
+theme_override_font_sizes/font_size = 16
+text = "建造 · 先選分類，再挑一件"
+horizontal_alignment = 1
+
+[node name="CategoryRow" type="HBoxContainer" parent="Root/BuildDrawer/BuildVBox" unique_id=1278180181]
+layout_mode = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="CategoryAll" type="Button" parent="Root/BuildDrawer/BuildVBox/CategoryRow" unique_id=1278180182]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 40)
+layout_mode = 2
+focus_neighbor_left = NodePath("../CategoryLandmark")
+focus_neighbor_right = NodePath("../CategoryHome")
+text = "全部"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.08, 0.12)
+rot_degrees = 1.5
+
+[node name="CategoryHome" type="Button" parent="Root/BuildDrawer/BuildVBox/CategoryRow" unique_id=1278180183]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 40)
+layout_mode = 2
+focus_neighbor_left = NodePath("../CategoryAll")
+focus_neighbor_right = NodePath("../CategoryNature")
+text = "居所"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.08, 0.12)
+rot_degrees = 1.5
+
+[node name="CategoryNature" type="Button" parent="Root/BuildDrawer/BuildVBox/CategoryRow" unique_id=1278180184]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 40)
+layout_mode = 2
+focus_neighbor_left = NodePath("../CategoryHome")
+focus_neighbor_right = NodePath("../CategoryUtility")
+text = "自然"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.08, 0.12)
+rot_degrees = 1.5
+
+[node name="CategoryUtility" type="Button" parent="Root/BuildDrawer/BuildVBox/CategoryRow" unique_id=1278180185]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 40)
+layout_mode = 2
+focus_neighbor_left = NodePath("../CategoryNature")
+focus_neighbor_right = NodePath("../CategoryLandmark")
+text = "設施"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.08, 0.12)
+rot_degrees = 1.5
+
+[node name="CategoryLandmark" type="Button" parent="Root/BuildDrawer/BuildVBox/CategoryRow" unique_id=1278180186]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 40)
+layout_mode = 2
+focus_neighbor_left = NodePath("../CategoryUtility")
+focus_neighbor_right = NodePath("../CategoryAll")
+text = "地標"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.08, 0.12)
+rot_degrees = 1.5
+
+[node name="CardsScroll" type="ScrollContainer" parent="Root/BuildDrawer/BuildVBox" unique_id=1278180187]
+custom_minimum_size = Vector2(0, 174)
+layout_mode = 2
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="CardsRow" type="GridContainer" parent="Root/BuildDrawer/BuildVBox/CardsScroll" unique_id=330295130]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 7
+columns = 7
+
+[node name="BottomActionBar" type="PanelContainer" parent="Root" unique_id=1956336113]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -126.0
+offset_top = -78.0
+offset_right = 126.0
+offset_bottom = -14.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_apjy4")
+
+[node name="BottomActionHBox" type="HBoxContainer" parent="Root/BottomActionBar" unique_id=1374394651]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BuildToggleBtn" type="Button" parent="Root/BottomActionBar/BottomActionHBox" unique_id=2080097411]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "🏠 建造"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="SculptToggleBtn" type="Button" parent="Root/BottomActionBar/BottomActionHBox" unique_id=1349449389]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "⛰ 地形"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="ZenExitBtn" type="Button" parent="Root" unique_id=71918370]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(44, 48)
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -60.0
+offset_top = -56.0
+offset_right = -16.0
+offset_bottom = -16.0
+tooltip_text = "顯示介面"
+theme_override_font_sizes/font_size = 14
+text = "👁"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="ClearModal" type="ColorRect" parent="Root" unique_id=899174688]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.05, 0.06, 0.09, 0.58)
+
+[node name="Center" type="CenterContainer" parent="Root/ClearModal" unique_id=277531008]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dialog" type="PanelContainer" parent="Root/ClearModal/Center" unique_id=1279839770]
+custom_minimum_size = Vector2(360, 144)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_eld54")
+
+[node name="DVBox" type="VBoxContainer" parent="Root/ClearModal/Center/Dialog" unique_id=461021048]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="ClearModalText" type="Label" parent="Root/ClearModal/Center/Dialog/DVBox" unique_id=66601782]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "要收起島上全部擺設嗎？（清空後仍可撤銷）"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DBtns" type="HBoxContainer" parent="Root/ClearModal/Center/Dialog/DVBox" unique_id=1136799781]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ClearNoBtn" type="Button" parent="Root/ClearModal/Center/Dialog/DVBox/DBtns" unique_id=333220277]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "先不要"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="ClearYesBtn" type="Button" parent="Root/ClearModal/Center/Dialog/DVBox/DBtns" unique_id=9454653]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "確認清空"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="IslandMenu" type="PanelContainer" parent="Root" unique_id=1405483017]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 86.0
+offset_right = -16.0
+offset_bottom = 86.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_5n1hp")
+
+[node name="IslandActions" type="VBoxContainer" parent="Root/IslandMenu" unique_id=1792833364]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ZenBtn" type="Button" parent="Root/IslandMenu/IslandActions" unique_id=1667919873]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(164, 48)
+layout_mode = 2
+tooltip_text = "欣賞模式（隱藏介面）"
+theme_override_font_sizes/font_size = 18
+text = "欣賞模式"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="ExpandIslandBtn" type="Button" parent="Root/IslandMenu/IslandActions" unique_id=76783200]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(164, 48)
+layout_mode = 2
+tooltip_text = "保留現有建築，向外擴張至最多 48×48"
+theme_override_font_sizes/font_size = 18
+text = "＋擴島 12"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="RegenTerrainBtn" type="Button" parent="Root/IslandMenu/IslandActions" unique_id=2089179478]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(164, 48)
+layout_mode = 2
+tooltip_text = "隨機生成新的水塘、高台與植披地形"
+theme_override_font_sizes/font_size = 18
+text = "重新生成地形"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
+[node name="ReduceMotion" type="CheckButton" parent="Root/IslandMenu/IslandActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(164, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "減少動態"
+
+[node name="ClearBtn" type="Button" parent="Root/IslandMenu/IslandActions" unique_id=263875325]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(164, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72156864, 0.65882355, 1)
+theme_override_font_sizes/font_size = 18
+text = "清空建築…"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5

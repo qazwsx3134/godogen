@@ -1,13 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/mini_actor.gd" id="1_xuqac"]
-[ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/character-orc.glb" id="2_a5tst"]
+[ext_resource type="PackedScene" path="res://assets/models/ual/UAL2_Standard.glb" id="2_a5tst"]
 
 [node name="MiniActor" type="Node3D" unique_id=1731335295]
 script = ExtResource("1_xuqac")
-height = 5.2
-tint = Color(1, 0.7, 0.62, 1)
+height = 15.0
+model_height = 1.83
+tint = Color(0.7, 0.38, 0.32, 1)
 
 [node name="Model" type="Node3D" parent="." unique_id=348404307 instance=ExtResource("2_a5tst")]
 unique_name_in_owner = true
-transform = Transform3D(6.6666665, 0, 0, 0, 6.6666665, 0, 0, 0, 6.6666665, 0, 0, 0)
+transform = Transform3D(8.19672, 0, 0, 0, 8.19672, 0, 0, 0, 8.19672, 0, 0, 0)

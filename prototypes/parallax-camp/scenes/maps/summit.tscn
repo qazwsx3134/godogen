@@ -1,0 +1,180 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/maps/earth_shelf.tres" id="shelf_mat"]
+[ext_resource type="Texture2D" path="res://art/final/ground.png" id="1_1uxq6"]
+[ext_resource type="Texture2D" path="res://art/final/props/item_rack.png" id="2_41pb6"]
+[ext_resource type="SpriteFrames" path="res://scenes/maps/resident.tres" id="3_41pb6"]
+[ext_resource type="Texture2D" path="res://art/final/props/tent.png" id="4_et56r"]
+[ext_resource type="Texture2D" path="res://art/final/props/cook_rack.png" id="5_y7by6"]
+[ext_resource type="PackedScene" path="res://scenes/waystone.tscn" id="6_maxim"]
+[ext_resource type="PackedScene" path="res://scenes/town_fire.tscn" id="7_mkls0"]
+[ext_resource type="Texture2D" path="res://art/final/props/street_lamp.png" id="9_cs7wn"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cs7wn"]
+size = Vector2(2800, 115)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_et56r"]
+size = Vector2(240, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_y7by6"]
+size = Vector2(170, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r73tn"]
+size = Vector2(20, 500)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cgcdf"]
+size = Vector2(20, 500)
+
+[node name="Map" type="Node2D" unique_id=1404103755]
+metadata/width = 2800.0
+
+[node name="Ground" type="StaticBody2D" parent="." unique_id=974894665]
+position = Vector2(0, 214)
+
+[node name="Surface" type="Sprite2D" parent="Ground" unique_id=1059921947]
+modulate = Color(0.89411765, 0.91764706, 0.98039216, 1)
+texture_repeat = 2
+texture = ExtResource("1_1uxq6")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 2800, 120)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=198661380]
+position = Vector2(1400, 57.5)
+shape = SubResource("RectangleShape2D_cs7wn")
+
+[node name="Platforms" type="Node2D" parent="." unique_id=274491808]
+
+[node name="Shelf01" type="StaticBody2D" parent="Platforms" unique_id=697249608]
+position = Vector2(2320, 160)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf01" unique_id=2145051962]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8494118, 0.8757647, 0.92470586, 1)
+texture_repeat = 2
+texture = ExtResource("1_1uxq6")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 240, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf01" unique_id=721635581]
+position = Vector2(120, 4)
+shape = SubResource("RectangleShape2D_et56r")
+one_way_collision = true
+
+[node name="Shelf02" type="StaticBody2D" parent="Platforms" unique_id=888203068]
+position = Vector2(2600, 106)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Surface" type="Sprite2D" parent="Platforms/Shelf02" unique_id=1347214222]
+material = ExtResource("shelf_mat")
+modulate = Color(0.8494118, 0.8757647, 0.92470586, 1)
+texture_repeat = 2
+texture = ExtResource("1_1uxq6")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platforms/Shelf02" unique_id=2003859050]
+position = Vector2(85, 4)
+shape = SubResource("RectangleShape2D_y7by6")
+one_way_collision = true
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1280970163]
+
+[node name="West" type="CollisionShape2D" parent="Walls" unique_id=70483571]
+position = Vector2(-10, 0)
+shape = SubResource("RectangleShape2D_r73tn")
+
+[node name="East" type="CollisionShape2D" parent="Walls" unique_id=333726022]
+position = Vector2(2810, 0)
+shape = SubResource("RectangleShape2D_cgcdf")
+
+[node name="Start" type="Marker2D" parent="." unique_id=1606994955]
+position = Vector2(1380, 214)
+
+[node name="Spawns" type="Node2D" parent="." unique_id=1645722517]
+
+[node name="Npcs" type="Node2D" parent="." unique_id=1099735118]
+
+[node name="Shop" type="Node2D" parent="Npcs" unique_id=1415718478]
+position = Vector2(1530, 214)
+metadata/tag = "夏梨・商店"
+
+[node name="Art" type="Sprite2D" parent="Npcs/Shop" unique_id=1242894349]
+position = Vector2(0, -27)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("2_41pb6")
+
+[node name="Resident" type="AnimatedSprite2D" parent="Npcs/Shop" unique_id=1077487128]
+modulate = Color(1, 0.7882353, 0.5372549, 1)
+light_mask = 64
+z_index = 2
+position = Vector2(-32, 0)
+sprite_frames = ExtResource("3_41pb6")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+offset = Vector2(-32, -57)
+
+[node name="Instructor" type="Node2D" parent="Npcs" unique_id=1909123040]
+position = Vector2(1230, 214)
+metadata/tag = "洛恩・轉職"
+
+[node name="Art" type="Sprite2D" parent="Npcs/Instructor" unique_id=1385142165]
+position = Vector2(0, -34)
+texture = ExtResource("4_et56r")
+
+[node name="Resident" type="AnimatedSprite2D" parent="Npcs/Instructor" unique_id=791370720]
+modulate = Color(0.5882353, 0.8627451, 1, 1)
+light_mask = 64
+z_index = 2
+position = Vector2(34, 0)
+sprite_frames = ExtResource("3_41pb6")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+offset = Vector2(-32, -57)
+flip_h = true
+
+[node name="Cook" type="Node2D" parent="Npcs" unique_id=1969365954]
+position = Vector2(1800, 214)
+metadata/tag = ""
+
+[node name="Art" type="Sprite2D" parent="Npcs/Cook" unique_id=625581178]
+position = Vector2(0, -21)
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("5_y7by6")
+
+[node name="Waystone" type="Node2D" parent="Npcs" unique_id=292959813 instance=ExtResource("6_maxim")]
+position = Vector2(2200, 214)
+metadata/tag = "傳送石碑"
+
+[node name="TownFire" type="Node2D" parent="." unique_id=2049311520 instance=ExtResource("7_mkls0")]
+position = Vector2(1990, 214)
+
+[node name="Scenery" type="Node2D" parent="." unique_id=926248392]
+
+[node name="RidgeLampWest" type="Sprite2D" parent="Scenery" unique_id=1506097524]
+modulate = Color(0.92941177, 0.94509804, 1, 1)
+z_index = -1
+position = Vector2(670, 139.76)
+scale = Vector2(0.58, 0.58)
+texture = ExtResource("9_cs7wn")
+
+[node name="SupplyTentWest" type="Sprite2D" parent="Scenery" unique_id=863224166]
+modulate = Color(0.9098039, 0.92941177, 1, 1)
+z_index = -1
+position = Vector2(930, 167.92)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("4_et56r")
+
+[node name="RidgeLampEast" type="Sprite2D" parent="Scenery" unique_id=402503477]
+modulate = Color(0.9098039, 0.93333334, 1, 1)
+z_index = -1
+position = Vector2(2440, 137.2)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("9_cs7wn")
