@@ -60,7 +60,7 @@ const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1,
 @onready var _player: CharacterBody2D = %Player
 @onready var _player_art: AnimatedSprite2D = _player.get_node("%Art")
 @onready var _rig: CameraRig = %CameraRig
-@onready var _sfx = %Sfx
+@onready var _sfx: Node = %Sfx
 @onready var _mobs: Node2D = %Mobs
 @onready var _drops: Node2D = %Drops
 @onready var _map_slot: Node2D = %MapSlot
@@ -94,7 +94,7 @@ const WEAPON_KEYS := [[0, -40.0], [STARTUP_FRAMES, -125.0], [STARTUP_FRAMES + 1,
 @onready var _job_button: Button = %JobButton
 @onready var _stats_button: Button = %StatsButton
 @onready var _manual: Control = %ManualControls
-@onready var _stick = %Stick
+@onready var _stick: Control = %Stick
 @onready var _attack_button: Button = %AttackButton
 @onready var _jump_button: Button = %JumpButton
 @onready var _stats_overlay: Control = %StatsOverlay
@@ -139,7 +139,7 @@ var _inspected_piece: Dictionary = {}
 @onready var _death_text: Label = %DeathText
 @onready var _revive_button: Button = %ReviveButton
 @onready var _guide_overlay: Control = %FieldGuide
-@onready var _dev_panel = %DevPanel
+@onready var _dev_panel: CanvasLayer = %DevPanel
 
 var save := {}
 var auto := true
@@ -158,7 +158,7 @@ var _toast_tween: Tween
 var _stacks := {}  # mob -> [last pop time, layer]
 var _num_pool: Array[Control] = []
 var _plat_rects: Array[Rect2] = []
-var _platform_graph = null
+var _platform_graph: PlatformGraph = null
 var _npc_tags := []  # [Label, npc Node2D]
 var _atk_frame := -1  # -1: not attacking; else frames since the swing started
 var _atk_target: Node2D
@@ -199,7 +199,7 @@ func _ready() -> void:
 	_job_button.pressed.connect(_open_job)
 	_bag_button.pressed.connect(_open_bag)
 	_stats_button.pressed.connect(_open_stats)
-	for close in [["BagClose", _bag_overlay], ["StatsClose", _stats_overlay], ["MapClose", _map_overlay],
+	for close: Array in [["BagClose", _bag_overlay], ["StatsClose", _stats_overlay], ["MapClose", _map_overlay],
 			["SkillClose", _skill_overlay], ["ShopClose", _shop_overlay], ["JobClose", _job_overlay],
 			["EnhanceClose", _enhance_overlay]]:
 		get_node("%" + close[0]).pressed.connect(_close.bind(close[1]))
@@ -222,7 +222,7 @@ func _ready() -> void:
 	_blue_slot.pressed.connect(_drink_blue)
 	for i in _bag_grid.get_child_count():
 		_bag_grid.get_child(i).pressed.connect(_on_bag_cell.bind(i))
-	for slot in Sim.EQUIP_SLOTS:
+	for slot: String in Sim.EQUIP_SLOTS:
 		_worn_slot(slot).pressed.connect(_on_worn.bind(slot))
 	_attack_button.button_down.connect(_manual_attack)
 	_jump_button.button_down.connect(_manual_jump)
@@ -232,7 +232,7 @@ func _ready() -> void:
 	_guide_overlay.get_node("%Book").pressed.connect(_set_guide_tab.bind("book"))
 	_guide_overlay.get_node("%Quests").pressed.connect(_set_guide_tab.bind("quests"))
 	_guide_overlay.get_node("%Close").pressed.connect(_close.bind(_guide_overlay))
-	for o in [_bag_overlay, _stats_overlay, _map_overlay, _skill_overlay, _shop_overlay, _job_overlay, _enhance_overlay,
+	for o: Control in [_bag_overlay, _stats_overlay, _map_overlay, _skill_overlay, _shop_overlay, _job_overlay, _enhance_overlay,
 			_guide_overlay, _report_overlay, _death_overlay]:
 		o.hide()
 	_load()
@@ -253,7 +253,7 @@ func now() -> float:
 
 func _load() -> void:
 	var text := AtomicFile.read_bytes(save_path).get_string_from_utf8()
-	var data = JSON.parse_string(text) if text else null
+	var data: Variant = JSON.parse_string(text) if text else null
 	if data is Dictionary and Sim.migrate(_ints(data)):
 		save = data
 	else:
@@ -290,7 +290,7 @@ func _load_map() -> void:
 	_map_slot.add_child(_map)
 	var data: Dictionary = Sim.MAPS[save.map]
 	_world.get_node("Sky/ForestBackdrop").visible = save.map == "trail"
-	for layer in ["Far", "Mid"]:
+	for layer: String in ["Far", "Mid"]:
 		_world.get_node(layer).visible = save.map != "trail"
 	_plat_rects.clear()
 	for body in _map.get_node("Platforms").get_children():
@@ -299,10 +299,10 @@ func _load_map() -> void:
 	_platform_graph = PlatformGraphScript.bake_from_map(_map)
 	_start = _map.get_node("Start").position
 	_rig.limits = Rect2(0, -80, float(_map.get_meta("width")), 413)
-	for layer in LAYERS:
+	for layer: String in LAYERS:
 		_world.get_node(layer).modulate = Color(data.tint)
 	_world.get_node("Sky/NightSky").self_modulate.a = 1.0 if data.get("night", false) else 0.0
-	for pair in _npc_tags:
+	for pair: Array in _npc_tags:
 		pair[0].queue_free()
 	_npc_tags.clear()
 	for n in _numbers.get_children():
@@ -339,8 +339,8 @@ func _spawn_map() -> void:
 		mob.free()
 	var ids := []
 	var spawns: Dictionary = Sim.MAPS[save.map].mobs
-	for id in spawns:
-		for i in spawns[id]:
+	for id: String in spawns:
+		for i: int in spawns[id]:
 			ids.append(id)
 	var markers := _map.get_node("Spawns").get_children()
 	var map_w := float(_map.get_meta("width", 1600.0))
@@ -377,7 +377,7 @@ func _on_mob_died(mob: Node2D) -> void:
 # --- frame loop ----------------------------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
-	for pair in _npc_tags:
+	for pair: Array in _npc_tags:
 		var tag: Label = pair[0]
 		tag.size = tag.get_minimum_size()
 		tag.position = to_ui(pair[1].position + Vector2(0, -52)) - Vector2(tag.size.x / 2.0, tag.size.y)
@@ -396,7 +396,7 @@ func _physics_process(delta: float) -> void:
 		_player.auto_drive = true
 		_player.drive = 0.0
 		return
-	for id in Sim.tick(save, delta):
+	for id: Variant in Sim.tick(save, delta):
 		_on_buff_cast(id)
 	if _poison_ticks(delta):
 		return
@@ -517,7 +517,7 @@ func _mob_attack(mob: Node2D, heavy: bool) -> void:
 	_shot.visible = true
 	var t := create_tween()
 	t.tween_property(_shot, "global_position", _player.global_position + Vector2(0, -16), SHOT_SECONDS)
-	t.tween_callback(func():
+	t.tween_callback(func() -> void:
 		_shot.visible = false
 		if is_instance_valid(mob) and not save.dead:
 			_mob_hits_player(mob, heavy, false))
@@ -684,7 +684,7 @@ func _impact() -> void:
 	var crit := false
 	var killed := false
 	var stop: int = HITSTOP.hit
-	for target in targets:
+	for target: Variant in targets:
 		var hits: Array = res.hits if target == mob else Sim.secondary_hits(save, target.mob_id, res.skill, _rng)
 		var result := _land_hits(target, hits, res.skill)
 		crit = crit or result.crit
@@ -727,7 +727,7 @@ func _land_hits(mob: Node2D, hits: Array, skill: String) -> Dictionary:
 		_pop_stacked(mob, shown, style, float(i) * 0.055)
 	var killed := false
 	var total := 0
-	for h in hits:
+	for h: Variant in hits:
 		total += h.dmg
 	var stop: int = HITSTOP.hit
 	if crit:
@@ -807,12 +807,12 @@ func _on_kill(mob: Node2D) -> void:
 	if r.meso > 0:
 		_pop("+%d 楓幣" % r.meso, mob.position + Vector2(0, -62), "meso", 0.25)
 		_sfx.play(&"coin")
-	for key in r.items:
+	for key: Variant in r.items:
 		if g.lost.has(key):
 			_show_toast("背包滿了：%s 沒撿到" % Sim.ITEMS[key].name)
 		elif not Sim.is_gear(key) and Sim.ITEMS[key].kind != "etc":
 			_show_toast("撿到 %s ×%d" % [Sim.ITEMS[key].name, r.items[key]])
-	for piece in r.gear:
+	for piece: Variant in r.gear:
 		if not g.lost.has(piece.id):
 			_show_toast("撿到 %s（%s）" % [Sim.ITEMS[piece.id].name, _roll_text(piece)])
 	if g.equipped:
@@ -836,7 +836,7 @@ func _on_kill(mob: Node2D) -> void:
 
 
 func _spawn_drops(at: Vector2, r: Dictionary, g: Dictionary) -> void:
-	LootSpawner.spawn_kill_drops(_drops, at, r, g, _player, _rng, _icon, func(): _sfx.play(&"coin"))
+	LootSpawner.spawn_kill_drops(_drops, at, r, g, _player, _rng, _icon, func() -> void: _sfx.play(&"coin"))
 
 
 func _on_boss_defeated(mob: Node2D) -> void:
@@ -997,13 +997,13 @@ func _open_maps() -> void:
 
 func _fill_maps() -> void:
 	_clear(_map_list)
-	for id in Sim.MAPS:
+	for id: String in Sim.MAPS:
 		var m: Dictionary = Sim.MAPS[id]
 		var detail := "商店、轉職教官。待在這裡離線只會回滿 HP、MP。"
 		if not m.mobs.is_empty():
 			var k := Sim.kill_rate(save, id)
 			var names := []
-			for mob in m.mobs:
+			for mob: String in m.mobs:
 				names.append(Sim.MOBS[mob].name)
 			detail = "%s・約 %d 經驗／時・%s" % ["、".join(names), roundi(Sim.xp_rate(save, id)), _potion_rate(k)]
 		var here: bool = id == save.map
@@ -1035,7 +1035,7 @@ func _fill_guide() -> void:
 	var book := Journal.book(save)
 	match _guide_tab:
 		"boss":
-			for map_id in Journal.BOSSES:
+			for map_id: String in Journal.BOSSES:
 				var info: Array = Journal.BOSSES[map_id]
 				var charge: int = int(book.charge.get(map_id, 0))
 				var wins: int = int(book.wins.get(map_id, 0))
@@ -1047,14 +1047,14 @@ func _fill_guide() -> void:
 					"充能 %d / %d・已擊敗 %d 次" % [charge, Journal.CHARGE, wins],
 					action, ready, _summon_boss.bind(map_id))
 		"book":
-			_row(list, "圖鑑總加成", "收集怪物卡提升最大 HP：+%d" % Journal.bonus_hp(save), "", false, func(): pass)
-			for mob_id in Sim.MOBS:
+			_row(list, "圖鑑總加成", "收集怪物卡提升最大 HP：+%d" % Journal.bonus_hp(save), "", false, func() -> void: pass)
+			for mob_id: String in Sim.MOBS:
 				var kills: int = int(book.kills.get(mob_id, 0))
 				var rank: int = int(book.cards.get(mob_id, 0))
 				_row(list, "%s　Lv.%d" % [Sim.MOBS[mob_id].name, Sim.MOBS[mob_id].lv],
-					"擊殺 %d・卡片 %d / %d" % [kills, rank, Journal.CARD_CAP], "", false, func(): pass)
+					"擊殺 %d・卡片 %d / %d" % [kills, rank, Journal.CARD_CAP], "", false, func() -> void: pass)
 		"quests":
-			for qid in Journal.QUESTS:
+			for qid: String in Journal.QUESTS:
 				var q: Array = Journal.QUESTS[qid]
 				var cur: int = int(book.quests.get(qid, 0))
 				var done: bool = book.claimed.get(qid, false)
@@ -1100,30 +1100,30 @@ func _claim_quest(qid: String) -> void:
 func _setup_dev_panel() -> void:
 	if not DevPanel.available() or not is_instance_valid(_dev_panel):
 		return
-	_dev_panel.add_action("Hero", "等級 +1", func(): _dev_gain_levels(1))
-	_dev_panel.add_action("Hero", "等級 +5", func(): _dev_gain_levels(5))
-	_dev_panel.add_action("Hero", "楓幣 +100000", func():
+	_dev_panel.add_action("Hero", "等級 +1", func() -> void: _dev_gain_levels(1))
+	_dev_panel.add_action("Hero", "等級 +5", func() -> void: _dev_gain_levels(5))
+	_dev_panel.add_action("Hero", "楓幣 +100000", func() -> void:
 		save.meso += 100000
 		_refresh_hud()
 		write_save())
-	_dev_panel.add_action("Hero", "補滿紅藍水 +100", func():
+	_dev_panel.add_action("Hero", "補滿紅藍水 +100", func() -> void:
 		save.bag["potion"] = save.bag.get("potion", 0) + 100
 		save.bag["blue_potion"] = save.bag.get("blue_potion", 0) + 100
 		_refresh_hud()
 		write_save())
-	_dev_panel.add_action("Rewards", "發放頂標星紋劍", func():
+	_dev_panel.add_action("Rewards", "發放頂標星紋劍", func() -> void:
 		var g := Sim.new_gear("star_sword")
 		g.stat = Sim.gear_base("star_sword") + maxi(1, roundi(Sim.gear_base("star_sword") * Sim.DROP_SPREAD))
 		save.gear.append(g)
 		_show_toast("發放 %s" % _roll_text(g))
 		write_save())
-	_dev_panel.add_action("Rewards", "目前地圖首領充能 +100", func():
+	_dev_panel.add_action("Rewards", "目前地圖首領充能 +100", func() -> void:
 		if Journal.BOSSES.has(save.map):
 			var b := Journal.book(save)
 			b.charge[save.map] = mini(3 * Journal.CHARGE, int(b.charge.get(save.map, 0)) + Journal.CHARGE)
 			_refresh_hud()
 			write_save())
-	_dev_panel.add_action("Run", "模擬離線 2 小時", func():
+	_dev_panel.add_action("Run", "模擬離線 2 小時", func() -> void:
 		var rep := Sim.settle(save, 7200.0, now())
 		_dev_panel.close()
 		_refresh_hud()
@@ -1153,9 +1153,9 @@ func _fill_skills() -> void:
 	_skill_auto.text = "自動學習：%s" % ("開" if save.skill_auto else "關")
 	var ids := Sim.job_skills(save)
 	if ids.is_empty():
-		_row(_skill_list, "還沒有技能", "達到 Lv.10 後，到營地找教官選擇劍士、弓箭手或法師。", "", false, func(): pass)
+		_row(_skill_list, "還沒有技能", "達到 Lv.10 後，到營地找教官選擇劍士、弓箭手或法師。", "", false, func() -> void: pass)
 		return
-	for id in ids:
+	for id: Variant in ids:
 		var sk: Dictionary = Sim.SKILLS[id]
 		var lv := Sim.skill_level(save, id)
 		var row := _row(_skill_list, "%s　Lv.%d / %d" % [sk.name, lv, sk.max], _skill_text(id, maxi(lv, 1)) + ("" if lv > 0 else "（未學）"),
@@ -1223,13 +1223,13 @@ func _fill_shop() -> void:
 	_clear(_shop_list)
 	_shop_meso.text = "楓幣 %d　背包 %d / %d 格" % [save.meso, Sim.slots_used(save), save.bag_slots]
 	var materials := 0
-	for key in save.bag:
+	for key: Variant in save.bag:
 		if Sim.ITEMS[key].kind == "etc":
 			materials += save.bag[key] * Sim.ITEMS[key].sell
 	# Rows before the goods (SHOP_HEAD): restocking and selling happen here only, never while hunting.
 	_row(_shop_list, "一鍵整備", "賣掉全部素材，再把紅水、藍水補到設定的數量", "整備", true, _prep)
 	_row(_shop_list, "賣出全部素材", "素材只能賣錢；背包滿了就撿不到東西", "+%d" % materials, materials > 0, _sell_materials)
-	for key in ["potion", "blue_potion"]:
+	for key: String in ["potion", "blue_potion"]:
 		var need: int = maxi(0, save.restock[key] - save.bag.get(key, 0))
 		var unit: float = float(Sim.SHOP[_shop_index(key)][2]) / Sim.SHOP[_shop_index(key)][1]
 		var row := _row(_shop_list, "%s補到 %d 瓶" % [Sim.ITEMS[key].name, save.restock[key]],
@@ -1248,7 +1248,7 @@ func _fill_shop() -> void:
 		var locked: bool = item.get("req", 1) > save.lv
 		_row(_shop_list, title, ("需要 Lv.%d・" % item.req if locked else "") + _item_text(key) + ("・商店貨固定數值" if Sim.is_gear(key) else ""), "%d 楓幣" % Sim.SHOP[i][2],
 			not locked and save.meso >= Sim.SHOP[i][2], _buy.bind(i))
-	for i in save.gear.size():
+	for i: int in save.gear.size():
 		var g: Dictionary = save.gear[i]
 		var locked: bool = g.get("locked", false)
 		_row(_shop_list, "賣出 %s" % _gear_name(g), "%s・剩 %d 次強化" % [_roll_text(g), g.slots],
@@ -1373,7 +1373,7 @@ func _fill_enhance() -> void:
 	if _inspected_piece.is_empty():
 		heading.text = "裝備強化"
 		info.text = "每張卷軸用掉一次強化次數"
-		for slot in Sim.EQUIP_SLOTS:
+		for slot: String in Sim.EQUIP_SLOTS:
 			if save.equip.has(slot):
 				_scroll_rows(save.equip[slot], false)
 		return
@@ -1396,7 +1396,7 @@ func _fill_enhance() -> void:
 
 
 func _piece_index(piece: Dictionary) -> int:
-	for i in save.gear.size():
+	for i: int in save.gear.size():
 		if is_same(save.gear[i], piece):
 			return i
 	return -1
@@ -1430,14 +1430,14 @@ func _scroll_rows(g: Dictionary, spare: bool) -> void:
 	var fits := "weapon" if slot == "weapon" else "armor"
 	var head := "%s　%s %d・剩 %d 次" % [_gear_name(g), "攻擊" if slot == "weapon" else "防禦", Sim.gear_power(g), g.slots]
 	var any := false
-	for key in save.bag:
+	for key: Variant in save.bag:
 		var item: Dictionary = Sim.ITEMS[key]
 		if item.kind == "scroll" and item.fits == fits and save.bag[key] > 0:
 			any = true
 			_row(_enhance_list, head, "%s ×%d：%s" % [item.name, save.bag[key], _item_text(key)], "使用",
 				g.slots > 0, _use_scroll.bind(g, key, spare))
 	if not any:
-		_row(_enhance_list, head, "沒有適用的卷軸（營地道具商有賣，怪物偶爾會掉）", "", false, func(): pass)
+		_row(_enhance_list, head, "沒有適用的卷軸（營地道具商有賣，怪物偶爾會掉）", "", false, func() -> void: pass)
 
 
 func _use_scroll(g: Dictionary, key: String, spare: bool) -> void:
@@ -1475,7 +1475,7 @@ func _fill_job() -> void:
 	var lines := ["目前職業：%s（Lv.%d　力量 %d）" % [Sim.JOBS[save.job].name, save.lv, save.str]]
 	if opts.is_empty():
 		lines.append("已經是最高的職業了。")
-	for o in opts:
+	for o: Variant in opts:
 		lines.append("%s：%s" % [Sim.JOBS[o.job].name, "可以轉職" if o.ok else o.why])
 	_job_text.text = "\n".join(lines)
 	for i in 3:
@@ -1518,7 +1518,7 @@ func _fill_bag() -> void:
 	var r := Sim.damage_range(save)
 	_bag_stats.text = "力量 %d　敏捷 %d　傷害 %d～%d　防禦 %d（每次受擊 -%.1f）　擊殺 %d" % [
 		save.str, save.dex, r.x, r.y, Sim.armor(save), Sim.ARMOR_FACTOR * Sim.armor(save), save.kills]
-	for slot in Sim.EQUIP_SLOTS:
+	for slot: String in Sim.EQUIP_SLOTS:
 		var button := _worn_slot(slot)
 		var text: Label = get_node("%%Worn%sText" % slot.capitalize())
 		if save.equip.has(slot):
@@ -1535,13 +1535,13 @@ func _fill_bag() -> void:
 	# One cell per stack (STACK each), then one per gear piece; cells past the bag's size show locked.
 	_bag_cells.clear()
 	var counts := []
-	for key in save.bag:
+	for key: Variant in save.bag:
 		var left: int = save.bag[key]
 		while left > 0:
 			_bag_cells.append(["stack", key])
 			counts.append(mini(left, Sim.STACK))
 			left -= Sim.STACK
-	for i in save.gear.size():
+	for i: int in save.gear.size():
 		_bag_cells.append(["gear", save.gear[i]])
 		counts.append(1)
 	var slots := _bag_grid.get_children()
@@ -1651,13 +1651,13 @@ func _show_report(r: Dictionary) -> void:
 	if r.get("sale_meso", 0) > 0:
 		lines.append("其中 %d 楓幣來自滿格素材折售" % r.sale_meso)
 	var loot := []
-	for key in r.items:
+	for key: Variant in r.items:
 		if key not in ["potion", "blue_potion"] and r.items[key] > 0:
 			loot.append("%s ×%d" % [Sim.ITEMS[key].name, r.items[key]])
 	if loot:
 		lines.append("、".join(loot))
 	var lost := 0
-	for key in r.get("lost", {}):
+	for key: Variant in r.get("lost", {}):
 		lost += r.lost[key]
 	if lost > 0:
 		lines.append("背包滿了，%d 個戰利品沒撿到（營地可擴充背包）" % lost)
@@ -1738,9 +1738,9 @@ func _refresh_hud(snap := false) -> void:
 	_meso.text = "楓幣 %d" % save.meso
 	_stats_button.text = "能力" + (" +%d" % save.ap if save.ap > 0 else "")
 	_skill_button.text = "技能" + (" +%d" % save.sp if save.sp > 0 else "")
-	var can_advance := Sim.job_options(save).any(func(o): return o.ok)
+	var can_advance := Sim.job_options(save).any(func(o: Variant) -> bool: return o.ok)
 	_job_button.text = "轉職！" if can_advance else "轉職"
-	var guide_ready := Journal.can_summon_boss(save, save.map) or Journal.QUESTS.keys().any(func(q): return Journal.quest_ready(save, q))
+	var guide_ready := Journal.can_summon_boss(save, save.map) or Journal.QUESTS.keys().any(func(q: Variant) -> bool: return Journal.quest_ready(save, q))
 	_guide_button.text = "手冊！" if guide_ready else "手冊"
 	_potion_slot.get_node("%Count").text = str(save.bag.get("potion", 0))
 	_blue_slot.get_node("%Count").text = str(save.bag.get("blue_potion", 0))
@@ -1841,7 +1841,7 @@ func _show_toast(text: String) -> void:
 ## JSON turns every number into a float; the rules compare and index with ints. HP, MP, timestamps and buff
 ## timers stay floats. Gear lists hold dictionaries too.
 static func _ints(d: Dictionary) -> Dictionary:
-	for key in d:
+	for key: Variant in d:
 		if key in ["saved_at", "hp", "mp", "buffs", "poison"]:
 			continue
 		if d[key] is float:
@@ -1849,7 +1849,7 @@ static func _ints(d: Dictionary) -> Dictionary:
 		elif d[key] is Dictionary:
 			d[key] = _ints(d[key])
 		elif d[key] is Array:
-			for item in d[key]:
+			for item: Variant in d[key]:
 				if item is Dictionary:
 					_ints(item)
 	return d

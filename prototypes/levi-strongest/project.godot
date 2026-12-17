@@ -21,6 +21,12 @@ boot_splash/show_image=false
 
 NativeHost="*res://addons/proto_kit/native_host.gd"
 
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unsafe_cast=1
+gdscript/warnings/missing_await=1
+
 [display]
 
 window/size/viewport_width=540

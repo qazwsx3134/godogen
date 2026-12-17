@@ -69,7 +69,7 @@ func _test_layers() -> void:
 					"%s texture fills its repeat cell" % layer.name)
 
 	var plane := _camp.get_node("%CampPlane") as Node2D
-	for path in ["%FireLight", "%LampWest/Light", "%LampEast/Light", "%RidgeLamp/Light", "%TrailEndLamp/Light"]:
+	for path: String in ["%FireLight", "%LampWest/Light", "%LampEast/Light", "%RidgeLamp/Light", "%TrailEndLamp/Light"]:
 		var light := _camp.get_node(path) as PointLight2D
 		_expect(light.range_item_cull_mask == plane.light_mask, "%s lights the camp plane" % path)
 		_expect((light.range_item_cull_mask & other_masks) == 0, "%s excludes all parallax layers" % path)

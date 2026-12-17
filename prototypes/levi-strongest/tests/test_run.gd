@@ -30,8 +30,8 @@ func _init() -> void:
 
 
 func _wipe_save() -> void:
-	for suffix in ["", ".bak", ".tmp", ".old"]:
-		for path in [SAVE, GEAR_SAVE, PROFILE_SAVE]:
+	for suffix: String in ["", ".bak", ".tmp", ".old"]:
+		for path: String in [SAVE, GEAR_SAVE, PROFILE_SAVE]:
 			DirAccess.remove_absolute(path + suffix)
 
 
@@ -86,7 +86,7 @@ func _ticks(n: int) -> void:
 
 
 func _kill_all() -> void:
-	for t in main.wave.titans:
+	for t: Variant in main.wave.titans:
 		t.take_hit(9999.0)
 
 
@@ -100,9 +100,9 @@ func _test_stage_one() -> void:
 	_expect(main.wave.titans.size() == def.normal and def.normal == 4, "stage 1 spawns its 4 titans")
 	_expect(main.hud.get_node("%StageLabel").text.ends_with("1／10"), "the HUD shows the stage (%s)" % main.hud.get_node("%StageLabel").text)
 	var safe := true
-	for t in main.wave.titans:
+	for t: Variant in main.wave.titans:
 		safe = safe and t.position.distance_to(SPAWN) >= main.config.spawn_safety_radius
-		for b in main.bumpers.get_children():
+		for b: Node2D in main.bumpers.get_children():
 			safe = safe and t.position.distance_to(b.global_position) > b.radius() + t.radius
 	_expect(safe, "spawns keep clear of Levi and the trees")
 	_expect(not main.gate.visible, "the gate is closed while titans remain")
@@ -129,7 +129,7 @@ func _test_titan_freed_while_paused() -> void:
 	await _until(func() -> bool: return victim_ref.get_ref() == null, "the killed titan frees itself while paused")
 	main.set_paused(false)
 	await _ticks(2)
-	_expect(main.wave.titans.all(func(t) -> bool: return is_instance_valid(t)), "resuming drops the freed titan from the list")
+	_expect(main.wave.titans.all(func(t: Variant) -> bool: return is_instance_valid(t)), "resuming drops the freed titan from the list")
 	_expect(is_same(levi.titans, main.wave.titans), "Levi still shares the wave's list")
 
 
@@ -243,7 +243,7 @@ func _test_revive_and_defeat() -> void:
 	_expect(shown.contains("到達 第 1／10 關"), "results show the stage reached (%s)" % shown)
 	main._finish(main.Run.VICTORY, "x")
 	_expect(main.state == main.Run.DEFEAT, "the run result is decided once")
-	var p = Profile.new()
+	var p := Profile.new()
 	p.load_save(0)
 	_expect(p.best_stage(0) == 1 and p.exp == 3 and p.unlocked == 1, "a lost run still records the best stage and pays account EXP")
 	var count: int = main.wave.titans.size()
@@ -268,7 +268,7 @@ func _test_boss() -> void:
 	levi.force_stop()
 	await _ticks(10)
 	levi._last_hit.clear()  # the eyes were cut on the way up
-	for part in boss.parts:
+	for part: Node2D in boss.parts:
 		levi.velocity = Vector2(0, -900)
 		part.hp = 1.0
 		levi._hit_titan(part, part.global_position)
@@ -276,7 +276,7 @@ func _test_boss() -> void:
 	await physics_frame
 	_expect(main.state == main.Run.STAGE_ACTIVE, "the fight goes on until the nape is cut")
 	# Two launch spots reach the nape (left and right of the kneeling body).
-	for from in [Vector2(60, 178), Vector2(480, 178)]:
+	for from: Vector2 in [Vector2(60, 178), Vector2(480, 178)]:
 		var p := PhysicsRayQueryParameters2D.create(from, boss.nape.global_position, 1 | 8)
 		var hit: Dictionary = levi.get_world_2d().direct_space_state.intersect_ray(p)
 		_expect(hit.is_empty(), "the nape is reachable from %s" % from)
@@ -293,7 +293,7 @@ func _test_boss() -> void:
 	levi._hit_titan(boss.nape, boss.nape.global_position)
 	await _ticks(2)
 	_expect(main.state == main.Run.VICTORY and boss.is_defeated, "one nape hit wins the chapter")
-	var p = Profile.new()
+	var p := Profile.new()
 	p.load_save(0)
 	_expect(p.unlocked == 2 and p.best_stage(0) == 10, "victory unlocks chapter 2 and records stage 10")
 	_expect(main.gear_found >= 1, "the boss always leaves gear")
@@ -449,7 +449,7 @@ func _test_spin() -> void:
 
 	# Piercing a normal titan: basic slash loses speed, the spin keeps it.
 	var losses := []
-	for spin in [false, true]:
+	for spin: bool in [false, true]:
 		await _fresh()
 		main.wave.frozen = true
 		main.wave.clear_all()
@@ -538,17 +538,17 @@ func _test_armored() -> void:
 
 func _test_talent_save() -> void:
 	_wipe_save()
-	var a = Talents.new()
+	var a := Talents.new()
 	a.points = 3
 	_expect(a.buy(&"focus") and a.buy(&"long_spin") and not a.buy(&"wide_spin"), "buying follows the branch order")
 	_expect(a.save() == OK, "talents save")
-	var b = Talents.new()
+	var b := Talents.new()
 	b.load_save()
 	_expect(b.points == 1 and b.rank(&"focus") == 1 and b.rank(&"long_spin") == 1, "talents load back")
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	f.store_string('{"points": -5, "ranks": {"focus": 99, "bogus": 3}}')
 	f.close()
-	var c = Talents.new()
+	var c := Talents.new()
 	c.load_save()
 	_expect(c.points == 0 and c.rank(&"focus") == 2 and not c.ranks.has(&"bogus"), "an edited save is clamped and unknown ids ignored")
 	_wipe_save()
@@ -561,7 +561,7 @@ func _test_gear() -> void:
 	main._drop(&"gear", levi.global_position + Vector2(8, 0), {"id": &"leather", "rarity": 1})
 	await _ticks(2)
 	_expect(main.armory.count(&"leather", 1) == 1, "touching a gear crate puts it in the backpack")
-	var saved = Armory.new()
+	var saved := Armory.new()
 	saved.load_save()
 	_expect(saved.count(&"leather", 1) == 1, "picked-up gear is saved at once")
 
@@ -613,7 +613,7 @@ func _test_gear() -> void:
 	var f := FileAccess.open(GEAR_SAVE, FileAccess.WRITE)
 	f.store_string('{"backpack": {"goggles:9": 2, "nope:0": 1, "helm:1": -3, "cloak:2": 4}, "equipped": {"head": "cloak:2", "feet": "jet_boots:1"}}')
 	f.close()
-	var bad = Armory.new()
+	var bad := Armory.new()
 	bad.load_save()
 	_expect(bad.backpack.keys() == ["cloak:2"] and not bad.equipped.has(&"head") and bad.equipped[&"feet"].rarity == 1,
 		"an edited gear save drops bad items, rarities, counts and slots")
@@ -668,7 +668,7 @@ func _test_air_turn() -> void:
 
 func _test_profile() -> void:
 	_wipe_save()
-	var p = Profile.new()
+	var p := Profile.new()
 	p.load_save(1000)
 	_expect(p.stamina == Profile.STAMINA_MAX and p.level == 1 and p.unlocked == 1, "a new profile: full stamina, level 1, one chapter")
 	_expect(p.spend_stamina(1000) and p.stamina == 15, "a run costs 5 stamina")
@@ -689,7 +689,7 @@ func _test_profile() -> void:
 	var f := FileAccess.open(PROFILE_SAVE, FileAccess.WRITE)
 	f.store_string('{"level": -3, "stamina": 999, "stamina_since": 999999999, "unlocked": 0, "best": 5}')
 	f.close()
-	var bad = Profile.new()
+	var bad := Profile.new()
 	bad.load_save(5000)
 	_expect(bad.level == 1 and bad.stamina == Profile.STAMINA_MAX and bad.unlocked == 1 and bad.best.is_empty(), "an edited profile is clamped")
 	_wipe_save()
@@ -702,7 +702,7 @@ func _test_hub() -> void:
 		main = null
 		await _frames(2)
 	_wipe_save()
-	var p = Profile.new()
+	var p := Profile.new()
 	p.load_save(Time.get_unix_time_from_system())
 	p.save()
 	var hub: Control = (load(HUB) as PackedScene).instantiate()
@@ -710,7 +710,7 @@ func _test_hub() -> void:
 	await _frames(2)
 	_expect(hub.tab == "Chapter" and hub.get_node("%ChapterPage").visible and hub.get_node("%ChapterTab").button_pressed, "the hub opens on the 戰役 tab")
 	_expect(hub.get_node("%StaminaLabel").text == "20/20" and hub.get_node("%LevelLabel").text == "Lv 1", "top bar shows level and stamina")
-	for t in ["Shop", "Talent", "Settings", "Chapter"]:
+	for t: String in ["Shop", "Talent", "Settings", "Chapter"]:
 		await _press(hub.get_node("%" + t + "Tab"))
 		_expect(hub.get_node("%" + t + "Page").visible and hub.get_node("%" + t + "Tab").button_pressed, "the %s tab shows its page" % t)
 	_expect(not hub.talent_page.get_node("%CloseButton").visible, "the talent tab has no close button")
@@ -728,7 +728,7 @@ func _test_hub() -> void:
 	await _frames(4)
 	hub.queue_free()  # added by hand, not the current scene: the scene change does not free it
 	_expect(current_scene.get_script() == MainScript and current_scene.state == current_scene.Run.STAGE_ACTIVE, "the battle starts stage 1 at once")
-	var saved = Profile.new()
+	var saved := Profile.new()
 	saved.load_save(Time.get_unix_time_from_system())
 	_expect(saved.stamina == 15, "starting saves the spent stamina")
 	current_scene.to_hub()
@@ -784,7 +784,7 @@ func _test_view_3d() -> void:
 	var view: Node3D = main.get_node("%View3D")
 	_expect(root.canvas_cull_mask == 1 and not preload("res://scripts/look.gd").bodies_2d, "the 2.5D view hides the 2D bodies")
 	var worst := 0.0
-	for p in [Vector2(40, 60), Vector2(270, 480), Vector2(500, 900), SPAWN]:
+	for p: Vector2 in [Vector2(40, 60), Vector2(270, 480), Vector2(500, 900), SPAWN]:
 		worst = maxf(worst, view.screen_to_world(view.world_to_screen(p)).distance_to(p))
 	_expect(worst < 1.0, "screen <-> ground round trip within 1 px (%.3f)" % worst)
 	_expect(view._titans.size() == main.wave.titans.size(), "one model per titan (%d)" % view._titans.size())

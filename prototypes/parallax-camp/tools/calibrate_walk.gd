@@ -19,7 +19,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var maps := OS.get_cmdline_user_args()
 	if maps.is_empty():
-		maps = Sim.MAPS.keys().filter(func(id): return not Sim.MAPS[id].mobs.is_empty())
+		maps = Sim.MAPS.keys().filter(func(id: Variant) -> bool: return not Sim.MAPS[id].mobs.is_empty())
 	for id in maps:
 		var build := Progression.build_for(id)
 		var k := Sim.kill_rate(build, id)

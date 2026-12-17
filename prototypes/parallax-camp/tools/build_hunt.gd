@@ -68,7 +68,7 @@ func _flat(color: Color, radius := 6) -> StyleBoxFlat:
 
 
 func _maps() -> bool:
-	for id in LAYOUTS:
+	for id: String in LAYOUTS:
 		var l: Dictionary = LAYOUTS[id]
 		var map := Node2D.new()
 		map.name = "Map"
@@ -79,7 +79,7 @@ func _maps() -> bool:
 		SceneBuilder.add(ground, _box_shape(Vector2(l.w, 115), Vector2(l.w / 2.0, 57.5)), "CollisionShape2D")
 		SceneBuilder.add(map, ground, "Ground")
 		var platforms := Node2D.new()
-		for i in l.platforms.size():
+		for i: int in l.platforms.size():
 			var p: Array = l.platforms[i]
 			var body := StaticBody2D.new()
 			body.position = Vector2(p[0], PLATFORM_Y)
@@ -92,20 +92,20 @@ func _maps() -> bool:
 			SceneBuilder.add(platforms, body, "Platform%d" % (i + 1))
 		SceneBuilder.add(map, platforms, "Platforms")
 		var walls := StaticBody2D.new()
-		for side in [["West", -10.0], ["East", l.w + 10.0]]:
+		for side: Array in [["West", -10.0], ["East", l.w + 10.0]]:
 			SceneBuilder.add(walls, _box_shape(Vector2(20, 500), Vector2(side[1], 0)), side[0])
 		SceneBuilder.add(map, walls, "Walls")
 		var start := Marker2D.new()
 		start.position = Vector2(l.get("start", 120), GROUND_Y)
 		SceneBuilder.add(map, start, "Start")
 		var spawns := Node2D.new()
-		for i in l.spawns.size():
+		for i: int in l.spawns.size():
 			var m := Marker2D.new()
 			m.position = Vector2(l.spawns[i][0], PLATFORM_Y if l.spawns[i][1] == 1 else GROUND_Y)
 			SceneBuilder.add(spawns, m, "Spawn%d" % (i + 1))
 		SceneBuilder.add(map, spawns, "Spawns")
 		var npcs := Node2D.new()
-		for n in l.get("npcs", []):
+		for n: Array in l.get("npcs", []):
 			var npc := Node2D.new()
 			npc.position = Vector2(n[3], GROUND_Y)
 			npc.set_meta("tag", n[1])
@@ -135,7 +135,7 @@ func _list_row() -> bool:
 	var detail := _label("說明", "", 17)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	SceneBuilder.add(info, SceneBuilder.unique(detail), "Detail")
-	for b in ["Action2", "Action"]:
+	for b: String in ["Action2", "Action"]:
 		var button := _button("動作")
 		button.custom_minimum_size = Vector2(130, 60)
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -221,7 +221,7 @@ func _field() -> bool:
 
 	# Parallax layers copied from Ridge Run so both maps share one look.
 	var ridge: Node = load("res://scenes/ridge_run.tscn").instantiate()
-	for layer in ["Sky", "Far", "Mid", "Near", "Closest"]:
+	for layer: String in ["Sky", "Far", "Mid", "Near", "Closest"]:
 		SceneBuilder.add(root, ridge.get_node(layer).duplicate(), layer)
 	ridge.free()
 
@@ -427,9 +427,9 @@ func _ignore(c: Control) -> Control:
 func _hud(ui: Control) -> void:
 	var safe: MarginContainer = _ignore(MarginContainer.new())
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
+	for side: String in ["left", "right"]:
 		safe.add_theme_constant_override("margin_" + side, 48)  # spec §5: notch / rounded corners
-	for side in ["top", "bottom"]:
+	for side: String in ["top", "bottom"]:
 		safe.add_theme_constant_override("margin_" + side, 20)
 	SceneBuilder.add(ui, safe, "Safe")
 	var column: VBoxContainer = _ignore(VBoxContainer.new())
@@ -501,7 +501,7 @@ func _hud(ui: Control) -> void:
 	var bgap: Control = _ignore(Control.new())
 	bgap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	SceneBuilder.add(bottom, bgap, "Gap")
-	for b in [["ShopButton", "商店", false], ["JobButton", "轉職", false], ["AutoButton", "自動中", true],
+	for b: Array in [["ShopButton", "商店", false], ["JobButton", "轉職", false], ["AutoButton", "自動中", true],
 			["MapButton", "地圖", false], ["SkillButton", "技能", false], ["StatsButton", "能力", false], ["BagButton", "背包", false]]:
 		var button := _button(b[1], b[2])
 		button.custom_minimum_size.x = 130
@@ -525,7 +525,7 @@ func _hud(ui: Control) -> void:
 	worn.add_theme_constant_override("separation", 8)
 	SceneBuilder.add(body, SceneBuilder.unique(worn), "Worn")
 	SceneBuilder.add(worn, _label("裝備中", "PanelHeader", 20), "Caption")
-	for e in [["WornWeapon", "武器"], ["WornHat", "帽子"], ["WornTop", "衣服"], ["WornShoes", "鞋子"]]:
+	for e: Array in [["WornWeapon", "武器"], ["WornHat", "帽子"], ["WornTop", "衣服"], ["WornShoes", "鞋子"]]:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
 		SceneBuilder.add(worn, line, e[0] + "Line")
@@ -570,7 +570,7 @@ func _hud(ui: Control) -> void:
 	var manual := HBoxContainer.new()
 	manual.add_theme_constant_override("separation", 12)
 	SceneBuilder.add(stats, manual, "Manual")
-	for b in [["PlusStr", "＋力量"], ["PlusDex", "＋敏捷"]]:
+	for b: Array in [["PlusStr", "＋力量"], ["PlusDex", "＋敏捷"]]:
 		SceneBuilder.add(manual, SceneBuilder.unique(_button(b[1])), b[0])
 	SceneBuilder.add(stats, _label("自動配點（升級時與離線都會套用）", "PanelHeader", 20), "PlanTitle")
 	SceneBuilder.add(stats, SceneBuilder.unique(_button("自動配點：開", true)), "PlanAuto")
@@ -628,7 +628,7 @@ func _hud(ui: Control) -> void:
 	options.add_theme_constant_override("separation", 14)
 	options.alignment = BoxContainer.ALIGNMENT_CENTER
 	SceneBuilder.add(job, options, "Options")
-	for b in ["JobA", "JobB"]:
+	for b: String in ["JobA", "JobB"]:
 		var button := _button("轉職")
 		button.custom_minimum_size.x = 260
 		SceneBuilder.add(options, SceneBuilder.unique(button), b)

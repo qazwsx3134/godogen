@@ -184,21 +184,21 @@ static func migrate(s: Dictionary) -> bool:
 		s.equip = {"weapon": new_gear(s.weapon)}
 		s.erase("weapon")
 		s.gear = []
-		for key in s.bag.keys():
+		for key: Variant in s.bag.keys():
 			if is_gear(key):
-				for i in s.bag[key]:
+				for i: Variant in s.bag[key]:
 					s.gear.append(new_gear(key))
 				s.bag.erase(key)
 		s.merge({"bag_slots": BAG_START, "auto_blue": true})
 		s.v = 5
 	if s.get("v") == 5:
-		for g in s.gear + s.equip.values():
+		for g: Variant in s.gear + s.equip.values():
 			g.stat = gear_base(g.id)
 		s.merge({"restock": {"potion": 200, "blue_potion": 100}, "poison": []})
 		s.v = 6
 	if s.get("v") == 6:
 		var earned: int = s.sp
-		for points in s.skills.values():
+		for points: Variant in s.skills.values():
 			earned += int(points)
 		s.job_lv = maxi(1, ceili(earned / float(SP_PER_LEVEL)))
 		s.job_xp = 0
@@ -234,7 +234,7 @@ static func lineage(job: String) -> Array:
 ## Skills of the character's job line, in SKILL_ORDER.
 static func job_skills(s: Dictionary) -> Array:
 	var line := lineage(s.job)
-	return SKILL_ORDER.filter(func(id): return SKILLS[id].job in line)
+	return SKILL_ORDER.filter(func(id: Variant) -> bool: return SKILLS[id].job in line)
 
 
 static func skill_level(s: Dictionary, id: String) -> int:
@@ -253,14 +253,14 @@ static func skill_value(s: Dictionary, id: String, key: String) -> float:
 ## Next jobs this character could take, each {"job", "ok", "why"}.
 static func job_options(s: Dictionary) -> Array:
 	var out := []
-	for id in JOBS:
+	for id: String in JOBS:
 		var j: Dictionary = JOBS[id]
 		if j.parent != s.job:
 			continue
 		var why := ""
 		if s.lv < j.lv:
 			why = "需要 Lv.%d" % j.lv
-		for stat in j.req:
+		for stat: String in j.req:
 			if s[stat] < j.req[stat]:
 				why = "需要 %s %d" % [{"str": "力量", "dex": "敏捷"}[stat], j.req[stat]]
 		out.append({"job": id, "ok": why == "", "why": why})
@@ -268,7 +268,7 @@ static func job_options(s: Dictionary) -> Array:
 
 
 static func advance(s: Dictionary, job: String) -> bool:
-	for o in job_options(s):
+	for o: Variant in job_options(s):
 		if o.job == job and o.ok:
 			s.job = job
 			s.job_lv = 1
@@ -295,7 +295,7 @@ static func learn(s: Dictionary, id: String) -> bool:
 static func apply_skill_plan(s: Dictionary) -> void:
 	if not s.skill_auto:
 		return
-	for id in job_skills(s):
+	for id: Variant in job_skills(s):
 		while s.sp > 0 and skill_level(s, id) < SKILLS[id].max:
 			learn(s, id)
 
@@ -329,7 +329,7 @@ static func mastery(s: Dictionary) -> float:
 
 ## Buff ids the character has learned.
 static func learned_buffs(s: Dictionary) -> Array:
-	return job_skills(s).filter(func(id): return SKILLS[id].kind == "buff" and skill_level(s, id) > 0)
+	return job_skills(s).filter(func(id: Variant) -> bool: return SKILLS[id].kind == "buff" and skill_level(s, id) > 0)
 
 
 ## Share of time each learned buff is up offline: buffs recast first, as far as MP regen (or blue potions) pays.
@@ -351,7 +351,7 @@ static func _main_cost(s: Dictionary) -> float:
 static func buff_value(s: Dictionary, key: String, live: bool) -> float:
 	var total := 0.0
 	var up := buff_uptime(s)
-	for id in learned_buffs(s):
+	for id: Variant in learned_buffs(s):
 		if not SKILLS[id].has(key):
 			continue
 		if live:
@@ -372,7 +372,7 @@ static func weapon_id(s: Dictionary) -> String:
 ## Armor points from the hat, top and shoes (base + scrolls); each takes ARMOR_FACTOR off every monster hit.
 static func armor(s: Dictionary) -> int:
 	var total := 0
-	for slot in ["hat", "top", "shoes"]:
+	for slot: String in ["hat", "top", "shoes"]:
 		if s.equip.has(slot):
 			total += gear_power(s.equip[slot])
 	return total
@@ -399,7 +399,7 @@ static func tick(s: Dictionary, dt: float) -> Array:
 		return cast
 	s.hp = minf(max_hp(s), s.hp + regen(s) * dt)
 	s.mp = minf(max_mp(s), s.mp + mp_regen(s) * dt)
-	for id in learned_buffs(s):
+	for id: Variant in learned_buffs(s):
 		var left: float = s.buffs.get(id, 0.0) - dt
 		if left <= 0.0 and s.mp >= skill_value(s, id, "mp"):
 			s.mp -= skill_value(s, id, "mp")
@@ -442,7 +442,7 @@ static func secondary_hits(s: Dictionary, mob_id: String, skill: String, rng: Ra
 ## in the closed form's uptime model).
 static func _buff_reserve(s: Dictionary) -> float:
 	var reserve := 0.0
-	for id in learned_buffs(s):
+	for id: Variant in learned_buffs(s):
 		if s.buffs.get(id, 0.0) < 5.0:
 			reserve = maxf(reserve, skill_value(s, id, "mp"))
 	return reserve
@@ -503,11 +503,11 @@ static func poison_tick(s: Dictionary, dt: float) -> float:
 	if s.dead or s.poison.is_empty():
 		return 0.0
 	var lost := 0.0
-	for p in s.poison:
+	for p: Variant in s.poison:
 		var t := minf(dt, p[1])
 		lost += p[0] * t
 		p[1] -= t
-	s.poison = s.poison.filter(func(p): return p[1] > 0.0)
+	s.poison = s.poison.filter(func(p: Variant) -> bool: return p[1] > 0.0)
 	if lost >= s.hp:
 		take_damage(s, ceili(s.hp))
 	else:
@@ -599,7 +599,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	if spawns.is_empty():
 		return {"rate": 0.0, "shares": {}, "hp_per_kill": 0.0, "skill_share": 0.0, "blue_per_kill": 0.0}
 	var total := 0.0
-	for id in spawns:
+	for id: String in spawns:
 		total += spawns[id]
 	var walk: float = MAPS[map_id].walk
 	var cost := _main_cost(s)
@@ -611,7 +611,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	for i in 4:
 		attacks = 0.0
 		cycle = 0.0
-		for id in spawns:
+		for id: String in spawns:
 			var h := expected_hits(s, id, f)
 			attacks += spawns[id] / total * h
 			cycle += spawns[id] / total * (h * ATTACK_INTERVAL + walk)
@@ -627,7 +627,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	var hp_regen := regen(s)
 	var guard := 1.0 - buff_value(s, "guard", false)
 	var cut := ARMOR_FACTOR * armor(s)
-	for id in spawns:
+	for id: String in spawns:
 		var ratio: float = ATTACK_INTERVAL / MOBS[id].atk
 		shares[id] = spawns[id] / total
 		var m := attack_moments(s, id, f)
@@ -641,7 +641,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 		var dmg_mean := 0.0
 		var dmg_sq := 0.0
 		for roll in range(d[0], d[1] + 1):
-			for h in [[1, 1.0 - heavy], [HEAVY_MULT, heavy]]:
+			for h: Array in [[1, 1.0 - heavy], [HEAVY_MULT, heavy]]:
 				var x := float(_hurt(roll * h[0], guard, cut))
 				x += roundi(x * poison)
 				dmg_mean += h[1] * x
@@ -663,9 +663,9 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	var rate := minf(targets / mean_time, total / RESPAWN_SECONDS)
 	var mu := -hp_regen / rate
 	var second := 0.0
-	for id in spawns:
+	for id: String in spawns:
 		mu += shares[id] * nets[id]
-	for id in spawns:
+	for id: String in spawns:
 		var net_i: float = nets[id] - hp_regen / rate
 		second += shares[id] * (vars[id] + net_i * net_i)
 	var sigma2 := maxf(1e-6, second - mu * mu)
@@ -681,7 +681,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 
 static func _buff_cost(s: Dictionary) -> float:
 	var cost := 0.0
-	for id in learned_buffs(s):
+	for id: Variant in learned_buffs(s):
 		cost += skill_value(s, id, "mp") / SKILLS[id].time
 	return cost
 
@@ -689,7 +689,7 @@ static func _buff_cost(s: Dictionary) -> float:
 static func xp_rate(s: Dictionary, map_id: String) -> float:
 	var k := kill_rate(s, map_id)
 	var per_kill := 0.0
-	for id in k.shares:
+	for id: Variant in k.shares:
 		per_kill += k.shares[id] * MOBS[id].xp
 	return k.rate * per_kill * 3600.0
 
@@ -701,7 +701,7 @@ static func kill_rewards(mob_id: String, rng: RandomNumberGenerator) -> Dictiona
 	var mob: Dictionary = MOBS[mob_id]
 	var items := {}
 	var gear := []
-	for drop in mob.drops:
+	for drop: Array in mob.drops:
 		if rng.randf() < drop[1]:
 			items[drop[0]] = items.get(drop[0], 0) + 1
 			if is_gear(drop[0]):
@@ -734,11 +734,11 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 	if out.levels > 0:
 		out.equipped = auto_equip(s)
 	var pieces: Array = r.get("gear", [])
-	for key in r.items:
+	for key: Variant in r.items:
 		if is_gear(key) and r.has("gear"):
 			continue
 		if is_gear(key):
-			for i in r.items[key]:
+			for i: Variant in r.items[key]:
 				pieces.append(new_gear(key))
 			continue
 		var excess := _take(s, key, r.items[key])
@@ -747,7 +747,7 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 			_add(out.sold_overflow, key, excess)
 		else:
 			_add(out.lost, key, excess)
-	for g in pieces:
+	for g: Variant in pieces:
 		# A full material stack can make room for a spare or the piece being replaced.
 		if s.get("sell_overflow", false) and room_for(s, g.id) == 0 and (not _better(s, g) or s.equip.has(ITEMS[g.id].kind)):
 			out.sale_meso += _sell_cheapest_stack(s)
@@ -782,7 +782,7 @@ static func _sell_cheapest_stack(s: Dictionary) -> int:
 	var cheapest := ""
 	var cost := 2147483647
 	var count := 0
-	for key in s.bag:
+	for key: Variant in s.bag:
 		if ITEMS[key].kind != "etc" or s.bag[key] <= 0:
 			continue
 		var n := 1 + (int(s.bag[key]) - 1) % STACK
@@ -820,7 +820,7 @@ static func gear_power(g: Dictionary) -> int:
 
 static func slots_used(s: Dictionary) -> int:
 	var n: int = s.gear.size()
-	for key in s.bag:
+	for key: Variant in s.bag:
 		n += ceili(s.bag[key] / float(STACK))
 	return n
 
@@ -851,7 +851,7 @@ static func _wear(s: Dictionary, g: Dictionary) -> void:
 ## Puts on the best wearable gear from the bag (after a level-up unlocks it). Returns the last item put on.
 static func auto_equip(s: Dictionary) -> String:
 	var worn := ""
-	for g in s.gear.duplicate():
+	for g: Variant in s.gear.duplicate():
 		if _better(s, g):
 			s.gear.erase(g)
 			_wear(s, g)
@@ -880,7 +880,7 @@ static func equip_from_bag(s: Dictionary, index: int) -> String:
 
 ## Buys potions up to s.restock[key] as far as meso and the bag allow (shop only). Returns how many.
 static func restock(s: Dictionary, key: String) -> int:
-	var row: Array = SHOP[SHOP.find(SHOP.filter(func(r): return r[0] == key)[0])]
+	var row: Array = SHOP[SHOP.find(SHOP.filter(func(r: Variant) -> bool: return r[0] == key)[0])]
 	var unit: float = float(row[2]) / row[1]
 	var n := mini(mini(s.restock[key] - s.bag.get(key, 0), room_for(s, key)), floori(s.meso / unit))
 	if n <= 0:
@@ -932,7 +932,7 @@ static func sell_gear(s: Dictionary, index: int) -> int:
 ## Sells every material. Returns the meso earned.
 static func sell_materials(s: Dictionary) -> int:
 	var earned := 0
-	for key in s.bag.keys():
+	for key: Variant in s.bag.keys():
 		if ITEMS[key].kind == "etc":
 			earned += sell(s, key)
 	return earned
@@ -1067,7 +1067,7 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 		var k := kill_rate(s, s.map)
 		var xp_per_kill := 0.0
 		var job_xp_per_kill := 0.0
-		for id in k.shares:
+		for id: Variant in k.shares:
 			xp_per_kill += k.shares[id] * MOBS[id].xp
 			job_xp_per_kill += k.shares[id] * mob_job_xp(id)
 		# Run until the next level-up (stats change there) or until time runs out.
@@ -1118,9 +1118,9 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 		report.levels += g.levels
 		if g.equipped:
 			report.equipped = g.equipped
-		for key in r.items:
+		for key: Variant in r.items:
 			_add(report.items, key, r.items[key] - g.lost.get(key, 0) - g.sold_overflow.get(key, 0))
-		for key in g.lost:
+		for key: Variant in g.lost:
 			_add(report.lost, key, g.lost[key])
 		if died:
 			take_damage(s, ceili(s.hp))
@@ -1148,7 +1148,7 @@ static func _batch(kills: int, shares: Dictionary, rng: RandomNumberGenerator) -
 		r.job_xp += n * mob_job_xp(id)
 		var meso_kills := _binomial(n, MESO_CHANCE, rng)
 		r.meso += roundi(meso_kills * (mob.meso[0] + mob.meso[1]) / 2.0)
-		for drop in mob.drops:
+		for drop: Array in mob.drops:
 			var got := _binomial(n, drop[1], rng)
 			_add(r.items, drop[0], got)
 			if is_gear(drop[0]):

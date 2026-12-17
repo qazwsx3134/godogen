@@ -116,7 +116,7 @@ func unequip(slot: StringName) -> void:
 ## Sum of one stat over the equipped items.
 func stat(name: StringName) -> float:
 	var total := 0.0
-	for slot in equipped:
+	for slot: StringName in equipped:
 		var item: Dictionary = equipped[slot]
 		if ITEMS[item.id].stat == name:
 			total += value(item.id, item.rarity)
@@ -163,7 +163,7 @@ func save() -> Error:
 		if backup != OK:
 			return backup
 	var slots := {}
-	for slot in equipped:
+	for slot: StringName in equipped:
 		slots[slot] = key(equipped[slot].id, equipped[slot].rarity)
 	return AtomicFile.write_text(save_path, JSON.stringify({"version": VERSION, "backpack": backpack, "equipped": slots}))
 
@@ -178,13 +178,13 @@ func load_save() -> void:
 	backpack.clear()
 	equipped.clear()
 	var bag: Dictionary = data.get("backpack", {}) if data.get("backpack") is Dictionary else {}
-	for k in bag:
+	for k: Variant in bag:
 		var item := _valid(str(k))
 		var n := int(bag[k])
 		if not item.is_empty() and n > 0:
 			add(item.id, item.rarity, n)
 	var slots: Dictionary = data.get("equipped", {}) if data.get("equipped") is Dictionary else {}
-	for slot in slots:
+	for slot: Variant in slots:
 		var item := _valid(str(slots[slot]))
 		if not item.is_empty() and ITEMS[item.id].slot == StringName(slot):
 			equipped[StringName(slot)] = item

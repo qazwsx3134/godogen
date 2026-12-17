@@ -14,7 +14,7 @@ func _init() -> void:
 	_expect(Rules.launch_velocity(Vector2(cfg.drag_dead_zone, 0), cfg) == Vector2.ZERO, "dead zone cancels")
 	var last := 0.0
 	var monotonic := true
-	for d in [11.0, 30.0, 60.0, 100.0, 149.0, 150.0, 400.0]:
+	for d: float in [11.0, 30.0, 60.0, 100.0, 149.0, 150.0, 400.0]:
 		var s := Rules.launch_velocity(Vector2(0, d), cfg).length()
 		monotonic = monotonic and s >= last
 		last = s
@@ -57,8 +57,8 @@ func _init() -> void:
 
 ## Equipment without the save file: merging, equipping, stats, drop rarity odds.
 func _armory_tests() -> void:
-	var Armory = load("res://scripts/armory.gd")
-	var a = Armory.new()
+	const Armory := preload("res://scripts/armory.gd")
+	var a := Armory.new()
 	a.add(&"goggles", 0, 2)
 	_expect(not a.merge(&"goggles", 0) and a.count(&"goggles", 0) == 2, "two copies cannot merge")
 	a.add(&"goggles", 0)
@@ -88,7 +88,7 @@ func _armory_tests() -> void:
 
 
 func _clock_tests(cfg: CombatConfig) -> void:
-	var clock = Clock.new()
+	var clock := Clock.new()
 	clock.cfg = cfg
 	var dt := 1.0 / 60.0
 	_expect(is_equal_approx(clock.tick(dt), dt), "normal combat time")

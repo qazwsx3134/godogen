@@ -15,10 +15,10 @@ func launch(at: Vector2, offset_x: float, hunter: Node2D, icon: Texture2D, tint:
 	var start := position
 	var arc := start.lerp(_landing, 0.5) + Vector2.UP * 40
 	var t := create_tween()
-	t.tween_method(func(k: float): position = start.bezier_interpolate(arc, arc, _landing, k), 0.0, 1.0, 0.32)
+	t.tween_method(func(k: float) -> void: position = start.bezier_interpolate(arc, arc, _landing, k), 0.0, 1.0, 0.32)
 	t.tween_interval(0.4)
 	t.tween_method(_magnet, 0.0, 1.0, 0.23).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	t.tween_callback(func(): collected.emit(); queue_free())
+	t.tween_callback(func() -> void: collected.emit(); queue_free())
 
 func _magnet(k: float) -> void:
 	if is_instance_valid(_hunter):

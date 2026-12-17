@@ -16,7 +16,7 @@ func _initialize() -> void:
 	t.default_font = load("res://assets/fonts/jf-openhuninn-2.1.ttf")
 	t.default_font_size = 22
 	var ink := Color(0.1, 0.09, 0.2)
-	for type in ["Label", "Button"]:
+	for type: String in ["Label", "Button"]:
 		t.set_color("font_outline_color", type, ink)
 		t.set_constant("outline_size", type, 7)
 		t.set_color("font_color", type, Color.WHITE)

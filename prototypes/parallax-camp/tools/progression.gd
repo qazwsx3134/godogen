@@ -25,7 +25,7 @@ func _initialize() -> void:
 		t += STEP
 		if not path or path[-1][1] != s.map:
 			path.append([roundi(t / 60.0), s.map, s.lv])
-		for lv in [5, 10, 15, 20, 22, 25, 30]:
+		for lv: int in [5, 10, 15, 20, 22, 25, 30]:
 			if s.lv >= lv and not marks.has(lv):
 				marks[lv] = "%.1f h" % (t / 3600.0)
 				print("Lv.%d at %.1f h: meso %d, %s, bag %d, spent %s" % [lv, t / 3600.0, s.meso, _gear(s), s.bag_slots, book.spent])
@@ -45,7 +45,7 @@ static func _book() -> Dictionary:
 
 static func _gear(s: Dictionary) -> String:
 	var parts := []
-	for slot in Sim.EQUIP_SLOTS:
+	for slot: String in Sim.EQUIP_SLOTS:
 		if s.equip.has(slot):
 			parts.append("%s+%d" % [Sim.ITEMS[s.equip[slot].id].name, s.equip[slot].plus])
 	return " ".join(parts)
@@ -57,16 +57,16 @@ static func step(s: Dictionary, t: float, book: Dictionary) -> void:
 		book.last_visit = t
 		visit(s, t, book)
 	var best := "trail"
-	for id in Sim.MAPS:
+	for id: String in Sim.MAPS:
 		if s.lv >= Sim.MAPS[id].min_lv and not Sim.MAPS[id].mobs.is_empty() and Sim.xp_rate(s, id) > Sim.xp_rate(s, best):
 			best = id
 	s.map = best
 	s.saved_at = t
 	var r := Sim.settle(s, STEP, t + STEP)
 	book.earned.drops += r.meso
-	for key in r.lost:
+	for key: Variant in r.lost:
 		book.lost += r.lost[key]
-	for slot in s.equip:
+	for slot: Variant in s.equip:
 		if not book.got.has(s.equip[slot].id):
 			book.got[s.equip[slot].id] = snappedf(t / 3600.0, 0.1)
 	if s.dead:
@@ -74,7 +74,7 @@ static func step(s: Dictionary, t: float, book: Dictionary) -> void:
 
 
 static func visit(s: Dictionary, t: float, book: Dictionary) -> void:
-	for o in Sim.job_options(s):
+	for o: Variant in Sim.job_options(s):
 		if o.ok:
 			Sim.advance(s, o.job)
 			break
@@ -83,7 +83,7 @@ static func visit(s: Dictionary, t: float, book: Dictionary) -> void:
 		book.earned.gear += Sim.sell_gear(s, 0)
 	_buy_potions(s, book)
 	# Gear: the strongest affordable piece per slot, weapon first.
-	for slot in Sim.EQUIP_SLOTS:
+	for slot: String in Sim.EQUIP_SLOTS:
 		for i in range(Sim.SHOP.size() - 1, -1, -1):
 			var row: Array = Sim.SHOP[i]
 			if Sim.ITEMS[row[0]].kind == slot and Sim.gear_power(Sim.new_gear(row[0])) > Sim.gear_power(s.equip.get(slot, {"stat": 0, "plus": -999})) \
@@ -95,16 +95,16 @@ static func visit(s: Dictionary, t: float, book: Dictionary) -> void:
 	book.lost = 0
 	# Scrolls with what is left after saving for the next weapon within reach (req ≤ lv + 3).
 	var save_for := 0
-	for row in Sim.SHOP:
+	for row: Array in Sim.SHOP:
 		var item: Dictionary = Sim.ITEMS[row[0]]
 		if item.kind == "weapon" and item.req <= s.lv + 3 and item.watk > Sim.ITEMS[Sim.weapon_id(s)].watk:
 			save_for = row[2]
 			break
 	var rng := RandomNumberGenerator.new()
 	rng.seed = roundi(t)
-	for slot in Sim.EQUIP_SLOTS:
+	for slot: String in Sim.EQUIP_SLOTS:
 		var key := "wscroll_60" if slot == "weapon" else "ascroll_60"
-		var index := Sim.SHOP.find(Sim.SHOP.filter(func(r): return r[0] == key)[0])
+		var index := Sim.SHOP.find(Sim.SHOP.filter(func(r: Variant) -> bool: return r[0] == key)[0])
 		while s.equip.has(slot) and s.equip[slot].slots > 0 and s.meso - Sim.SHOP[index][2] > save_for:
 			Sim.buy(s, index)
 			book.spent.scroll += Sim.SHOP[index][2]

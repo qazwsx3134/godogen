@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cy5dmbh7xwt81"
-path="res://.godot/imported/generated.png-f220c17de70d4da98253d41b5e2488b2.ctex"
+path="res://.godot/imported/generated.png-d11582396369c0ac86a1d2a132339520.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art_src/gen/levi-rejected-v1/takes/take-02/generated.png"
-dest_files=["res://.godot/imported/generated.png-f220c17de70d4da98253d41b5e2488b2.ctex"]
+source_file="res://art_src/gen/rejected/levi-rejected-v1/takes/take-02/generated.png"
+dest_files=["res://.godot/imported/generated.png-d11582396369c0ac86a1d2a132339520.ctex"]
 
 [params]
 

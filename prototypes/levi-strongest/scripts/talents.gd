@@ -48,7 +48,7 @@ func has(id: StringName) -> bool:
 
 
 func requirement(id: StringName) -> StringName:
-	for branch in BRANCHES:
+	for branch: Dictionary in BRANCHES:
 		var i: int = branch.nodes.find(id)
 		if i > 0:
 			return branch.nodes[i - 1]
@@ -151,7 +151,7 @@ func load_save() -> void:
 		return
 	points = maxi(int(data.get("points", 0)), 0)
 	var saved: Dictionary = data.get("ranks", {}) if data.get("ranks") is Dictionary else {}
-	for key in saved:
+	for key: Variant in saved:
 		var id := StringName(key)
 		if DEFS.has(id):
 			ranks[id] = clampi(int(saved[key]), 0, DEFS[id].max)

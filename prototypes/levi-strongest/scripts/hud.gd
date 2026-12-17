@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 
 
 func hide_overlays() -> void:
-	for panel in [pause_panel, results_panel, choice_panel, revive_panel, banner]:
+	for panel: Control in [pause_panel, results_panel, choice_panel, revive_panel, banner]:
 		panel.hide()
 
 

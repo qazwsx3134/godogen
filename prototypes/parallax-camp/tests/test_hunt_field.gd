@@ -166,7 +166,7 @@ func _test_town(f: Node2D) -> void:
 	var head: int = f.SHOP_HEAD
 	_expect(f.get_node("%ShopOverlay").visible and f.get_node("%ShopList").get_child_count() == head + Sim.SHOP.size(), "shop lists its goods")
 	var worth := 0
-	for key in f.save.bag:
+	for key: Variant in f.save.bag:
 		if Sim.ITEMS[key].kind == "etc":
 			worth += f.save.bag[key] * Sim.ITEMS[key].sell
 	await _press(_row_action("ShopList", 1, f))
@@ -385,7 +385,7 @@ func _test_bag_stats_death(f: Node2D) -> void:
 	f._fill_bag()
 	await _frames(3)
 	var cell: int = -1
-	for i in f._bag_cells.size():
+	for i: int in f._bag_cells.size():
 		if f._bag_cells[i][0] == "gear" and is_same(f._bag_cells[i][1], dropped):
 			cell = i
 			break
@@ -470,7 +470,7 @@ func _test_offline(f: Node2D) -> void:
 
 ## Live pace vs. the closed form on every hunting map, with the build a typical player brings there.
 func _test_map_pace() -> void:
-	for id in Sim.MAPS:
+	for id: String in Sim.MAPS:
 		if Sim.MAPS[id].mobs.is_empty():
 			continue
 		var build := Progression.build_for(id)

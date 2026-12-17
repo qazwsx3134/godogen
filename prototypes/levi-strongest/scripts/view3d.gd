@@ -157,7 +157,7 @@ func _sync_levi() -> void:
 
 func _sync_titans() -> void:
 	var seen := {}
-	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
+	for t: Variant in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
 		if not is_instance_valid(t) or t.is_boss_part():
 			continue
 		var key: int = t.get_instance_id()
@@ -174,7 +174,7 @@ func _sync_titans() -> void:
 			a.play(&"walk")
 		var sink: float = 1.0 - t._death / t.DEATH_TIME if t.dead else 0.0
 		a.set_look(main.player.global_position - t.global_position, t._flash, t._punch, sink * 0.8)
-	for key in _titans.keys():
+	for key: int in _titans.keys():
 		if not seen.has(key):
 			_titans[key].queue_free()
 			_titans.erase(key)
@@ -194,7 +194,7 @@ func _sync_pickups() -> void:
 			_pickups[key] = m
 		_pickups[key].position = to3(p.position, 0.15 + 0.08 * sin(p._t * 4.0))
 		_pickups[key].rotation.y = p._t * 2.0
-	for key in _pickups.keys():
+	for key: int in _pickups.keys():
 		if not seen.has(key):
 			_pickups[key].queue_free()
 			_pickups.erase(key)
@@ -212,7 +212,7 @@ func _sync_boss() -> void:
 	if _boss == null:
 		return
 	var flash := 0.0
-	for part in boss.parts + ([boss.nape] if boss.nape else []):
+	for part: Variant in boss.parts + ([boss.nape] if boss.nape else []):
 		if is_instance_valid(part):
 			flash = maxf(flash, part._flash)
 	_boss.position = to3(boss.global_position + Vector2(0, -10))
@@ -228,7 +228,7 @@ func _sync_boss() -> void:
 ## Screen-space marks: titan HP bars and attack "!", boss weak points (glowing orbs over their ground rings).
 func _draw_overlay() -> void:
 	var font := ThemeDB.fallback_font
-	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
+	for t: Variant in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
 		if not is_instance_valid(t) or t.dead:
 			continue
 		var lift: float = Look.HEIGHT.get(t.kind, 1.5)

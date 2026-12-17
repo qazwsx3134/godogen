@@ -20,12 +20,12 @@ static func spawn_kill_drops(
 	var visuals := []
 	if int(rewards.get("meso", 0)) > 0:
 		visuals.append([COIN_ICON, Color.WHITE, false])
-	for key in rewards.get("items", {}):
+	for key: Variant in rewards.get("items", {}):
 		if gain_result.lost.has(key) or Sim.is_gear(key):
 			continue
 		var item: Dictionary = Sim.ITEMS[key]
 		visuals.append([icon_loader.call(key), Color(item.tint), item.kind == "scroll"])
-	for piece in rewards.get("gear", []):
+	for piece: Variant in rewards.get("gear", []):
 		if not gain_result.lost.has(piece.id):
 			visuals.append([icon_loader.call(piece.id), Color(Sim.ITEMS[piece.id].tint), true])
 	var count := visuals.size()

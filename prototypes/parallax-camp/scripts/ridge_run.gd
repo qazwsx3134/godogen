@@ -6,7 +6,7 @@ const CameraRig = preload("res://scripts/camera_rig.gd")
 
 @onready var _player: CharacterBody2D = %Player
 @onready var _rig: CameraRig = %CameraRig
-@onready var _sfx = %Sfx
+@onready var _sfx: Node = %Sfx
 @onready var _start: Marker2D = %Start
 @onready var _checkpoint: Area2D = %Checkpoint
 @onready var _finish: Area2D = %Finish

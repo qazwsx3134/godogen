@@ -14,8 +14,8 @@ var nodes: Array[Dictionary] = []
 var edges: Dictionary = {}
 
 
-static func bake_from_map(map_root: Node, max_jump_height := 96.0, max_jump_dx := 132.0):
-	var g = new()
+static func bake_from_map(map_root: Node, max_jump_height := 96.0, max_jump_dx := 132.0) -> PlatformGraph:
+	var g: PlatformGraph = new()
 	if map_root == null:
 		return g
 	var ground := map_root.get_node_or_null("Ground")
@@ -29,8 +29,8 @@ static func bake_from_map(map_root: Node, max_jump_height := 96.0, max_jump_dx :
 	return g
 
 
-static func from_rects(rects: Array[Rect2], ground_y := INF, max_jump_height := 96.0, max_jump_dx := 132.0):
-	var g = new()
+static func from_rects(rects: Array[Rect2], ground_y := INF, max_jump_height := 96.0, max_jump_dx := 132.0) -> PlatformGraph:
+	var g: PlatformGraph = new()
 	for r in rects:
 		var is_one_way := absf(r.position.y - ground_y) > 2.0
 		g.add_platform(r.position.x, r.end.x, r.position.y, is_one_way)
@@ -188,7 +188,7 @@ func find_path(from_pos: Vector2, to_pos: Vector2) -> Array[Dictionary]:
 		if u < 0 or u == goal_id:
 			break
 		visited[u] = true
-		for e in edges.get(u, []):
+		for e: Variant in edges.get(u, []):
 			var v: int = e.to_id
 			if visited.has(v):
 				continue

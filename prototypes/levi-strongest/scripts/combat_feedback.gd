@@ -163,7 +163,7 @@ func picked(kind: StringName, at: Vector2) -> void:
 
 
 func picked_gear(item: Dictionary, at: Vector2) -> void:
-	var Armory = preload("res://scripts/armory.gd")
+	var Armory := preload("res://scripts/armory.gd")
 	popup(at + Vector2(0, -24), "+" + Armory.label(item.id, item.rarity), Armory.RARITY_COLORS[item.rarity], 24 + 4 * item.rarity, 40.0)
 	sfx.play(&"gear", 0.0)
 

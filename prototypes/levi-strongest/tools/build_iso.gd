@@ -119,7 +119,7 @@ func _add_to_main() -> void:
 		return
 	var view := SB.unique(SB.instance("res://scenes/iso_view.tscn"))
 	SB.put(main, view, "IsoView", main.get_node("Levi").get_index() + 1)
-	for fx in ["Fx", "HitFx"]:  # hit sparks and slash trails over the sprites
+	for fx: String in ["Fx", "HitFx"]:  # hit sparks and slash trails over the sprites
 		(main.get_node(fx) as Node2D).z_index = 2
 	var refs: Array = opened.refs.duplicate()
 	refs.append("res://scenes/iso_view.tscn")

@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://48ljmqhnubkd"
-path="res://.godot/imported/takes.png-0df965c5eba7635645cf5a8e20fb40b8.ctex"
+path="res://.godot/imported/takes.png-554c3577638b6fb7910a9d17ac1d5c07.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art_src/gen/titan_armored/takes.png"
-dest_files=["res://.godot/imported/takes.png-0df965c5eba7635645cf5a8e20fb40b8.ctex"]
+source_file="res://art_src/gen/rejected/titan_armored/takes.png"
+dest_files=["res://.godot/imported/takes.png-554c3577638b6fb7910a9d17ac1d5c07.ctex"]
 
 [params]
 

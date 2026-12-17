@@ -32,7 +32,7 @@ func open(tree: RefCounted, header: String, close_text := "關閉") -> void:
 
 
 func _build() -> void:
-	for branch in Talents.BRANCHES:
+	for branch: Dictionary in Talents.BRANCHES:
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override("separation", 10)
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL

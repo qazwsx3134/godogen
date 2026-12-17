@@ -24,7 +24,7 @@ func _init() -> void:
 	preload("res://scripts/profile.gd").save_path = "user://test_play_profile.json"
 	preload("res://scripts/main.gd").autostart = false
 	preload("res://scripts/main.gd").view_3d = false
-	for path in ["user://test_play_talents.json", "user://test_play_armory.json"]:
+	for path: String in ["user://test_play_talents.json", "user://test_play_armory.json"]:
 		DirAccess.remove_absolute(path)
 	_run.call_deferred()
 
@@ -38,8 +38,8 @@ func _run() -> void:
 	await _test_preview_matches_flight()
 	await _test_kills()
 	await _test_wall_shields()
-	for path in ["user://test_play_talents.json", "user://test_play_armory.json", "user://test_play_profile.json"]:
-		for suffix in ["", ".bak"]:
+	for path: String in ["user://test_play_talents.json", "user://test_play_armory.json", "user://test_play_profile.json"]:
+		for suffix: String in ["", ".bak"]:
 			DirAccess.remove_absolute(path + suffix)
 	_finish("PLAY")
 
@@ -81,7 +81,7 @@ func _place(spots: Array, hp := -1.0) -> Array:
 	main.wave.clear_all()
 	main.wave.pending.append(&"normal")
 	var placed: Array = []
-	for at in spots:
+	for at: Vector2 in spots:
 		var t: Node2D = main.wave.spawn_at(&"normal", at)
 		if hp >= 0.0:
 			t.hp = hp
@@ -285,10 +285,10 @@ func _test_kills() -> void:
 	var line := _place([SPAWN + Vector2(0, -120), SPAWN + Vector2(0, -220), SPAWN + Vector2(0, -320)], 1.0)
 	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
 	await _until_settled()
-	var dead: int = line.filter(func(t) -> bool: return not is_instance_valid(t) or t.dead).size()  # dead ones free themselves
+	var dead: int = line.filter(func(t: Variant) -> bool: return not is_instance_valid(t) or t.dead).size()  # dead ones free themselves
 	_expect(levi.combo == 3 and kills == 3 and dead == 3 and levi.run_kills == 3, "one shot pierces three titans (combo %d, kills %d, dead %d, run %d)" % [levi.combo, kills, dead, levi.run_kills])
 	_expect(levi.best_combo == 3, "best combo tracked")
-	_expect(trails.size() == 3 and trails.all(func(t) -> bool: return not is_instance_valid(t) or t.heavy), "each kill leaves a heavy afterimage")
+	_expect(trails.size() == 3 and trails.all(func(t: Variant) -> bool: return not is_instance_valid(t) or t.heavy), "each kill leaves a heavy afterimage")
 	_expect(kill_trauma > 0.0, "kills shake the screen")
 	_expect(popups.has("2 連斬！") and popups.has("3 連斬！"), "combo text pops up at each chained kill (%s)" % [popups])
 

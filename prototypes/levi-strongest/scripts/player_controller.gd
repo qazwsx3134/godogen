@@ -397,7 +397,7 @@ func _collide(hit: KinematicCollision2D) -> void:
 ## Armored titans are solid only while Levi cannot cut them: when he is fast enough or comes from the side or back,
 ## the body lets him through and the swept slash damages it like any other titan.
 func _update_armor_exceptions() -> void:
-	for titan in titans:
+	for titan: Node2D in titans:
 		if titan.kind != &"armored" or titan.dead:
 			continue
 		if can_cut_armor(titan):
@@ -417,7 +417,7 @@ func can_cut_armor(titan: Node2D) -> bool:
 ## Abnormal titans are hit by contact (they are bumpers); armored ones only while they can be cut.
 func _resolve_hits(p0: Vector2, p1: Vector2) -> void:
 	var hits: Array = []
-	for titan in titans:
+	for titan: Node2D in titans:
 		if titan.dead or titan.kind == &"abnormal":
 			continue
 		if titan.kind == &"armored" and not can_cut_armor(titan):
@@ -428,7 +428,7 @@ func _resolve_hits(p0: Vector2, p1: Vector2) -> void:
 		if t >= 0.0:
 			hits.append([t, titan.id, titan])
 	hits.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-	for h in hits:
+	for h: Array in hits:
 		var titan: Node2D = h[2]
 		var killed := _hit_titan(titan, p0.lerp(p1, h[0]))
 		# Basic slash pays speed for each normal titan it cuts through; the spin keeps full speed.
@@ -485,7 +485,7 @@ func pursuit_target(from: Vector2, forward: Vector2) -> Node2D:
 	var best_d := INF
 	var space := get_world_2d().direct_space_state
 	var cone := cos(deg_to_rad(cfg.pursuit_half_angle_deg))
-	for titan in titans:
+	for titan: Node2D in titans:
 		if titan.dead:
 			continue
 		var to: Vector2 = titan.global_position - from

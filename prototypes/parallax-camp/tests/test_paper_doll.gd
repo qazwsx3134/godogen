@@ -33,7 +33,7 @@ func _test_rig_invariants() -> void:
 	await process_frame
 
 	# 1. FeetOrigin (0, 0) stays pinned across head-to-body proportions (2.2 -> 3.4)
-	for ratio in [2.2, 2.6, 3.4]:
+	for ratio: float in [2.2, 2.6, 3.4]:
 		rig.head_ratio = ratio
 		var fy: float = rig.get_feet_y_local()
 		_expect(absf(fy) <= 2.5, "Feet should stay pinned near y=0 at ratio %.2f, got %.2f" % [ratio, fy])
@@ -102,7 +102,7 @@ func _test_lab_scene() -> void:
 	if wz.available:
 		_expect(wz.get_resolved_part_count() >= 6, "WZ283 stand1/0 should resolve >= 6 sprite parts, got %d" % wz.get_resolved_part_count())
 		var anchors: Dictionary = wz.get_anchors()
-		for k in ["neck", "brow", "navel", "hand"]:
+		for k: String in ["neck", "brow", "navel", "hand"]:
 			_expect(anchors.has(k), "WZ283 anchor chain must resolve '%s'" % k)
 		wz.set_pose("swingO1/2")
 		_expect(wz.get_resolved_part_count() >= 6, "WZ283 swingO1/2 should resolve >= 6 parts")

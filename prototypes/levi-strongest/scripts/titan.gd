@@ -205,7 +205,7 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, skin.darkened(0.25))
 	draw_circle(Vector2(0, -radius * 0.1), radius * 0.55, skin)
 	if abnormal:
-		for x in [-0.45, 0.45]:
+		for x: float in [-0.45, 0.45]:
 			draw_line(Vector2(radius * x, -radius * 0.7), Vector2(radius * x * 1.3, radius * 0.6), Color(0.2, 0.22, 0.18, k), 2.0)
 	draw_circle(Vector2(0, radius * 0.25), radius * 0.18, Color(0.95, 0.85, 0.75, k))
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(0.3, 0.18, 0.14, k), 1.5)

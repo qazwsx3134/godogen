@@ -48,7 +48,7 @@ func start(definition: WaveDefinition, rng_seed: int, avoid: Vector2) -> void:
 		free_slots[i] = free_slots[j]
 		free_slots[j] = tmp
 	for i in mini(definition.initial, pending.size()):
-		var at = _pick_spot(avoid, free_slots)
+		var at: Variant = _pick_spot(avoid, free_slots)
 		if at == null:
 			break
 		_spawn(pending.pop_front(), at)
@@ -65,32 +65,32 @@ func tick(dt: float, levi_pos: Vector2) -> void:
 		return
 	_spawn_left -= dt
 	if _spawn_left <= 0.0 and not pending.is_empty() and titans.size() < _def.max_alive:
-		var at = _pick_spot(levi_pos, [])
+		var at: Variant = _pick_spot(levi_pos, [])
 		if at != null:  # no safe spot: try again next interval
 			_spawn(pending.pop_front(), at)
 		_spawn_left = _def.spawn_interval
-	for t in titans:
+	for t: Node2D in titans:
 		t.tick(dt, levi_pos)
 	_separate()
 
 
 func cleared() -> bool:
-	return pending.is_empty() and titans.all(func(t) -> bool: return not is_instance_valid(t) or t.dead)
+	return pending.is_empty() and titans.all(func(t: Variant) -> bool: return not is_instance_valid(t) or t.dead)
 
 
 func alive() -> int:
-	return titans.filter(func(t) -> bool: return is_instance_valid(t) and not t.dead).size()
+	return titans.filter(func(t: Variant) -> bool: return is_instance_valid(t) and not t.dead).size()
 
 
 func by_id(titan_id: int) -> Node2D:
-	for t in titans:
+	for t: Node2D in titans:
 		if t.id == titan_id:
 			return t
 	return null
 
 
 func clear_all() -> void:
-	for t in titans:
+	for t: Variant in titans:
 		if is_instance_valid(t):
 			t.remove()
 	titans.clear()
@@ -131,10 +131,10 @@ func _pick_spot(avoid: Vector2, free_slots: Array) -> Variant:
 func _is_safe(at: Vector2, avoid: Vector2) -> bool:
 	if not field.grow(-30.0).has_point(at) or at.distance_to(avoid) < cfg.spawn_safety_radius:
 		return false
-	for b in bumpers:
+	for b: Node2D in bumpers:
 		if at.distance_to(b.global_position) < b.radius() + 34.0:
 			return false
-	for t in titans:
+	for t: Node2D in titans:
 		if not t.dead and at.distance_to(t.position) < t.radius * 2.0 + 16.0:
 			return false
 	return true
@@ -156,7 +156,7 @@ func _separate() -> void:
 				var push := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * (need - d.length()) * 0.5
 				a.position -= push
 				b.position += push
-		for bumper in bumpers:
+		for bumper: Node2D in bumpers:
 			var d: Vector2 = a.position - bumper.global_position
 			var need: float = bumper.radius() + a.radius
 			if d.length() < need:

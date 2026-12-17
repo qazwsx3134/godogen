@@ -96,7 +96,7 @@ func _draw() -> void:
 	# Shadow, shoulders (arms reach toward the arm weak points), body, head.
 	draw_circle(Vector2(0, r * 0.25), r * 1.1, Color(0, 0, 0, 0.3))
 	if phase == 1:
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			draw_line(Vector2(side * r * 0.6, 0), weak_offsets[0 if side < 0 else 1], skin.darkened(0.2), 22.0)
 	draw_circle(Vector2(0, bob), r, skin.darkened(0.25))
 	draw_circle(Vector2(0, bob - r * 0.15), r * 0.6, skin)

@@ -108,7 +108,7 @@ func _commit() -> void:
 ## Tile colour by rarity (N grey, R blue, SR purple, UR gold); -1 = empty slot (dark).
 static func apply_rarity(button: Button, rarity: int) -> void:
 	var face: Color = Color(0.2, 0.23, 0.35) if rarity < 0 else Armory.RARITY_COLORS[rarity].darkened(0.25)
-	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		var box := StyleBoxFlat.new()
 		box.bg_color = face.lightened(0.1) if state.begins_with("hover") else face
 		box.border_color = face.darkened(0.5)
