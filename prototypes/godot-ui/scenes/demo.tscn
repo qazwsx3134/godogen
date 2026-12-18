@@ -30,6 +30,12 @@
 [ext_resource type="Texture2D" path="res://assets/items/shovel_01.png" id="29_itma0"]
 [ext_resource type="Texture2D" path="res://assets/items/katana_01.png" id="30_0wqbi"]
 
+[sub_resource type="ButtonGroup" id="ButtonGroup_motion"]
+resource_local_to_scene = false
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_reduce"]
+resource_local_to_scene = false
+
 [node name="Demo" type="Control" unique_id=472813729]
 layout_mode = 3
 anchors_preset = 15
@@ -46,33 +52,40 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.95686275, 0.8901961, 0.7607843, 1)
 
-[node name="Center" type="CenterContainer" parent="." unique_id=1902305200]
+[node name="Stage" type="VBoxContainer" parent="."]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_bottom = -205.0
+alignment = 1
 
-[node name="Columns" type="HBoxContainer" parent="Center" unique_id=1951712695]
+[node name="Columns" type="HFlowContainer" parent="Stage"]
 layout_mode = 2
-theme_override_constants/separation = 64
+theme_override_constants/h_separation = 64
+theme_override_constants/v_separation = 24
+alignment = 1
 
-[node name="Title" type="VBoxContainer" parent="Center/Columns" unique_id=782655453]
+[node name="Title" type="VBoxContainer" parent="Stage/Columns" unique_id=782655453]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 script = ExtResource("2_6abv7")
 appear_sound = ExtResource("3_k1mpm")
 
-[node name="TitleLabel" type="Label" parent="Center/Columns/Title" unique_id=803446205]
+[node name="TitleLabel" type="Label" parent="Stage/Columns/Title" unique_id=803446205]
 layout_mode = 2
 theme_type_variation = &"Title"
 text = "GODOT UI"
 horizontal_alignment = 1
 
-[node name="Bag" type="Button" parent="Center/Columns/Title" unique_id=1208500778 instance=ExtResource("4_ydix6")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 56)
+[node name="Actions" type="HBoxContainer" parent="Stage/Columns/Title"]
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_constants/separation = 12
+
+[node name="Bag" parent="Stage/Columns/Title/Actions" unique_id=1208500778 instance=ExtResource("4_ydix6")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(114, 56)
+layout_mode = 2
 offset_transform_enabled = true
 theme = ExtResource("1_7hm0d")
 text = "Bag"
@@ -80,51 +93,43 @@ script = ExtResource("6_f1hw0")
 hover_sound = ExtResource("7_18vu0")
 press_sound = ExtResource("8_hj0bg")
 
-[node name="MenuToggle" type="Button" parent="Center/Columns/Title" unique_id=956248059 instance=ExtResource("4_ydix6")]
+[node name="MenuToggle" parent="Stage/Columns/Title/Actions" unique_id=956248059 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 56)
+custom_minimum_size = Vector2(114, 56)
 layout_mode = 2
-size_flags_horizontal = 4
 offset_transform_enabled = true
 theme = ExtResource("1_7hm0d")
 text = "Menu"
 script = ExtResource("6_f1hw0")
-shadow_dir = 1
 hover_sound = ExtResource("7_18vu0")
 press_sound = ExtResource("8_hj0bg")
 
-[node name="Long" type="Button" parent="Center/Columns/Title" unique_id=1130288723 instance=ExtResource("4_ydix6")]
+[node name="Draw" parent="Stage/Columns/Title" unique_id=319600953 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(286, 0)
+custom_minimum_size = Vector2(240, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme = ExtResource("1_7hm0d")
-text = "Fantasy showcase"
-script = ExtResource("6_f1hw0")
-hover_sound = ExtResource("7_18vu0")
-press_sound = ExtResource("8_hj0bg")
-
-[node name="Draw" type="Button" parent="Center/Columns/Title" unique_id=319600953 instance=ExtResource("4_ydix6")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 64)
-layout_mode = 2
-size_flags_horizontal = 4
-offset_transform_enabled = true
-theme = ExtResource("1_7hm0d")
+theme_type_variation = &"PrimaryButton"
 text = "Draw Card"
 script = ExtResource("6_f1hw0")
-shadow_dir = 2
 hover_sound = ExtResource("7_18vu0")
 press_sound = ExtResource("8_hj0bg")
 
-[node name="Score" type="VBoxContainer" parent="Center/Columns" unique_id=100279879]
+[node name="Score" type="VBoxContainer" parent="Stage/Columns" unique_id=100279879]
 custom_minimum_size = Vector2(154, 0)
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Counter" type="Label" parent="Center/Columns/Score" unique_id=667119958]
+[node name="ScoreLabel" type="Label" parent="Stage/Columns/Score"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Score"
+horizontal_alignment = 1
+
+[node name="Counter" type="Label" parent="Stage/Columns/Score" unique_id=667119958]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Number"
@@ -132,16 +137,15 @@ text = "0"
 horizontal_alignment = 1
 script = ExtResource("8_18vu0")
 
-[node name="Plus" type="Button" parent="Center/Columns/Score" unique_id=456268037 instance=ExtResource("4_ydix6")]
+[node name="Plus" parent="Stage/Columns/Score" unique_id=456268037 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 54)
 layout_mode = 2
 size_flags_horizontal = 4
 offset_transform_enabled = true
 theme = ExtResource("1_7hm0d")
 text = "+1"
-custom_minimum_size = Vector2(112, 54)
 script = ExtResource("6_f1hw0")
-shadow_dir = 2
 hover_sound = ExtResource("7_18vu0")
 press_sound = ExtResource("8_hj0bg")
 
@@ -174,7 +178,7 @@ unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0, 0, 0, 0.45)
+color = Color(0.25, 0.15, 0.08, 0.5)
 
 [node name="Center" type="CenterContainer" parent="Overlay" unique_id=1707411989]
 layout_mode = 0
@@ -184,12 +188,12 @@ mouse_filter = 2
 
 [node name="Menu" type="PanelContainer" parent="Overlay/Center" unique_id=1822481656]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 
 [node name="Items" type="VBoxContainer" parent="Overlay/Center/Menu" unique_id=454111649]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 script = ExtResource("2_6abv7")
 trigger = 1
 anim_type = 1
@@ -203,34 +207,107 @@ text = "Settings"
 [node name="AutoTween" type="Node" parent="Overlay/Center/Menu/Items/MenuHead" unique_id=1535942041]
 script = ExtResource("11_ssbcb")
 
-[node name="Audio" type="Button" parent="Overlay/Center/Menu/Items" unique_id=398925835 instance=ExtResource("4_ydix6")]
+[node name="MotionLabel" type="Label" parent="Overlay/Center/Menu/Items"]
 layout_mode = 2
+text = "Motion"
+
+[node name="MotionStyle" type="HBoxContainer" parent="Overlay/Center/Menu/Items"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Playful" parent="Overlay/Center/Menu/Items/MotionStyle" instance=ExtResource("4_ydix6")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 theme = ExtResource("1_7hm0d")
-text = "Motion: Casual"
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_motion")
+text = "Playful"
 script = ExtResource("6_f1hw0")
-shadow_dir = 2
 hover_sound = ExtResource("7_18vu0")
 press_sound = ExtResource("8_hj0bg")
 
-[node name="Video" type="Button" parent="Overlay/Center/Menu/Items" unique_id=379684004 instance=ExtResource("4_ydix6")]
+[node name="Refined" parent="Overlay/Center/Menu/Items/MotionStyle" instance=ExtResource("4_ydix6")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 theme = ExtResource("1_7hm0d")
-text = "Reduce motion: Off"
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_motion")
+text = "Refined"
 script = ExtResource("6_f1hw0")
-shadow_dir = 2
 hover_sound = ExtResource("7_18vu0")
 press_sound = ExtResource("8_hj0bg")
 
-[node name="Back" type="Button" parent="Overlay/Center/Menu/Items" unique_id=436665308 instance=ExtResource("4_ydix6")]
+[node name="ReduceLabel" type="Label" parent="Overlay/Center/Menu/Items"]
+layout_mode = 2
+text = "Reduce motion"
+
+[node name="ReduceMotion" type="HBoxContainer" parent="Overlay/Center/Menu/Items"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ReduceOff" parent="Overlay/Center/Menu/Items/ReduceMotion" instance=ExtResource("4_ydix6")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_reduce")
+text = "Off"
+script = ExtResource("6_f1hw0")
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
+
+[node name="ReduceOn" parent="Overlay/Center/Menu/Items/ReduceMotion" instance=ExtResource("4_ydix6")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_reduce")
+text = "On"
+script = ExtResource("6_f1hw0")
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
+
+[node name="Footer" type="HBoxContainer" parent="Overlay/Center/Menu/Items"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Long" parent="Overlay/Center/Menu/Items/Footer" unique_id=1130288723 instance=ExtResource("4_ydix6")]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 theme = ExtResource("1_7hm0d")
-text = "Back"
+text = "Fantasy style"
 script = ExtResource("6_f1hw0")
-shadow_dir = 2
+hover_sound = ExtResource("7_18vu0")
+press_sound = ExtResource("8_hj0bg")
+
+[node name="Back" parent="Overlay/Center/Menu/Items/Footer" unique_id=436665308 instance=ExtResource("4_ydix6")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+offset_transform_enabled = true
+theme = ExtResource("1_7hm0d")
+text = "Close"
+script = ExtResource("6_f1hw0")
 hover_sound = ExtResource("7_18vu0")
 press_sound = ExtResource("8_hj0bg")
 
@@ -249,7 +326,7 @@ close_sound = ExtResource("13_kxneo")
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0, 0, 0, 0.45)
+color = Color(0.25, 0.15, 0.08, 0.5)
 
 [node name="Center" type="CenterContainer" parent="BagOverlay" unique_id=1639265419]
 layout_mode = 0

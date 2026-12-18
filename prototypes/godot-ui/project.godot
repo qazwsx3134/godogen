@@ -14,6 +14,10 @@ config/name="godot-ui"
 run/main_scene="res://scenes/demo.tscn"
 config/features=PackedStringArray("4.7")
 
+[autoload]
+
+UiScale="*res://scripts/screen_fit.gd"
+
 [display]
 
 window/size/viewport_width=1280
@@ -24,14 +28,6 @@ window/stretch/aspect="expand"
 [gui]
 
 common/show_focus_state_on_pointer_event=0
-
-[internationalization]
-
-locale/translations=PackedStringArray("res://assets/zh_TW.po")
-
-[rendering]
-
-textures/canvas_textures/default_texture_filter=0
 
 [input]
 
@@ -49,3 +45,11 @@ ui_cancel={
 , Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":1,"pressure":0.0,"pressed":false,"script":null)
 ]
 }
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://assets/zh_TW.po")
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0

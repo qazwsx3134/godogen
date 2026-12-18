@@ -4,6 +4,6 @@ extends JuicyButton
 
 
 func _init() -> void:
-	hover_sound = preload("res://assets/sfx/hover.ogg")
+	hover_sound = preload("res://assets/sfx/drop_003.ogg")
 	unhover_sound = preload("res://assets/sfx/unhover.ogg")
 	press_sound = preload("res://assets/sfx/press.ogg")

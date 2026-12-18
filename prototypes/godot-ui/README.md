@@ -51,7 +51,7 @@
 - `assets/fonts/`：Noto Serif TC Bold 與 Noto Sans TC Medium 的子集（SIL OFL 1.1），來源、雜湊與重裁指令見 `assets/fonts/SOURCE.md`
 - `assets/kenney/prompts/*.png`：Kenney Input Prompts 1.5A 的 `Double`（128 px）Enter、Esc、Xbox A、B，CC0
 - `assets/kenney/gradient-radial.png`：Kenney Development Essentials 1.1，CC0，奇幻示範的背景光暈
-- `assets/sfx/*.ogg`：選低頻、不尖銳的（頻譜重心約 200～800Hz）。Kenney UI Audio `rollover6`→hover；Impact Sounds `impactSoft_medium_000`→unhover；Interface Sounds 1.0 `bong_001`→press、`drop_002`→appear、`maximize_008`／`minimize_008`→overlay 開關、`drop_004`／`confirmation_001`→抽牌／出牌。皆 CC0，來源 `D:\repo\game-sound`
+- `assets/sfx/*.ogg`：選低頻、不尖銳的（頻譜重心約 200～800Hz）。Impact Sounds `impactSoft_medium_000`→unhover；Interface Sounds 1.0 `drop_003`→hover（`scripts/juicy_button.gd`、`scripts/card.gd`）、`bong_001`→press、`drop_002`→appear、`maximize_008`／`minimize_008`→overlay 開關、`drop_004`／`confirmation_001`→抽牌／出牌。皆 CC0，來源 `D:\repo\game-sound`
 
 背包道具格使用 Kenney UI Audio 的 `assets/sfx/rollover2.ogg`。要換音效，先把音檔放進專案的 `assets/sfx/`，再開啟 `scenes/item_slot.tscn`。選根節點 `ItemSlot`，把音檔拖到 Inspector 的 **Hover Sound**，存檔即可更新使用該場景的道具格。程式預設值在 `scripts/item_slot.gd` 的 `hover_sound`。
 

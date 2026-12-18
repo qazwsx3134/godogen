@@ -1,15 +1,19 @@
 extends RefCounted
-## The two showcases share the same runtime preferences.
-static func connect_buttons(profile: Button, reduced: Button) -> void:
-	profile.pressed.connect(func():
-		UiAnim.profile = UiAnim.Profile.PREMIUM if UiAnim.profile == UiAnim.Profile.CASUAL else UiAnim.Profile.CASUAL
-		refresh(profile, reduced))
-	reduced.pressed.connect(func():
-		UiAnim.motion_scale = 1.0 if UiAnim.motion_scale == 0.0 else 0.0
-		refresh(profile, reduced))
-	refresh(profile, reduced)
+## 兩套示範共用的動態偏好：動態語氣（活潑／沉穩）與減少動態（關／開）。
+## 每個設定是一組分段按鈕（toggle＋ButtonGroup）：標籤在旁邊，選中的那段就是目前狀態。
+static func connect_segments(playful: Button, refined: Button, reduce_off: Button, reduce_on: Button) -> void:
+	playful.toggled.connect(func(on: bool): if on: UiAnim.profile = UiAnim.Profile.CASUAL)
+	refined.toggled.connect(func(on: bool): if on: UiAnim.profile = UiAnim.Profile.PREMIUM)
+	reduce_off.toggled.connect(func(on: bool): if on: UiAnim.motion_scale = 1.0)
+	reduce_on.toggled.connect(func(on: bool): if on: UiAnim.motion_scale = 0.0)
+	refresh(playful, refined, reduce_off, reduce_on)
 
 
-static func refresh(profile: Button, reduced: Button) -> void:
-	profile.text = "Motion: Casual" if UiAnim.profile == UiAnim.Profile.CASUAL else "Motion: Premium"
-	reduced.text = "Reduce motion: On" if UiAnim.motion_scale == 0.0 else "Reduce motion: Off"
+## 依目前的設定標出選中那段（不觸發 toggled）。換示範場景後兩邊的狀態一致。
+static func refresh(playful: Button, refined: Button, reduce_off: Button, reduce_on: Button) -> void:
+	var casual := UiAnim.profile == UiAnim.Profile.CASUAL
+	var reduced := UiAnim.motion_scale == 0.0
+	playful.set_pressed_no_signal(casual)
+	refined.set_pressed_no_signal(not casual)
+	reduce_off.set_pressed_no_signal(not reduced)
+	reduce_on.set_pressed_no_signal(reduced)

@@ -30,9 +30,10 @@ loot_pool = Array[Texture2D]([ExtResource("3_5mlvw"), ExtResource("4_jc13p"), Ex
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Header" type="HBoxContainer" parent="VBox" unique_id=1771626504]
+[node name="Header" type="HFlowContainer" parent="VBox" unique_id=1771626504]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
 
 [node name="BagIcon" type="TextureRect" parent="VBox/Header" unique_id=2025408064]
 custom_minimum_size = Vector2(48, 48)
@@ -47,19 +48,23 @@ size_flags_horizontal = 3
 theme_type_variation = &"Heading"
 text = "Backpack"
 
-[node name="Loot" parent="VBox/Header" unique_id=1208500778 instance=ExtResource("16_nrd71")]
+[node name="Actions" type="HBoxContainer" parent="VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 10
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="Loot" parent="VBox/Header/Actions" unique_id=1208500778 instance=ExtResource("16_nrd71")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 text = "Loot"
-shadow_dir = 2
 
-[node name="Close" parent="VBox/Header" unique_id=1754161938 instance=ExtResource("16_nrd71")]
+[node name="Close" parent="VBox/Header/Actions" unique_id=1754161938 instance=ExtResource("16_nrd71")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 text = "Close"
-shadow_dir = 2
 
 [node name="Grid" type="GridContainer" parent="VBox" unique_id=285792687]
 unique_name_in_owner = true
@@ -142,3 +147,11 @@ layout_mode = 2
 
 [node name="Slot23" parent="VBox/Grid" unique_id=2043027114 instance=ExtResource("19_rj052")]
 layout_mode = 2
+
+[node name="Hint" type="Label" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Pick an item, then pick a slot to move it."
+autowrap_mode = 3

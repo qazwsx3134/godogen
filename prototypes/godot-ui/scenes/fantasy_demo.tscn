@@ -20,8 +20,15 @@
 [ext_resource type="Texture2D" path="res://assets/kenney/prompts/xbox_button_a.png" id="21_tf2bu"]
 [ext_resource type="Texture2D" path="res://assets/kenney/prompts/keyboard_escape.png" id="22_0lxhy"]
 [ext_resource type="Texture2D" path="res://assets/kenney/prompts/xbox_button_b.png" id="23_d83ja"]
+[ext_resource type="Script" path="res://scripts/safe_area.gd" id="24_safe"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_5ru74"]
+resource_local_to_scene = false
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_motion"]
+resource_local_to_scene = false
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_reduce"]
 resource_local_to_scene = false
 
 [node name="FantasyDemo" type="Control" unique_id=1522938669]
@@ -50,39 +57,57 @@ mouse_filter = 2
 texture = ExtResource("3_e31xg")
 expand_mode = 1
 
-[node name="Margin" type="MarginContainer" parent="." unique_id=475215345]
+[node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/margin_left = 120
-theme_override_constants/margin_top = 48
-theme_override_constants/margin_right = 120
-theme_override_constants/margin_bottom = 40
+follow_focus = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
-[node name="Layout" type="VBoxContainer" parent="Margin" unique_id=1012924174]
+[node name="Margin" type="MarginContainer" parent="Scroll" unique_id=475215345]
 layout_mode = 2
-theme_override_constants/separation = 36
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 64
+
+[node name="Layout" type="VBoxContainer" parent="Scroll/Margin" unique_id=1012924174]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 28
 script = ExtResource("4_kupmr")
 appear_sound = ExtResource("5_v5wup")
 
-[node name="Quest" type="PanelContainer" parent="Margin/Layout" unique_id=901125132]
-custom_minimum_size = Vector2(620, 0)
+[node name="QuestRow" type="HBoxContainer" parent="Scroll/Margin/Layout"]
 layout_mode = 2
-size_flags_horizontal = 4
+alignment = 1
+
+[node name="SpacerL" type="Control" parent="Scroll/Margin/Layout/QuestRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Quest" type="PanelContainer" parent="Scroll/Margin/Layout/QuestRow" unique_id=901125132]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
 theme_type_variation = &"FantasyPanel"
 
-[node name="Body" type="VBoxContainer" parent="Margin/Layout/Quest" unique_id=960300568]
+[node name="Body" type="VBoxContainer" parent="Scroll/Margin/Layout/QuestRow/Quest" unique_id=960300568]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="Title" type="Label" parent="Margin/Layout/Quest/Body" unique_id=1785685117]
+[node name="Title" type="Label" parent="Scroll/Margin/Layout/QuestRow/Quest/Body" unique_id=1785685117]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PanelTitle"
 text = "Quest"
 horizontal_alignment = 1
 
-[node name="Description" type="Label" parent="Margin/Layout/Quest/Body" unique_id=2010349154]
+[node name="Description" type="Label" parent="Scroll/Margin/Layout/QuestRow/Quest/Body" unique_id=2010349154]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Label"
@@ -91,143 +116,139 @@ Return for a bountiful reward!"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Accept" parent="Margin/Layout/Quest/Body" unique_id=1455128973 instance=ExtResource("6_xs80i")]
+[node name="Accept" parent="Scroll/Margin/Layout/QuestRow/Quest/Body" unique_id=1455128973 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(220, 56)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Accept quest"
-shadow_dir = 2
 
-[node name="Row" type="HBoxContainer" parent="Margin/Layout" unique_id=220171828]
+[node name="SpacerR" type="Control" parent="Scroll/Margin/Layout/QuestRow"]
 layout_mode = 2
-theme_override_constants/separation = 56
+size_flags_horizontal = 3
+
+[node name="Row" type="HFlowContainer" parent="Scroll/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/h_separation = 56
+theme_override_constants/v_separation = 28
 alignment = 1
 
-[node name="Inventory" type="PanelContainer" parent="Margin/Layout/Row" unique_id=826970293]
+[node name="Inventory" type="PanelContainer" parent="Scroll/Margin/Layout/Row" unique_id=826970293]
 layout_mode = 2
 size_flags_vertical = 0
 theme_type_variation = &"FantasyPanel"
 
-[node name="Body" type="VBoxContainer" parent="Margin/Layout/Row/Inventory" unique_id=212821049]
+[node name="Body" type="VBoxContainer" parent="Scroll/Margin/Layout/Row/Inventory" unique_id=212821049]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="Margin/Layout/Row/Inventory/Body" unique_id=236018847]
+[node name="Title" type="Label" parent="Scroll/Margin/Layout/Row/Inventory/Body" unique_id=236018847]
 layout_mode = 2
 theme_type_variation = &"PanelHeader"
 text = "Inventory"
 horizontal_alignment = 1
 
-[node name="Slots" type="HBoxContainer" parent="Margin/Layout/Row/Inventory/Body" unique_id=247700160]
+[node name="Slots" type="HBoxContainer" parent="Scroll/Margin/Layout/Row/Inventory/Body" unique_id=247700160]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 script = ExtResource("4_kupmr")
 delay_between_element = 0.05
 
-[node name="Sword" parent="Margin/Layout/Row/Inventory/Body/Slots" unique_id=1875165362 instance=ExtResource("8_iymf7")]
+[node name="Sword" parent="Scroll/Margin/Layout/Row/Inventory/Body/Slots" unique_id=1875165362 instance=ExtResource("8_iymf7")]
 layout_mode = 2
 button_pressed = true
 button_group = SubResource("ButtonGroup_5ru74")
 icon = ExtResource("9_04sup")
 
-[node name="Count" parent="Margin/Layout/Row/Inventory/Body/Slots/Sword" index="0" unique_id=821946645]
+[node name="Count" parent="Scroll/Margin/Layout/Row/Inventory/Body/Slots/Sword" index="0" unique_id=821946645]
 text = "3"
 
-[node name="Book" parent="Margin/Layout/Row/Inventory/Body/Slots" unique_id=881172711 instance=ExtResource("8_iymf7")]
+[node name="Book" parent="Scroll/Margin/Layout/Row/Inventory/Body/Slots" unique_id=881172711 instance=ExtResource("8_iymf7")]
 layout_mode = 2
 button_group = SubResource("ButtonGroup_5ru74")
 icon = ExtResource("11_c3fa3")
 
-[node name="Crystal" parent="Margin/Layout/Row/Inventory/Body/Slots" unique_id=709576398 instance=ExtResource("8_iymf7")]
+[node name="Crystal" parent="Scroll/Margin/Layout/Row/Inventory/Body/Slots" unique_id=709576398 instance=ExtResource("8_iymf7")]
 layout_mode = 2
 button_group = SubResource("ButtonGroup_5ru74")
 icon = ExtResource("12_sxxlr")
 
-[node name="Side" type="VBoxContainer" parent="Margin/Layout/Row" unique_id=83764446]
+[node name="Side" type="VBoxContainer" parent="Scroll/Margin/Layout/Row" unique_id=83764446]
 layout_mode = 2
-theme_override_constants/separation = 28
+theme_override_constants/separation = 24
 
-[node name="Location" type="HBoxContainer" parent="Margin/Layout/Row/Side" unique_id=490452531]
+[node name="Location" type="HBoxContainer" parent="Scroll/Margin/Layout/Row/Side" unique_id=490452531]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Left" type="NinePatchRect" parent="Margin/Layout/Row/Side/Location" unique_id=1478491591]
-custom_minimum_size = Vector2(150, 18)
+[node name="Left" type="NinePatchRect" parent="Scroll/Margin/Layout/Row/Side/Location" unique_id=1478491591]
+custom_minimum_size = Vector2(72, 18)
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 texture = ExtResource("13_6php7")
 patch_margin_right = 22
 
-[node name="Text" type="VBoxContainer" parent="Margin/Layout/Row/Side/Location" unique_id=586193755]
+[node name="Text" type="VBoxContainer" parent="Scroll/Margin/Layout/Row/Side/Location" unique_id=586193755]
 layout_mode = 2
 theme_override_constants/separation = -4
 alignment = 1
 
-[node name="Caption" type="Label" parent="Margin/Layout/Row/Side/Location/Text" unique_id=1930500351]
+[node name="Caption" type="Label" parent="Scroll/Margin/Layout/Row/Side/Location/Text" unique_id=1930500351]
 layout_mode = 2
 theme_type_variation = &"BannerSmall"
 text = "Location discovered"
 horizontal_alignment = 1
 
-[node name="Place" type="Label" parent="Margin/Layout/Row/Side/Location/Text" unique_id=304056249]
+[node name="Place" type="Label" parent="Scroll/Margin/Layout/Row/Side/Location/Text" unique_id=304056249]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BannerBig"
 text = "Mystic Vale"
 horizontal_alignment = 1
 
-[node name="Right" type="NinePatchRect" parent="Margin/Layout/Row/Side/Location" unique_id=337739105]
-custom_minimum_size = Vector2(150, 18)
+[node name="Right" type="NinePatchRect" parent="Scroll/Margin/Layout/Row/Side/Location" unique_id=337739105]
+custom_minimum_size = Vector2(72, 18)
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 texture = ExtResource("14_shspj")
 patch_margin_left = 22
 
-[node name="Menu" type="VBoxContainer" parent="Margin/Layout/Row/Side" unique_id=830919115]
+[node name="Menu" type="VBoxContainer" parent="Scroll/Margin/Layout/Row/Side" unique_id=830919115]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 script = ExtResource("4_kupmr")
 anim_type = 1
 delay_between_element = 0.06
 
-[node name="Continue" parent="Margin/Layout/Row/Side/Menu" unique_id=2054341655 instance=ExtResource("6_xs80i")]
+[node name="Continue" parent="Scroll/Margin/Layout/Row/Side/Menu" unique_id=2054341655 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 52)
 layout_mode = 2
-size_flags_horizontal = 4
 theme_type_variation = &"OutlineButton"
-text = "Card table"
-shadow_dir = 2
+text = "Parchment style"
 
-[node name="NewGame" parent="Margin/Layout/Row/Side/Menu" unique_id=1404690225 instance=ExtResource("6_xs80i")]
+[node name="NewGame" parent="Scroll/Margin/Layout/Row/Side/Menu" unique_id=1404690225 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 52)
 layout_mode = 2
-size_flags_horizontal = 4
 theme_type_variation = &"TextButton"
-text = "Reset preview"
-shadow_dir = 2
+text = "Start over"
 
-[node name="Shadow" parent="Margin/Layout/Row/Side/Menu/NewGame" index="0" unique_id=1203882103]
+[node name="Shadow" parent="Scroll/Margin/Layout/Row/Side/Menu/NewGame" index="0" unique_id=1203882103]
 visible = false
-offset_top = 6.0
-offset_bottom = 6.0
 
-[node name="Options" parent="Margin/Layout/Row/Side/Menu" unique_id=1515842205 instance=ExtResource("6_xs80i")]
+[node name="Options" parent="Scroll/Margin/Layout/Row/Side/Menu" unique_id=1515842205 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 52)
 layout_mode = 2
-size_flags_horizontal = 4
 theme_type_variation = &"TextButton"
 text = "Options"
-shadow_dir = 2
 
-[node name="Shadow" parent="Margin/Layout/Row/Side/Menu/Options" index="0" unique_id=1203882103]
+[node name="Shadow" parent="Scroll/Margin/Layout/Row/Side/Menu/Options" index="0" unique_id=1203882103]
 visible = false
-offset_top = 6.0
-offset_bottom = 6.0
 
 [node name="SettingsModal" type="Control" parent="." unique_id=373141610]
 unique_name_in_owner = true
@@ -252,13 +273,12 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="SettingsModal/Center" unique_id=909484423]
-custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
-theme_type_variation = &"FantasyPanel"
+theme_type_variation = &"FantasyModalPanel"
 
 [node name="Body" type="VBoxContainer" parent="SettingsModal/Center/Panel" unique_id=640003549]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="SettingsModal/Center/Panel/Body" unique_id=1798124186]
 layout_mode = 2
@@ -266,39 +286,89 @@ theme_type_variation = &"PanelTitle"
 text = "Options"
 horizontal_alignment = 1
 
-[node name="MotionStyle" parent="SettingsModal/Center/Panel/Body" unique_id=1693929415 instance=ExtResource("6_xs80i")]
-unique_name_in_owner = true
+[node name="MotionLabel" type="Label" parent="SettingsModal/Center/Panel/Body"]
 layout_mode = 2
-theme_type_variation = &"OutlineButton"
-text = "Motion: Casual"
+text = "Motion"
 
-[node name="ReduceMotion" parent="SettingsModal/Center/Panel/Body" unique_id=585605552 instance=ExtResource("6_xs80i")]
-unique_name_in_owner = true
+[node name="MotionStyle" type="HBoxContainer" parent="SettingsModal/Center/Panel/Body"]
 layout_mode = 2
-theme_type_variation = &"OutlineButton"
-text = "Reduce motion: Off"
+theme_override_constants/separation = 8
+
+[node name="Playful" parent="SettingsModal/Center/Panel/Body/MotionStyle" instance=ExtResource("6_xs80i")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_motion")
+text = "Playful"
+
+[node name="Refined" parent="SettingsModal/Center/Panel/Body/MotionStyle" instance=ExtResource("6_xs80i")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_motion")
+text = "Refined"
+
+[node name="ReduceLabel" type="Label" parent="SettingsModal/Center/Panel/Body"]
+layout_mode = 2
+text = "Reduce motion"
+
+[node name="ReduceMotion" type="HBoxContainer" parent="SettingsModal/Center/Panel/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ReduceOff" parent="SettingsModal/Center/Panel/Body/ReduceMotion" instance=ExtResource("6_xs80i")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_reduce")
+text = "Off"
+
+[node name="ReduceOn" parent="SettingsModal/Center/Panel/Body/ReduceMotion" instance=ExtResource("6_xs80i")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_reduce")
+text = "On"
 
 [node name="Back" parent="SettingsModal/Center/Panel/Body" unique_id=1054794365 instance=ExtResource("6_xs80i")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Back"
+text = "Close"
 
-[node name="Hints" type="HBoxContainer" parent="." unique_id=162626961]
-unique_name_in_owner = true
+[node name="SafeArea" type="MarginContainer" parent="."]
 layout_mode = 0
-anchor_left = 1.0
-anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -420.0
-offset_top = -64.0
-offset_right = -28.0
-offset_bottom = -24.0
+mouse_filter = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+script = ExtResource("24_safe")
+
+[node name="Hints" type="HBoxContainer" parent="SafeArea" unique_id=162626961]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8
 mouse_filter = 2
 theme_override_constants/separation = 8
-alignment = 2
 
-[node name="ConfirmIcon" type="TextureRect" parent="Hints" unique_id=555546919 node_paths=PackedStringArray("hide_with")]
+[node name="ConfirmIcon" type="TextureRect" parent="SafeArea/Hints" unique_id=555546919 node_paths=PackedStringArray("hide_with")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
@@ -307,16 +377,16 @@ keyboard_icon = ExtResource("20_5ru74")
 gamepad_icon = ExtResource("21_tf2bu")
 hide_with = [NodePath("../ConfirmLabel")]
 
-[node name="ConfirmLabel" type="Label" parent="Hints" unique_id=1194839284]
+[node name="ConfirmLabel" type="Label" parent="SafeArea/Hints" unique_id=1194839284]
 layout_mode = 2
 theme_type_variation = &"BannerSmall"
 text = "Select"
 
-[node name="Gap" type="Control" parent="Hints" unique_id=983726678]
+[node name="Gap" type="Control" parent="SafeArea/Hints" unique_id=983726678]
 custom_minimum_size = Vector2(16, 0)
 layout_mode = 2
 
-[node name="CancelIcon" type="TextureRect" parent="Hints" unique_id=123308134 node_paths=PackedStringArray("hide_with")]
+[node name="CancelIcon" type="TextureRect" parent="SafeArea/Hints" unique_id=123308134 node_paths=PackedStringArray("hide_with")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
@@ -325,13 +395,11 @@ keyboard_icon = ExtResource("22_0lxhy")
 gamepad_icon = ExtResource("23_d83ja")
 hide_with = [NodePath("../CancelLabel")]
 
-[node name="CancelLabel" type="Label" parent="Hints" unique_id=480095491]
+[node name="CancelLabel" type="Label" parent="SafeArea/Hints" unique_id=480095491]
 layout_mode = 2
 theme_type_variation = &"BannerSmall"
 text = "Back"
 
-[editable path="Margin/Layout/Row/Inventory/Body/Slots/Sword"]
-[editable path="Margin/Layout/Row/Inventory/Body/Slots/Book"]
-[editable path="Margin/Layout/Row/Inventory/Body/Slots/Crystal"]
-[editable path="Margin/Layout/Row/Side/Menu/NewGame"]
-[editable path="Margin/Layout/Row/Side/Menu/Options"]
+[editable path="Scroll/Margin/Layout/Row/Inventory/Body/Slots/Sword"]
+[editable path="Scroll/Margin/Layout/Row/Side/Menu/NewGame"]
+[editable path="Scroll/Margin/Layout/Row/Side/Menu/Options"]

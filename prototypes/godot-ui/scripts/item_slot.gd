@@ -32,6 +32,11 @@ func set_item(tex: Texture2D, n: int) -> void:
 		_kick(Vector2(1.25, 0.8), 0.0)
 
 
+## 沒選起東西就點空格：壓一下彈回，表示「收到了，但這格沒有東西」。
+func nudge() -> void:
+	_kick(Vector2(1.1, 0.9), 0.0)
+
+
 func set_selected(on: bool) -> void:
 	_selected = on
 	queue_redraw()

@@ -9,20 +9,11 @@ msgstr "背包"
 msgid "Menu"
 msgstr "選單"
 
-msgid "Fantasy showcase"
-msgstr "奇幻介面展示"
-
 msgid "Draw Card"
 msgstr "抽牌"
 
 msgid "Settings"
 msgstr "設定"
-
-msgid "Audio"
-msgstr "音效"
-
-msgid "Video"
-msgstr "畫面"
 
 msgid "Back"
 msgstr "返回"
@@ -54,26 +45,8 @@ msgstr "發現新地點"
 msgid "Mystic Vale"
 msgstr "秘境山谷"
 
-msgid "Card table"
-msgstr "回到牌桌"
-
-msgid "Reset preview"
-msgstr "重設展示"
-
 msgid "Options"
 msgstr "偏好設定"
-
-msgid "Motion: Casual"
-msgstr "動態・活潑"
-
-msgid "Motion: Premium"
-msgstr "動態・沉穩"
-
-msgid "Reduce motion: Off"
-msgstr "減少動態・關"
-
-msgid "Reduce motion: On"
-msgstr "減少動態・開"
 
 msgid "Select"
 msgstr "選取"
@@ -84,3 +57,74 @@ msgstr "已接受委託"
 msgid "Quest — in progress"
 msgstr "委託進行中"
 
+msgid "Fantasy style"
+msgstr "奇幻風格"
+
+msgid "Parchment style"
+msgstr "羊皮紙風格"
+
+msgid "Start over"
+msgstr "重新開始"
+
+msgid "Score"
+msgstr "分數"
+
+msgid "Motion"
+msgstr "動態"
+
+msgid "Playful"
+msgstr "活潑"
+
+msgid "Refined"
+msgstr "沉穩"
+
+msgid "Reduce motion"
+msgstr "減少動態"
+
+msgid "Off"
+msgstr "關"
+
+msgid "On"
+msgstr "開"
+
+msgid "Pick an item, then pick a slot to move it."
+msgstr "先點選道具，再點要放的格子。"
+
+msgid "Pick a slot to place it. Pick it again to cancel."
+msgstr "點一格放下，再點一次取消。"
+
+msgid "Backpack is full."
+msgstr "背包滿了。"
+
+msgid "Nothing here. Pick an item first."
+msgstr "這格是空的，先點選道具。"
+
+msgid "Strike"
+msgstr "重擊"
+
+msgid "Deal 6 damage."
+msgstr "造成 6 點傷害。"
+
+msgid "Defend"
+msgstr "防禦"
+
+msgid "Gain 5 block."
+msgstr "獲得 5 點格擋。"
+
+msgid "Fireball"
+msgstr "火球"
+
+msgid "Deal 12 damage."
+msgstr "造成 12 點傷害。"
+
+msgid "Heal"
+msgstr "治療"
+
+msgid "Restore 8 health."
+msgstr "回復 8 點生命。"
+
+msgid "Dash"
+msgstr "疾行"
+
+msgid "Draw 1 card."
+msgstr "抽 1 張牌。"
