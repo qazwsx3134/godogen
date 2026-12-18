@@ -1,11 +1,18 @@
 # godot-vfx 開發進度
 
-## 2026-12-18｜master｜收錄 Sprite Fusion／00GameDevs／PixelFX 特效製作準則與 Godot 4.7 踩坑（未提交）
+## 2026-12-18｜master｜2D／3D 分軌模組化（收錄 18 招 2D 技能特效與 `--2d`/`--3d` 同步）及 VFX 準則（未提交）
 
 - 已完成：
-  - 下載研究 Sprite Fusion MIT 開放原始碼特效（`slash.ts`、`lightning.ts`、`holy-light.ts`、`explosion.ts`、`black-hole.ts`、`ice.ts`）與 Hugo Duprez 的《How to make (good) pixel art effects with Claude》文章，並透過 `parallax-camp` 18 招三職技能特效實作與 Xvfb 接觸表目視驗證。
-  - 新增 `docs/VFX_CRAFT_LESSONS.md` 並於 `README.md` 建立索引：明訂強制流程（`Draft → Render → Look → Refine`）、六條防廉價視覺鐵律（雙緩衝 4 階色塊＋Bayer 抖動＋柔光暈、橢圓透視、鞭打節奏與內側殘影、三段式前搖／爆發／餘韻、地面彈跳與描邊碎石／羽毛／煙霧粒子、負空間對比），以及 4 條 Godot 4.7 GL Compatibility 實戰踩坑（`fragment()` 禁 `return`、Bayer `step(bay + 0.001, val)` 防方格雜點、獨立 RNG 粒子防 `randf()` 污染、Xvfb 實繪驗 shader）。
-- 驗證：文件更新（規劃層級）；相關 shader 與 18 招特效於 `parallax-camp` 經 Xvfb 接觸表目視與 `test_skill_vfx.gd`／`test_hunt_field.gd` 驗證。
+  - **2D／3D 明確分軌**：
+    - 2D 模組新增 `addons/godot_vfx/2d/skill_vfx/`（4 支 Sprite Fusion × 00GameDevs 著色器、獨立 RNG 彈跳粒子 `vfx_particle_burst.gd`、18 招三職編排庫 `skill_vfx_library.gd` 含地形射線貼地與 `skill_vfx_player.tscn`）。
+    - `sync.sh` 新增 `--2d`、`--3d`、`--2d-all`、`--3d-all` 四種分維同步旗標（保留 `--core` 與 `--all` 向後相容），讓 2D 與 3D 原型不再互混另一維度資源。
+    - 拆分文件為 `docs/VFX_2D.md`、`docs/VFX_3D.md` 與 `docs/VFX_CRAFT_LESSONS.md`，同步更新 `README.md`。
+  - 下載研究 Sprite Fusion MIT 開放原始碼特效（`slash.ts`、`lightning.ts`、`holy-light.ts`、`explosion.ts`、`black-hole.ts`、`ice.ts`）與文章準則，於 `docs/VFX_CRAFT_LESSONS.md` 與 `prototypes/LESSONS.md` 記下強制流程、六條視覺鐵律與 Godot 4.7 GL Compatibility 踩坑。
+- 驗證（L2，WSL Godot 4.7.stable）：
+  - `godot --headless --path prototypes/godot-vfx --editor --import --quit`：**PASS**（0 error）。
+  - `tests/test_vfx_2d_skills.gd`：**PASS**（2D 4 支 shader、18 招 6／6／6、空中貼地射線全過）。
+  - `tests/test_vfez_and_layers.gd`：**PASS**（3D 20 checks）。
+  - `bash prototypes/godot-vfx/sync.sh --check --3d one-more-rock`：**PASS**（exit 0）。
 
 ## 2026-12-01｜master｜建立統一特效庫、整併 godot-kit VFX 並新增 VFEZ／vfx.lab 分層模組（未提交）
 
