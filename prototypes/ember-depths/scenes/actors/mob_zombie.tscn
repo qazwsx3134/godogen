@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/actor3d.gd" id="1_n47xl"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-characters/character-zombie.glb" id="2_uy0ca"]
 
-[node name="Actor" type="Node3D" unique_id=862974169]
+[node name="Actor" type="Node3D" unique_id=324255961]
 script = ExtResource("1_n47xl")
 
 [node name="Model" parent="." unique_id=1396938825 instance=ExtResource("2_uy0ca")]

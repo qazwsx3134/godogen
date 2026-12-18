@@ -13,7 +13,7 @@ func _run() -> void:
 	game = root.get_node("Game")
 	game.save_path = "user://test_logic_save.json"
 	game.monument_path = "user://test_logic_monument.json"
-	game.monument = []
+	_clear_profile()
 	game.reset()
 	game.rng.seed = 42
 	_world()
@@ -23,6 +23,7 @@ func _run() -> void:
 	_stars()
 	_affixes()
 	_lives_and_save()
+	_light_roguelike()
 	DirAccess.remove_absolute(game.save_path)
 	DirAccess.remove_absolute(game.monument_path)
 	_finish("LOGIC")
@@ -159,6 +160,13 @@ func _affixes() -> void:
 	_expect(not game.reroll(common), "common gear cannot be rerolled")
 
 
+func _clear_profile() -> void:  # the autoload loaded the real profile before the test paths were set
+	game.monument = []
+	game.souls = 0
+	game.upgrades = {}
+	game.checkpoint = 1
+
+
 func _lives_and_save() -> void:
 	game.reset()
 	game.level = 9
@@ -179,9 +187,6 @@ func _lives_and_save() -> void:
 	game.pending_legacy = [{"kind": "memory", "weapon": "great", "proficiency": 150.0}]
 	game.choose_legacy(0)
 	_expect(game.prof("great") == 150, "memory: half the best proficiency")
-	game.pending_legacy = [{"kind": "gate", "floor": 4.0, "level": 7.0}]
-	game.choose_legacy(0)
-	_expect(game.stage_max == 4 and game.level == 7 and game.star_free(game.weapon_type()) == 6, "gate memory: start higher, with the star points of those levels")
 	var hp_before: int = game.max_hp()
 	var pct: float = game.stat("hp_pct")
 	game.pending_legacy = [{"kind": "bloodline", "bloodline": "sturdy"}]
@@ -198,3 +203,49 @@ func _lives_and_save() -> void:
 	game.monument = []
 	game.load_game()
 	_expect(game.monument.size() == 2, "the monument survives reloads")
+
+
+## Light roguelike: the profile (souls, upgrades, checkpoint, kept gear) outlives a death; act mechanics.
+func _light_roguelike() -> void:
+	_clear_profile()
+	game.reset()
+	game.start_life()
+	_expect(game.mods(1).is_empty() and game.mods(15) == ["traps"] and game.mods(95).size() == 3, "acts add mechanics")
+	game.complete_stage(1)
+	var after_one: int = game.souls
+	game.complete_stage(1)
+	_expect(after_one == game.floor_souls(1) and game.souls == after_one, "a floor pays souls on its first clear in a life")
+	game.stage_max = 10
+	game.complete_stage(10)
+	_expect(game.checkpoint == 11, "reaching a new act moves the checkpoint")
+	game.souls = 0
+	_expect(not game.buy_upgrade("vault"), "upgrades cost souls")
+	var item: Dictionary = game.make_item("armor", 2, 5)
+	game.add_item(item)
+	_expect(not game.toggle_keep(item), "no vault, nothing can be kept")
+	game.souls = 100
+	_expect(game.buy_upgrade("vault") and game.souls == 100 - 12 and game.upgrade_cost("vault") == 24, "buy a vault rank; the next costs more")
+	_expect(game.toggle_keep(item) and not game.toggle_keep(game.make_item("charm", 1, 5)) or game.kept_count() == 1, "one vault rank keeps one piece")
+	game.buy_upgrade("lore")
+	game.buy_upgrade("insight")
+	game.proficiency = {"great": 400}
+	game.level = 20
+	var souls: int = game.souls
+	game.fall(14)
+	_expect(game.souls == souls + 10, "a fallen life pays half its level in souls")
+	_expect(game.inventory.size() == 1 and game.inventory[0].rarity == 2 and game.inventory[0].kept, "kept gear survives the death")
+	_expect(game.prof("great") == 60, "lore keeps 15% of each proficiency")
+	_expect(game.stage == 11 and game.level == game.expected_level(11) - 2 and game.star_free(game.weapon_type()) == game.level - 1
+		and game.equipped.has("armor"), "the next life starts at the checkpoint, caught up")
+	_expect(game.pending_legacy.size() == 4, "insight: four legacy offers")
+	_expect(game.upgrades == {"vault": 1, "lore": 1, "insight": 1}, "upgrades outlive the life")
+	game.upgrades["armory"] = 1
+	var points: int = game.star_free(game.weapon_type())
+	var other: String = "great" if game.weapon_type() != "great" else "sword"
+	game.choose_start_weapon(other)
+	_expect(game.weapon_type() == other and game.star_free(other) == points and game.equipped.weapon.ilvl == 11, "armory: swap the starting weapon, star points follow")
+	game.save_profile()
+	var snapshot: Array = [game.souls, game.upgrades.duplicate(), game.checkpoint, game.monument.size()]
+	_clear_profile()
+	game.load_profile()
+	_expect([game.souls, game.upgrades, game.checkpoint, game.monument.size()] == snapshot, "profile round trip")

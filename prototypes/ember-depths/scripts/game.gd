@@ -25,7 +25,7 @@ const WEAPONS: Dictionary = {
 		"nouns": ["鍛鐵單手劍", "精鋼直劍", "銀紋長劍", "秘銀細劍"]},
 	"blades": {"name": "雙刃", "interval": 0.3, "arc": 110.0, "range": 105.0, "atk": 0.62,
 		"nouns": ["鐵製雙刃", "狼牙雙刃", "月影雙刃", "秘銀雙刃"]},
-	"great": {"name": "大劍", "interval": 0.9, "arc": 200.0, "range": 150.0, "atk": 1.75,
+	"great": {"name": "大劍", "interval": 0.9, "arc": 180.0, "range": 145.0, "atk": 1.55,
 		"nouns": ["鍛鐵大劍", "黑鋼巨劍", "斬骨大劍", "秘銀大劍"]},
 }
 const WEAPON_ORDER: Array[String] = ["sword", "blades", "great"]
@@ -103,7 +103,7 @@ const ROOMS: Dictionary = {
 	"fight": {"name": "戰鬥", "mark": "戰"},
 	"elite": {"name": "精英", "mark": "精"},
 	"treasure": {"name": "寶箱", "mark": "寶"},
-	"rest": {"name": "安全區", "mark": "憩"},
+	"rest": {"name": "營火", "mark": "火"},
 	"boss": {"name": "守層者", "mark": "王"},
 }
 const ROOM_WEIGHTS: Dictionary = {"fight": 5, "elite": 2, "treasure": 1, "rest": 1}
@@ -115,6 +115,28 @@ const BLOODLINES: Dictionary = {
 	"sturdy": {"name": "鋼鐵血脈", "stat": "hp_pct", "value": 20},
 	"keen": {"name": "會心血脈", "stat": "crit", "value": 8},
 	"prodigy": {"name": "天才血脈", "stat": "prof_gain", "value": 60},
+}
+## Act mechanics: each act after the first adds one or more twists (battle.gd / enemy.gd / player.gd read them).
+const MODS: Dictionary = {
+	"traps": {"name": "地刺", "text": "地面陷阱會週期刺出"},
+	"volley": {"name": "散射", "text": "弓手一次射三箭"},
+	"burst": {"name": "爆燃", "text": "雜魚倒下時會爆炸"},
+	"chill": {"name": "寒氣", "text": "受擊後短暫減速"},
+	"storm": {"name": "落雷", "text": "雷擊追著攀登者落下"},
+	"blink": {"name": "幻影", "text": "近戰敵人會瞬移到身邊"},
+}
+const ACT_MODS: Array = [[], ["traps"], ["volley"], ["burst"], ["chill"], ["traps", "volley"], ["storm"], ["blink"],
+	["burst", "blink"], ["storm", "traps", "chill"]]
+## Light roguelike: what the profile keeps across lives. Souls (英魂) come from clearing floors and from each
+## fallen life; the monument spends them. Options first, one small flat bonus (roguelike skill: flat boosts
+## trivialise early acts). Next rank costs cost × (rank + 1).
+const UPGRADES: Dictionary = {
+	"armory": {"name": "擇器", "text": "新一代可以選起手武器的種類", "ranks": 1, "cost": 15},
+	"vault": {"name": "保管箱", "text": "多 1 件「保管」的裝備換代時留下", "ranks": 3, "cost": 12},
+	"insight": {"name": "傳承之眼", "text": "傳承多一張可選", "ranks": 1, "cost": 30},
+	"lore": {"name": "武藝傳承", "text": "新一代保留各武器 15% 熟練度", "ranks": 3, "cost": 15},
+	"pack": {"name": "行囊", "text": "每一代多 1 顆回復結晶", "ranks": 3, "cost": 8},
+	"aegis": {"name": "英魂加護", "text": "生命 +5%", "ranks": 3, "cost": 20},
 }
 ## How much each kind is worth in xp and gold, relative to the plain enemy.
 const KILL_WEIGHT: Dictionary = {"slime": 1.0, "archer": 1.2, "brute": 3.0, "boss": 12.0}
@@ -139,13 +161,20 @@ var la_claimed: Array = []  ## floors whose last-hit reward is taken
 var generation: int = 1  ## which life this is: HP 0 ends a life and the next climber takes over
 var bloodline: String = ""  ## BLOODLINES id the life was born with, or ""
 var pending_legacy: Array = []  ## offers left by the last fallen life, until the new one picks
-var monument: Array = []  ## every fallen life (own file, never reset)
+var monument: Array = []  ## every fallen life
+## Profile (own file, never reset by a death): souls, monument upgrades, the act checkpoint.
+var souls: int = 0
+var upgrades: Dictionary = {}  ## UPGRADES id -> rank
+var checkpoint: int = 1  ## first floor of the highest act reached: a new life starts there
+var seen: Dictionary = {}  ## first-run hints already shown ("battles": fights entered, "start": left town once)
 var next_id: int = 1
 var save_path: String = "user://save.json"
 var monument_path: String = "user://monument.json"
 var rng := RandomNumberGenerator.new()
 var world: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world.json"))
 # One bag per drop kind (user rule: shuffle bags, never dice). ponytail: bags live for the session, not the save.
+var reroll_undo: Dictionary = {}  ## {"id", "affixes"} of the last reroll, so the town can take it back once
+
 var _bags: Dictionary = {}
 
 
@@ -157,6 +186,10 @@ func _ready() -> void:
 
 
 # --- world ------------------------------------------------------------------
+
+func mods(n: int) -> Array:
+	return ACT_MODS[int(floor_data(n).act)]
+
 
 func floor_data(n: int) -> Dictionary:
 	return world.floors[clampi(n, 1, MAX_FLOOR) - 1]
@@ -198,6 +231,8 @@ func stat(id: String) -> float:
 			total += STARS[star].value * stars[star]
 	if not bloodline.is_empty() and BLOODLINES[bloodline].stat == id:
 		total += BLOODLINES[bloodline].value
+	if id == "hp_pct":
+		total += 5.0 * rank("aegis")
 	return total
 
 
@@ -450,10 +485,109 @@ func kill_gold(kind: String, n: int) -> int:
 	return maxi(1, roundi(KILL_WEIGHT[kind] * price(n) / 40.0))
 
 
+## A cleared floor. The first clear in a life pays souls; reaching a new act moves the checkpoint.
 func complete_stage(n: int) -> void:
+	if n >= stage_max:
+		souls += floor_souls(n)
+	if n < MAX_FLOOR:
+		checkpoint = maxi(checkpoint, int(act(n + 1).floors[0]))
+	save_profile()
 	stage_max = clampi(maxi(stage_max, n + 1), 1, MAX_FLOOR)
 	stage = mini(n + 1, stage_max)
 	changed.emit()
+
+
+func floor_souls(n: int) -> int:
+	return 2 + n / 5
+
+
+# --- profile (meta) -----------------------------------------------------------
+
+func rank(id: String) -> int:
+	return upgrades.get(id, 0)
+
+
+func upgrade_cost(id: String) -> int:
+	return UPGRADES[id].cost * (rank(id) + 1)
+
+
+func can_upgrade(id: String) -> bool:
+	return rank(id) < UPGRADES[id].ranks and souls >= upgrade_cost(id)
+
+
+func buy_upgrade(id: String) -> bool:
+	if not can_upgrade(id):
+		return false
+	souls -= upgrade_cost(id)
+	upgrades[id] = rank(id) + 1
+	if id == "pack":
+		crystals += 1
+	save_profile()
+	changed.emit()
+	return true
+
+
+## How many monument upgrades the souls in hand can buy right now (the town badge).
+func ready_upgrades() -> int:
+	return UPGRADES.keys().filter(func(id: String) -> bool: return can_upgrade(id)).size()
+
+
+func seen_count(key: String) -> int:
+	return seen.get(key, 0)
+
+
+## Counts one more showing of a first-run hint; the profile keeps it across lives.
+func see(key: String) -> void:
+	seen[key] = seen_count(key) + 1
+	save_profile()
+
+
+## Gear marked "kept" (保管) survives a death; the vault upgrade sets how many.
+func kept_count() -> int:
+	var all: Array = inventory + equipped.values()
+	return all.filter(func(it: Dictionary) -> bool: return it.get("kept", false)).size()
+
+
+func toggle_keep(item: Dictionary) -> bool:
+	if item.get("kept", false):
+		item.erase("kept")
+	elif kept_count() < rank("vault"):
+		item["kept"] = true
+	else:
+		return false
+	changed.emit()
+	return true
+
+
+## A fresh life (before its first departure) with the armory upgrade may swap its starting weapon type.
+func choose_start_weapon(type: String) -> void:
+	var old: Dictionary = equipped.weapon
+	var points: int = star_points.get(old.wtype, 0)
+	star_points.erase(old.wtype)
+	var blade: Dictionary = make_item("weapon", 0, old.ilvl, type)
+	equipped["weapon"] = blade
+	if points > 0:
+		star_points[type] = points
+	changed.emit()
+
+
+func save_profile() -> void:
+	AtomicFile.write_text(monument_path, JSON.stringify({"monument": monument, "souls": souls, "upgrades": upgrades,
+		"checkpoint": checkpoint, "seen": seen}))
+
+
+func load_profile() -> void:
+	var bytes: PackedByteArray = AtomicFile.read_bytes(monument_path)
+	var data: Variant = null if bytes.is_empty() else JSON.parse_string(bytes.get_string_from_utf8())
+	if data is Array:  # the first monument file held only the stones
+		data = {"monument": data}
+	if not data is Dictionary:
+		data = {}
+	monument = data.get("monument", [])
+	souls = int(data.get("souls", 0))
+	upgrades = _ints(data.get("upgrades", {}))
+	checkpoint = int(data.get("checkpoint", 1))
+	seen = _ints(data.get("seen", {}))
 
 
 # --- items ------------------------------------------------------------------
@@ -464,6 +598,11 @@ func item_value(item: Dictionary) -> float:
 	var ilvl: float = item.ilvl
 	var base: float = {"weapon": 3.0 + 1.5 * ilvl, "armor": 15.0 + 7.0 * ilvl, "charm": 2.0 + 0.4 * ilvl}[item.slot]
 	return base * RARITY_MULT[item.rarity] * (1.0 + 0.1 * item.plus)
+
+
+## How much better (+) or worse (-) the piece is than the one worn in its slot.
+func item_diff(item: Dictionary) -> float:
+	return item_value(item) - item_value(equipped.get(item.slot, {}))
 
 
 func item_name(item: Dictionary) -> String:
@@ -590,6 +729,22 @@ func salvage(item: Dictionary) -> void:
 	changed.emit()
 
 
+## The bag clean-up: pieces of rarity 精良 or lower that are not kept.
+func junk_items() -> Array:
+	return inventory.filter(func(it: Dictionary) -> bool: return it.rarity <= 1 and not it.get("kept", false))
+
+
+## Salvages every junk piece; returns how many went.
+func salvage_junk() -> int:
+	var junk: Array = junk_items()
+	for item: Dictionary in junk:
+		inventory.erase(item)
+		gold += salvage_value(item)
+		shards += salvage_shards(item)
+	changed.emit()
+	return junk.size()
+
+
 func reroll_cost(item: Dictionary) -> int:
 	return 2 * (item.rarity + 1)
 
@@ -599,7 +754,22 @@ func reroll(item: Dictionary) -> bool:
 	if item.rarity == 0 or shards < reroll_cost(item):
 		return false
 	shards -= reroll_cost(item)
+	reroll_undo = {"id": item.id, "affixes": item.affixes.duplicate(true)}
 	_roll_affixes(item)
+	changed.emit()
+	return true
+
+
+func can_undo_reroll(item: Dictionary) -> bool:
+	return not item.is_empty() and reroll_undo.get("id", -1) == item.id
+
+
+## Puts back the affixes the last reroll replaced (once; the shards stay spent).
+func undo_reroll(item: Dictionary) -> bool:
+	if not can_undo_reroll(item):
+		return false
+	item.affixes = reroll_undo.affixes
+	reroll_undo = {}
 	changed.emit()
 	return true
 
@@ -619,25 +789,45 @@ func buy_crystal() -> bool:
 
 # --- lives (roguelike) ---------------------------------------------------------
 
-## A new climber: nothing but a common weapon of a type drawn from the bag.
+## A new climber at the checkpoint: a common weapon of a type drawn from the bag. Past floor 1 it catches up
+## (the level the act expects minus two, with the star points of those levels, and a common armour).
 func start_life() -> void:
-	var blade: Dictionary = make_item("weapon", 0, 1)
-	equipped["weapon"] = blade
+	var start: int = checkpoint
+	equipped["weapon"] = make_item("weapon", 0, start)
+	crystals = 2 + rank("pack")
+	if start > 1:
+		level = maxi(1, expected_level(start) - 2)
+		star_points[weapon_type()] = level - 1
+		equipped["armor"] = make_item("armor", 0, start)
+		stage_max = start
+		stage = start
 	changed.emit()
 
 
 ## HP 0 ends this life: carve it on the monument, start the next climber from floor 1, and leave three legacy
 ## offers drawn from what the fallen one had (Game.choose_legacy applies one).
+## Light roguelike: the life's level, gear, gold and stars go; the profile (souls, upgrades, checkpoint,
+## monument), kept gear and a share of proficiency (lore) stay.
 func fall(on_floor: int) -> void:
+	var gained: int = maxi(1, level / 2)
 	monument.append({"gen": generation, "level": level, "floor": on_floor, "weapon": weapon_type(),
-		"date": Time.get_date_string_from_system()})
-	AtomicFile.write_text(monument_path, JSON.stringify(monument))
+		"souls": gained, "date": Time.get_date_string_from_system()})
+	souls += gained
 	var offers: Array = legacy_offers(on_floor)
+	var kept: Array = (inventory + equipped.values()).filter(func(it: Dictionary) -> bool: return it.get("kept", false))
+	var carried: Dictionary = {}
+	for type: String in proficiency:
+		carried[type] = proficiency[type] * 15 * rank("lore") / 100
 	var next_gen: int = generation + 1
+	var ids: int = next_id
 	reset()
 	generation = next_gen
+	next_id = ids
 	start_life()
+	proficiency = carried
+	inventory = kept
 	pending_legacy = offers
+	save_profile()
 	save_game()
 
 
@@ -658,10 +848,6 @@ func legacy_offers(on_floor: int) -> Array:
 	if not best.is_empty() and prof(best) >= 20:
 		all.append({"kind": "memory", "title": "%s的記憶" % WEAPONS[best].name, "text": "%s熟練度從 %d 起步" % [
 			WEAPONS[best].name, prof(best) / 2], "weapon": best, "proficiency": prof(best) / 2})
-	if on_floor >= 3:
-		var gate: int = on_floor / 2
-		all.append({"kind": "gate", "title": "攻略記憶", "text": "轉移門開到第 %d 層，從 Lv %d 起步" % [gate, expected_level(gate)],
-			"floor": gate, "level": expected_level(gate)})
 	all.append({"kind": "estate", "title": "遺產", "text": "繼承 %d 金幣、%d 碎晶與 3 顆回復結晶" % [gold / 2, shards / 2],
 		"gold": gold / 2, "shards": shards / 2})
 	for id: String in BLOODLINES:
@@ -674,16 +860,17 @@ func legacy_offers(on_floor: int) -> Array:
 		kinds[offer.kind] = 1
 	var bag := LootBag.new(kinds)
 	var picked: Array = []
+	var count: int = 3 + rank("insight")
 	var lines: Array = all.filter(func(o: Dictionary) -> bool: return o.kind == "bloodline")
 	for attempt: int in 40:
-		if picked.size() >= 3 or picked.size() >= kinds.size():
+		if picked.size() >= count or picked.size() >= kinds.size():
 			break
 		var kind: String = bag.draw(rng)
 		if picked.any(func(o: Dictionary) -> bool: return o.kind == kind):
 			continue
 		var options: Array = lines if kind == "bloodline" else all.filter(func(o: Dictionary) -> bool: return o.kind == kind)
 		picked.append(options[rng.randi_range(0, options.size() - 1)])
-	while picked.size() < 3 and lines.size() > 1:  # few kinds left (a first-floor death): fill with bloodlines
+	while picked.size() < count and lines.size() > picked.filter(func(o: Dictionary) -> bool: return o.kind == "bloodline").size():  # few kinds left (a first-floor death): fill with bloodlines
 		var extra: Dictionary = lines[rng.randi_range(0, lines.size() - 1)]
 		if not picked.has(extra):
 			picked.append(extra)
@@ -700,12 +887,7 @@ func choose_legacy(index: int) -> void:
 			next_id += 1
 			equipped[item.slot] = item
 		"memory":
-			proficiency[offer.weapon] = int(offer.proficiency)
-		"gate":
-			stage_max = int(offer.floor)
-			stage = stage_max
-			level = int(offer.level)
-			star_points[weapon_type()] = star_points.get(weapon_type(), 0) + level - 1
+			proficiency[offer.weapon] = maxi(prof(offer.weapon), int(offer.proficiency))
 		"estate":
 			gold = int(offer.gold)
 			shards = int(offer.shards)
@@ -732,9 +914,7 @@ func save_game() -> void:
 
 ## Returns false when there is no usable save (a new game).
 func load_game() -> bool:
-	var stone_bytes: PackedByteArray = AtomicFile.read_bytes(monument_path)
-	var stones: Variant = null if stone_bytes.is_empty() else JSON.parse_string(stone_bytes.get_string_from_utf8())
-	monument = stones if stones is Array else []
+	load_profile()
 	var bytes: PackedByteArray = AtomicFile.read_bytes(save_path)
 	if bytes.is_empty():
 		return false
@@ -802,5 +982,6 @@ func reset() -> void:
 	generation = 1
 	bloodline = ""
 	pending_legacy = []
+	reroll_undo = {}
 	_bags = {}
 	changed.emit()

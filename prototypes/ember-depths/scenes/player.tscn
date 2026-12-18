@@ -5,33 +5,33 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_g2els"]
 radius = 22.0
 
-[node name="Player" type="CharacterBody2D" unique_id=1952219349 groups=["hero"]]
+[node name="Player" type="CharacterBody2D" unique_id=739213243 groups=["hero"]]
 collision_layer = 2
 motion_mode = 1
 script = ExtResource("1_3vyb7")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1368237272]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1045727688]
 shape = SubResource("CircleShape2D_g2els")
 
-[node name="Shadow" type="Polygon2D" parent="." unique_id=2041644532]
+[node name="Shadow" type="Polygon2D" parent="." unique_id=639666048]
 position = Vector2(0, 8)
 color = Color(0, 0, 0, 0.3)
 polygon = PackedVector2Array(26, 0, 24.72747, 8.034442, 21.034443, 15.282416, 15.282416, 21.034443, 8.034441, 24.72747, -1.136496e-06, 26, -8.034443, 24.727468, -15.282414, 21.034443, -21.034443, 15.282414, -24.727468, 8.034443, -26, -2.272992e-06, -24.72747, -8.034441, -21.034441, -15.282419, -15.282412, -21.034445, -8.034445, -24.727468, 3.100469e-07, -26, 8.034445, -24.727468, 15.282412, -21.034445, 21.034441, -15.282418, 24.72747, -8.034441)
 
-[node name="Slash" type="Polygon2D" parent="." unique_id=844428951]
+[node name="Slash" type="Polygon2D" parent="." unique_id=1522086764]
 unique_name_in_owner = true
 visible = false
 color = Color(1, 1, 1, 0.55)
 polygon = PackedVector2Array(46.17272, -126.858505, 70.87184, -114.90075, 92.64262, -98.19544, 110.585526, -77.43282, 123.959175, -53.47077, 132.21098, -27.299374, 135, 0, 132.21098, 27.299374, 123.959175, 53.47077, 110.585526, 77.43282, 92.64262, 98.19544, 70.87184, 114.90075, 46.17272, 126.858505, 13.680806, 37.587704, 20.999065, 34.044666, 27.449665, 29.094946, 32.766083, 22.943058, 36.728645, 15.843191, 39.173626, 8.088703, 40, 0, 39.173626, -8.088703, 36.728645, -15.843191, 32.766083, -22.943058, 27.449665, -29.094946, 20.999065, -34.044666, 13.680806, -37.587704)
 
-[node name="Body" type="Polygon2D" parent="." unique_id=1899856906]
+[node name="Body" type="Polygon2D" parent="." unique_id=767249746]
 unique_name_in_owner = true
 color = Color(0.49803922, 0.78431374, 1, 1)
 polygon = PackedVector2Array(22, 0, 20.923244, 6.798374, 17.798374, 12.931275, 12.931275, 17.798374, 6.798373, 20.923244, -9.616506e-07, 22, -6.7983747, 20.923243, -12.931274, 17.798374, -17.798376, 12.931274, -20.923243, 6.7983747, -22, -1.9233012e-06, -20.923244, -6.798373, -17.798372, -12.931278, -12.931272, -17.798376, -6.798376, -20.923243, 2.6234738e-07, -22, 6.7983766, -20.923243, 12.931272, -17.798376, 17.798372, -12.931276, 20.923244, -6.7983727)
 
-[node name="Pointer" type="Node2D" parent="." unique_id=388828615]
+[node name="Pointer" type="Node2D" parent="." unique_id=2104569929]
 unique_name_in_owner = true
 
-[node name="Tip" type="Polygon2D" parent="Pointer" unique_id=59232406]
+[node name="Tip" type="Polygon2D" parent="Pointer" unique_id=1070853609]
 color = Color(0.9098039, 0.9647059, 1, 1)
 polygon = PackedVector2Array(26, -9, 42, 0, 26, 9)

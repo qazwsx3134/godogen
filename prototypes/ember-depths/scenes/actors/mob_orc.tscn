@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/mini-characters/weapon-sword.glb" id="2_hx6yq"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-dungeon/character-orc.glb" id="3_28nu8"]
 
-[node name="Actor" type="Node3D" unique_id=1980567187]
+[node name="Actor" type="Node3D" unique_id=1693186264]
 script = ExtResource("1_dtuut")
 weapon = ExtResource("2_hx6yq")
 

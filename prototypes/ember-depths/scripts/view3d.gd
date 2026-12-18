@@ -8,12 +8,34 @@ const PX_PER_M: float = 100.0
 const TILT_DEG: float = 38.0  ## low, side-on view (user 2026-12-18)
 const MODEL_HEIGHT_M: float = 0.8  ## Kenney minis at scale 1
 const BODY_SCALE: float = 1.4  ## models drawn larger than their 2D bodies so they read on a phone
-const MOBS: Dictionary = {
-	"slime": preload("res://scenes/actors/mob_zombie.tscn"),
-	"archer": preload("res://scenes/actors/mob_raider.tscn"),
-	"brute": preload("res://scenes/actors/mob_orc.tscn"),
-	"boss": preload("res://scenes/actors/mob_orc.tscn"),
-}
+const MOB_ROLES: Array[String] = ["slime", "archer", "brute", "boss"]
+const TEXTURES: String = "res://assets/models/textures/%s.png"
+## Each act's look: floor texture, the actor scene (scenes/actors/mob_*.tscn) for slime / archer / brute / boss,
+## and decor scattered along the side walls [model under assets/models, scale].
+const THEMES: Array = [
+	{"floor": "floor_ground_grass", "mobs": ["zombie", "archer", "orc", "orc"],
+		"decor": [["mini-forest/tree", 2.6], ["mini-forest/plant", 2.2], ["mini-forest/rocks-low", 2.0]]},
+	{"floor": "floor_ground_dirt", "mobs": ["worker", "raider", "robot", "robot"],
+		"decor": [["mini-dungeon/wood-support", 2.2], ["mini-dungeon/rocks", 2.0], ["mini-dungeon/barrel", 1.8]]},
+	{"floor": "floor_tiles_blue_small", "mobs": ["sailor", "soldier", "knight", "knight"],
+		"decor": [["mini-dungeon/pot", 2.0], ["mini-dungeon/barrel", 1.8], ["mini-dungeon/banner", 2.0]]},
+	{"floor": "floor_ground_dirt", "mobs": ["zombie", "archer", "orc", "orc"],
+		"decor": [["mini-forest/tree-high", 2.4], ["mini-forest/rocks-low", 2.0], ["mini-dungeon/stones", 2.0]]},
+	{"floor": "floor_stone", "mobs": ["zombie", "soldier", "orc", "orc"],
+		"decor": [["mini-forest/rocks-high", 2.2], ["mini-dungeon/stones", 2.0]]},
+	{"floor": "floor_tiles_sand_small", "mobs": ["raider", "archer", "robot", "robot"],
+		"decor": [["mini-dungeon/pot", 2.0], ["mini-dungeon/stones", 2.0], ["mini-forest/rocks-low", 2.0]]},
+	{"floor": "floor_stone_pattern_small", "mobs": ["robot", "alien", "knight", "robot"],
+		"decor": [["mini-dungeon/banner", 2.0], ["mini-dungeon/barrel", 1.8]]},
+	{"floor": "floor_tiles_tan_small_damaged", "mobs": ["alien", "mystic", "knight", "alien"],
+		"decor": [["mini-dungeon/pot", 2.0], ["mini-dungeon/banner", 2.0]]},
+	{"floor": "floor_stone_pattern", "mobs": ["zombie", "soldier", "orc", "knight"],
+		"decor": [["mini-dungeon/banner", 2.0], ["mini-dungeon/barrel", 1.8], ["mini-dungeon/wood-support", 2.2]]},
+	{"floor": "floor_tiles_tan_large", "mobs": ["human", "soldier", "knight", "human"],
+		"decor": [["mini-dungeon/banner", 2.0], ["mini-forest/plant", 2.2]]},
+]
+const DECOR_COUNT: int = 12
+const TRAP: PackedScene = preload("res://assets/models/mini-dungeon/trap.glb")
 const SWORD: PackedScene = preload("res://assets/models/mini-characters/weapon-sword.glb")
 ## How the hero holds each weapon type: [[bone, size], ...].
 const GRIPS: Dictionary = {"sword": [["arm-right", 1.0]], "blades": [["arm-right", 0.75], ["arm-left", 0.75]],
@@ -28,6 +50,10 @@ const PROPS: Dictionary = {
 @export var gate_scale: float = 1.7
 
 var battle: Node2D
+var theme: Dictionary
+var _mob_scenes: Dictionary = {}  ## role -> PackedScene for this act
+var _mob_tint: Color
+var _traps: Array[Node3D] = []
 var _mobs: Dictionary = {}  ## enemy instance id -> {enemy, actor, strikes, raging}
 var _hero_strikes: int = 0
 var _hero_dead: bool = false
@@ -57,8 +83,13 @@ func setup(new_battle: Node2D) -> void:
 	battle = new_battle
 	_camera.rotation_degrees.x = -TILT_DEG
 	var colors: Array = Game.act(battle.stage).colors
+	theme = THEMES[int(Game.floor_data(battle.stage).act)]
+	for i: int in MOB_ROLES.size():
+		_mob_scenes[MOB_ROLES[i]] = load("res://scenes/actors/mob_%s.tscn" % theme.mobs[i])
+	_mob_tint = Color.WHITE.lerp(Color(colors[2]).lerp(Color.WHITE, 0.65), 0.5)  # half strength: foes keep their own colours against the act colour
 	var mat := _floor.get_active_material(0).duplicate() as StandardMaterial3D
-	mat.albedo_color = Color(colors[1]).lightened(0.5)
+	mat.albedo_texture = load(TEXTURES % theme.floor)
+	mat.albedo_color = Color(colors[1]).lerp(Color.WHITE, 0.6)
 	_floor.material_override = mat
 	_tint_all(%Walls, Color(colors[1]).lightened(0.35))
 	_tint_all(_pillars, Color(colors[2]).lightened(0.45))
@@ -67,6 +98,10 @@ func setup(new_battle: Node2D) -> void:
 		_hero.hold(SWORD, grip[0], grip[1])
 	battle.room_entered.connect(_on_room_entered)
 	battle.doors_opened.connect(_on_doors_opened)
+	battle.traps_placed.connect(_on_traps_placed)
+	battle.trap_fired.connect(func(i: int) -> void:
+		if i < _traps.size():
+			_traps[i].find_children("*", "AnimationPlayer", true, false)[0].play(&"show-hide"))
 
 
 ## One shared material over every Kenney mesh under `root`: the palette texture times the act colour.
@@ -118,12 +153,14 @@ func _sync_mobs(delta: float) -> void:
 
 
 func _add_mob(id: int, enemy: Node2D) -> void:
-	var actor: Node3D = MOBS[enemy.kind].instantiate()
+	var actor: Node3D = _mob_scenes[enemy.kind].instantiate()
 	var model_scale: float = enemy.radius / 19.0 * BODY_SCALE
 	_actors.add_child(actor)
 	actor.scale = Vector3.ONE * model_scale
 	if enemy.kind == "boss":
 		actor.tint(Color(enemy.get_node("%Body").color))
+	else:
+		actor.tint(_mob_tint)
 	var bar: Control = enemy.get_node("%HpBar")
 	bar.position.y = -lift_px(model_scale) - 12.0
 	_mobs[id] = {"enemy": enemy, "actor": actor, "strikes": enemy.strikes, "raging": false}
@@ -138,11 +175,39 @@ func _on_room_entered(_type: String) -> void:
 		var p2: Node2D = pillars_2d[i]
 		p3.visible = p2.position.x >= 0.0
 		p3.position = to_3d(p2.position)
+	_scatter_decor()
 	if battle.feature and PROPS.has(battle.room_type):
 		var prop: Node3D = PROPS[battle.room_type].instantiate()
 		_props.add_child(prop)
 		prop.position = to_3d(battle.feature.position)
 		prop.scale = Vector3.ONE * prop_scale[battle.room_type]
+
+
+## Act decor along the side walls, where nobody fights (purely visual: no 2D body). Seeded per room so a room
+## keeps its look while you are in it.
+func _scatter_decor() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([battle.stage, battle.at, battle.path.size()])
+	var arena: Vector2 = battle.get_node("%Arena").size
+	for i: int in DECOR_COUNT:
+		var pick: Array = theme.decor[dice.randi_range(0, theme.decor.size() - 1)]
+		var model: Node3D = load("res://assets/models/%s.glb" % pick[0]).instantiate()
+		_props.add_child(model)
+		var x: float = dice.randf_range(50.0, 170.0)
+		var at := Vector2(x if i % 2 == 0 else arena.x - x, dice.randf_range(200.0, arena.y - 120.0))
+		model.position = to_3d(at)
+		model.rotation.y = dice.randf() * TAU
+		model.scale = Vector3.ONE * pick[1] * dice.randf_range(0.85, 1.15)
+
+
+func _on_traps_placed(points: Array[Vector2]) -> void:
+	_traps.clear()
+	for at: Vector2 in points:
+		var trap: Node3D = TRAP.instantiate()
+		_props.add_child(trap)
+		trap.position = to_3d(at)
+		trap.scale = Vector3.ONE * 1.8
+		_traps.append(trap)
 
 
 func _on_doors_opened(points: Array[Vector2]) -> void:

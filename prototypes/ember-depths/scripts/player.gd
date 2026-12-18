@@ -26,6 +26,8 @@ var cooldowns: Dictionary = {}  ## skill id -> seconds left
 var stun: float = 0.0  ## post-motion delay left
 var dead: bool = false
 var strikes: int = 0  ## swings and skills so far (the 3D view plays an attack clip when it grows)
+var chill_on_hit: bool = false  ## act mod "chill": a hit slows the climber
+var chill: float = 0.0  ## seconds of slow left
 
 var _swing_timer: float = 0.0
 var _invuln: float = 0.0
@@ -78,7 +80,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	velocity = move_input * speed
+	chill = maxf(chill - delta, 0.0)
+	velocity = move_input * speed * (0.6 if chill > 0.0 else 1.0)
 	move_and_slide()
 	if move_input.length() > 0.1:
 		facing = move_input.normalized()
@@ -177,6 +180,10 @@ func take_damage(amount: float) -> void:
 	_invuln = 0.35
 	hp_changed.emit(hp, max_hp)
 	battle.spawn_text(global_position + Vector2(0, -40), str(int(amount)), Color(1, 0.35, 0.3))
+	if chill_on_hit:
+		chill = 1.2
+		_body.modulate = Color(0.6, 0.85, 1.4)
+		create_tween().tween_property(_body, "modulate", Color.WHITE, 1.2)
 	battle.shake(0.25)
 	if hp <= 0.0:
 		dead = true

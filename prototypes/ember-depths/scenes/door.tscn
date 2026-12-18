@@ -5,20 +5,20 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_uvdjg"]
 size = Vector2(150, 80)
 
-[node name="Door" type="Area2D" unique_id=1068906708]
+[node name="Door" type="Area2D" unique_id=1177052308]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_hpvv5")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1890666532]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1748902761]
 shape = SubResource("RectangleShape2D_uvdjg")
 
-[node name="Look" type="Polygon2D" parent="." unique_id=1664255975]
+[node name="Look" type="Polygon2D" parent="." unique_id=1927946621]
 unique_name_in_owner = true
 color = Color(0.35, 0.5, 0.75, 1)
 polygon = PackedVector2Array(-75, -30, 75, -30, 75, 30, -75, 30)
 
-[node name="Label" type="Label" parent="." unique_id=2053717949]
+[node name="Label" type="Label" parent="." unique_id=1730533626]
 unique_name_in_owner = true
 offset_left = -110.0
 offset_top = -110.0

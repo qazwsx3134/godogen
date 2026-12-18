@@ -1,18 +1,22 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/juicy_button.gd" id="1_juicy"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bki8r"]
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 bg_color = Color(0.16, 0.16, 0.22, 1)
-corner_radius_top_left = 25
-corner_radius_top_right = 25
-corner_radius_bottom_right = 25
-corner_radius_bottom_left = 25
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
 
-[node name="StarNode" type="Button" unique_id=597279902]
-custom_minimum_size = Vector2(92, 50)
-theme_override_font_sizes/font_size = 18
+[node name="StarNode" type="Button" unique_id=1025389428]
+custom_minimum_size = Vector2(92, 56)
+theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxFlat_bki8r")
-text = "劍之心"
+text = "劍之心
+攻擊 +8%"
+script = ExtResource("1_juicy")

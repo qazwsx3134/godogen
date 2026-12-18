@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/item_card.gd" id="1_ce1kl"]
 
 [node name="ItemCard" type="Button" unique_id=654085585]
-custom_minimum_size = Vector2(150, 118)
+custom_minimum_size = Vector2(150, 136)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 script = ExtResource("1_ce1kl")
@@ -21,6 +21,7 @@ theme_override_constants/margin_bottom = 8
 [node name="Box" type="VBoxContainer" parent="Margin" unique_id=1771660628]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 0
 alignment = 1
 
 [node name="NameLabel" type="Label" parent="Margin/Box" unique_id=1978754720]
@@ -35,7 +36,7 @@ clip_text = true
 [node name="StatLabel" type="Label" parent="Margin/Box" unique_id=174796853]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "攻擊 +12"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -44,8 +45,16 @@ clip_text = true
 [node name="RarityLabel" type="Label" parent="Margin/Box" unique_id=1164840268]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "稀有・3 級"
+theme_override_font_sizes/font_size = 20
+text = "稀有・Lv3"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="CompareLabel" type="Label" parent="Margin/Box" unique_id=1730141558]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true

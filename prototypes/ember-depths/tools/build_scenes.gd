@@ -36,6 +36,17 @@ func _build() -> void:
 	_save(_actor("mini-characters/character-zombie.glb", "", ""), "res://scenes/actors/mob_zombie.tscn")
 	_save(_actor("mini-characters/character-raider.glb", "mini-characters/weapon-bow.glb", "arm-left"), "res://scenes/actors/mob_raider.tscn")
 	_save(_actor("mini-dungeon/character-orc.glb", "mini-characters/weapon-sword.glb", "arm-right"), "res://scenes/actors/mob_orc.tscn")
+	# One actor per model the acts use (view3d.gd THEMES picks them per act).
+	for mob: Array in [["alien", "mini-characters/character-alien.glb", "", ""],
+			["robot", "mini-characters/character-robot.glb", "mini-characters/weapon-sword.glb", "arm-right"],
+			["soldier", "mini-characters/character-soldier.glb", "mini-characters/weapon-bow.glb", "arm-left"],
+			["worker", "mini-characters/character-worker.glb", "", ""],
+			["sailor", "mini-characters/character-male-c.glb", "", ""],
+			["mystic", "mini-characters/character-female-b.glb", "mini-characters/weapon-bow.glb", "arm-left"],
+			["human", "mini-dungeon/character-human.glb", "mini-characters/weapon-spear.glb", "arm-right"],
+			["archer", "mini-forest/character-archer.glb", "mini-characters/weapon-bow.glb", "arm-left"],
+			["knight", "mini-characters/character-knight.glb", "mini-characters/weapon-spear.glb", "arm-right"]]:
+		_save(_actor(mob[1], mob[2], mob[3]), "res://scenes/actors/mob_%s.tscn" % mob[0])
 	_save(_view3d(), "res://scenes/view3d.tscn")
 	_save(_star_node(), "res://scenes/star_node.tscn")
 	_save(_star_map(), "res://scenes/star_map.tscn")
@@ -556,7 +567,8 @@ func _hub() -> Node:
 	var bag_label: Label = _add(bag_row, _label("背包　0 / 40", 20), "BagLabel", true)
 	bag_label.modulate = Color(0.75, 0.75, 0.8)
 	bag_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_add(bag_row, _label("英魂碑：0 名", 18, HORIZONTAL_ALIGNMENT_RIGHT), "MonumentLabel", true).modulate = Color(0.7, 0.7, 0.75)
+	var monument: Button = _add(bag_row, _button("英魂碑　英魂 0", Vector2(0, 44), 19), "MonumentButton", true)
+	monument.add_theme_stylebox_override("normal", _box(Color("3a2c4a"), 10, 6))
 	var scroll: ScrollContainer = _add(right, ScrollContainer.new(), "Scroll")
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -573,7 +585,7 @@ func _hub() -> Node:
 	d_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var d_buttons: HBoxContainer = _add(d_col, HBoxContainer.new(), "Buttons")
 	d_buttons.add_theme_constant_override("separation", 8)
-	for b: Array in [["EquipButton", "裝備"], ["EnhanceButton", "強化"], ["RerollButton", "重鑄"], ["SalvageButton", "分解"]]:
+	for b: Array in [["EquipButton", "裝備"], ["EnhanceButton", "強化"], ["RerollButton", "重鑄"], ["KeepButton", "保管"], ["SalvageButton", "分解"]]:
 		_add(d_buttons, _button(b[1], Vector2(0, 56), 20), b[0], true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var stars: Control = _add(root, SceneBuilder.instance("res://scenes/star_map.tscn"), "StarMap", true)
@@ -587,13 +599,44 @@ func _hub() -> Node:
 	_add(l_col, _label("英魂碑", 40, HORIZONTAL_ALIGNMENT_CENTER), "Heading")
 	var l_title: Label = _add(l_col, _label("第 1 代攀登者（Lv 5）倒在第 3 層。\n第 2 代攀登者在黎明之城甦醒，選擇一項傳承：", 22, HORIZONTAL_ALIGNMENT_CENTER), "LegacyTitle", true)
 	l_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var pick: HBoxContainer = _add(l_col, HBoxContainer.new(), "WeaponPick", true)
+	pick.alignment = BoxContainer.ALIGNMENT_CENTER
+	pick.add_theme_constant_override("separation", 12)
+	_add(pick, _label("擇器・起手武器：", 22), "PickLabel").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for w: Array in [["sword", "單手劍"], ["blades", "雙刃"], ["great", "大劍"]]:
+		var wb: Button = _add(pick, _button(w[1], Vector2(150, 56), 22), w[0])
+		wb.toggle_mode = true
+		wb.add_theme_stylebox_override("pressed", _box(Color(0.22, 0.38, 0.6), 12, 6))
 	var l_list: HBoxContainer = _add(l_col, HBoxContainer.new(), "LegacyList", true)
 	l_list.add_theme_constant_override("separation", 16)
-	l_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for i: int in 3:  # editor preview; hub.gd fills the real offers
 		var card: Control = _add(l_list, SceneBuilder.instance("res://scenes/legacy_card.tscn"), "Preview%d" % i)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	legacy.visible = false
+
+	# The monument: spend souls on what every later life keeps (Game.UPGRADES; cards named by upgrade id).
+	var souls: PanelContainer = _add(root, PanelContainer.new(), "SoulPanel", true)
+	_center(souls, 0.0, 0.0, 1.0, 1.0)
+	souls.add_theme_stylebox_override("panel", _box(Color(0.09, 0.08, 0.13, 0.98), 0, 36))
+	var s_col: VBoxContainer = _add(souls, VBoxContainer.new(), "Column")
+	s_col.add_theme_constant_override("separation", 14)
+	_add(s_col, _label("英魂碑", 38, HORIZONTAL_ALIGNMENT_CENTER), "Heading")
+	var s_info: Label = _add(s_col, _label("英魂 0　檢查點：第 1 層　已刻 0 名", 22, HORIZONTAL_ALIGNMENT_CENTER), "SoulLabel", true)
+	s_info.modulate = Color(0.85, 0.8, 1.0)
+	var s_grid: GridContainer = _add(s_col, GridContainer.new(), "UpgradeGrid", true)
+	s_grid.columns = 3
+	s_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s_grid.add_theme_constant_override("h_separation", 14)
+	s_grid.add_theme_constant_override("v_separation", 14)
+	for id: String in ["armory", "vault", "insight", "lore", "pack", "aegis"]:
+		var card: Button = _add(s_grid, SceneBuilder.instance("res://scenes/legacy_card.tscn"), id)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 130)
+	var stones: Label = _add(s_col, _label("（還沒有人倒下）", 18, HORIZONTAL_ALIGNMENT_CENTER), "StoneList", true)
+	stones.modulate = Color(0.7, 0.7, 0.75)
+	var s_close: Button = _add(s_col, _button("返回主城", Vector2(260, 60), 24), "SoulClose", true)
+	s_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	souls.visible = false
 	return root
 
 

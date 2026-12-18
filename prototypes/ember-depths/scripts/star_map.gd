@@ -5,8 +5,13 @@ extends Control
 
 signal closed
 
-const REGION_COLORS: Dictionary = {"core": Color("e8d8a0"), "sword": Color("6aa8ff"), "blades": Color("6ae0a0"),
-	"great": Color("ff8a5a")}
+## Hues kept clear of the rarity colours (grey / green / blue / purple / orange): teal, lime-yellow and red.
+const REGION_COLORS: Dictionary = {"core": Color("e8d8a0"), "sword": Color("4fd8c8"), "blades": Color("dfe35c"),
+	"great": Color("ff6a6a")}
+## The effect line on each star, short enough for the pill (Game.STATS has the long form for the detail panel).
+const SHORT_STATS: Dictionary = {"atk_pct": "攻擊 +%d%%", "hp_pct": "生命 +%d%%", "crit": "暴擊 +%d%%", "haste": "攻速 +%d%%",
+	"move": "移速 +%d%%", "cdr": "冷卻 -%d%%", "leech": "吸血 %d%%", "dodge": "閃避 %d%%", "guard": "減傷 %d%%",
+	"knock": "擊退 +%d%%", "skill_dmg": "技傷 +%d%%", "boss_dmg": "對王 +%d%%"}
 
 var selected: String = ""
 
@@ -25,21 +30,29 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+	if selected.is_empty():  # start on a star that can be lit now, so the first tap is already useful
+		for star: Button in %Stars.get_children():
+			if Game.can_light(String(star.name)):
+				selected = String(star.name)
+				break
 	refresh()
+	%CloseButton.grab_focus(true)
 
 
 func refresh() -> void:
 	for star: Button in %Stars.get_children():
 		var id: String = star.name
 		var data: Dictionary = Game.STARS[id]
-		star.text = data.name if Game.star_ranks(id) == 1 else "%s %d/%d" % [data.name, Game.star_rank(id), Game.star_ranks(id)]
+		var ranked: bool = Game.star_ranks(id) > 1
+		var effect: String = "旅程的起點" if data.stat.is_empty() else SHORT_STATS[data.stat] % data.value + ("/階" if ranked else "")
+		star.text = "%s\n%s" % [data.name if not ranked else "%s %d/%d" % [data.name, Game.star_rank(id), Game.star_ranks(id)], effect]
 		var color: Color = REGION_COLORS[data.region]
 		if Game.star_lit(id):
 			star.modulate = color.lightened(0.3)
 		elif Game.can_light(id):
 			star.modulate = Color.WHITE
-		else:
-			star.modulate = color.darkened(0.55)
+		else:  # out of reach: dimmed, but its text still reads (about 5:1 on the backdrop)
+			star.modulate = color.lerp(Color(0.8, 0.8, 0.86), 0.45) * 0.8
 		star.button_pressed = id == selected
 	var parts: Array = []
 	for type: String in Game.WEAPON_ORDER:

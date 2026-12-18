@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/pickup.gd" id="1_pg2rt"]
 
-[node name="Pickup" type="Node2D" unique_id=1012952694]
+[node name="Pickup" type="Node2D" unique_id=1486734942]
 z_index = 40
 script = ExtResource("1_pg2rt")
 
-[node name="Body" type="Polygon2D" parent="." unique_id=1173964249]
+[node name="Body" type="Polygon2D" parent="." unique_id=1425593846]
 unique_name_in_owner = true
 polygon = PackedVector2Array(0, -14, 11, 0, 0, 14, -11, 0)

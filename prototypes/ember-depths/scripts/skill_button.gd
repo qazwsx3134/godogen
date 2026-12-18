@@ -1,4 +1,4 @@
-extends Button
+extends "res://scripts/juicy_button.gd"
 ## Sword skill button on the battle HUD. The touch pad fires `pressed`; this only shows name, lock and cooldown.
 
 

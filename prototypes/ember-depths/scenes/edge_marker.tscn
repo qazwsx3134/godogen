@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/edge_marker.gd" id="1_edgem"]
+
+[node name="EdgeMarker" type="Control" unique_id=1480233501]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_edgem")
+
+[node name="Arrow" type="Node2D" parent="." unique_id=1480233502]
+unique_name_in_owner = true
+
+[node name="Back" type="Polygon2D" parent="Arrow" unique_id=1480233503]
+color = Color(0, 0, 0, 0.7)
+polygon = PackedVector2Array(0, -31, 26, 20, 0, 9, -26, 20)
+
+[node name="Head" type="Polygon2D" parent="Arrow" unique_id=1480233504]
+polygon = PackedVector2Array(0, -24, 19, 14, 0, 5, -19, 14)
+
+[node name="Tag" type="Label" parent="." unique_id=1480233505]
+unique_name_in_owner = true
+layout_mode = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 26
+text = "門"
+horizontal_alignment = 1
+vertical_alignment = 1

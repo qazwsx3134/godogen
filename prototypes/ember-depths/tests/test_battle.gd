@@ -14,6 +14,10 @@ func _run() -> void:
 	game = root.get_node("Game")
 	game.save_path = "user://test_battle_save.json"
 	game.monument_path = "user://test_battle_monument.json"
+	game.monument = []  # the autoload loaded the real profile before the test paths were set
+	game.souls = 0
+	game.upgrades = {}
+	game.checkpoint = 1
 	await _clear_stage(1, 12)
 	await _clear_stage(25, 60)
 	await _rooms()
@@ -159,8 +163,9 @@ func _death() -> void:
 	var stones: int = game.monument.size()
 	await _until(func() -> bool: return battle.finished, "hero dies on floor 10 at level 1", 40.0)
 	_expect(battle.player.dead, "the hero falls")
-	_expect(game.monument.size() == stones + 1 and game.generation == 2 and game.stage_max == 1 and game.gold == 0,
-		"HP 0 ends the life: carved on the monument, the next generation starts over")
+	_expect(game.monument.size() == stones + 1 and game.generation == 2 and game.gold == 0 and game.checkpoint == 21
+		and game.stage_max == 21 and game.level == game.expected_level(21) - 2,
+		"HP 0 ends the life: carved on the monument; the next one starts at the act checkpoint (floor 25 was cleared)")
 	_expect(game.pending_legacy.size() == 3, "the fallen life leaves three legacy offers")
 	_expect(not battle.get_node("%NextButton").visible and battle.get_node("%TownButton").text == "重生", "no retry, only rebirth")
 	_expect(battle.get_node("%ResultTitle").text.contains("HP 歸零"), "result says HP 0")
@@ -241,6 +246,15 @@ func _town() -> void:
 	await _press(hub.get_node("%Grid").get_child(game.inventory.find(epic)))
 	await _press(hub.get_node("%RerollButton"))
 	_expect(game.shards == 50 - game.reroll_cost(epic), "reroll from the detail panel")
+	game.souls = 50
+	await _press(hub.get_node("%MonumentButton"))
+	_expect(hub.get_node("%SoulPanel").visible, "the monument opens")
+	await _press(hub.get_node("%UpgradeGrid/vault"))
+	_expect(game.rank("vault") == 1 and game.souls == 38, "buy a vault rank at the monument")
+	await _press(hub.get_node("%SoulClose"))
+	await _press(hub.get_node("%Grid").get_child(game.inventory.find(epic)))
+	await _press(hub.get_node("%KeepButton"))
+	_expect(epic.get("kept", false) and hub.get_node("%SalvageButton").disabled, "keep a piece through death; kept gear cannot be salvaged")
 	game.star_points = {"blades": 1}
 	hub.refresh()
 	await _press(hub.get_node("%StarButton"))

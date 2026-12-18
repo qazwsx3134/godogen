@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scripts/telegraph.gd" id="1_mqrn8"]
 
-[node name="Telegraph" type="Node2D" unique_id=184892529]
+[node name="Telegraph" type="Node2D" unique_id=933924508]
 script = ExtResource("1_mqrn8")

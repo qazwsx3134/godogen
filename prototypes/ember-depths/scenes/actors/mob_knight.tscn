@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/actor3d.gd" id="1_0wuyu"]
+[ext_resource type="PackedScene" path="res://assets/models/mini-characters/weapon-spear.glb" id="2_a7e0l"]
+[ext_resource type="PackedScene" path="res://assets/models/mini-characters/character-knight.glb" id="3_lkml0"]
+
+[node name="Actor" type="Node3D" unique_id=1127054162]
+script = ExtResource("1_0wuyu")
+weapon = ExtResource("2_a7e0l")
+
+[node name="Model" parent="." unique_id=1304271577 instance=ExtResource("3_lkml0")]

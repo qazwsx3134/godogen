@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/float_text.gd" id="1_jnpgm"]
 
-[node name="FloatText" type="Node2D" unique_id=1880645737]
+[node name="FloatText" type="Node2D" unique_id=563053243]
 z_index = 50
 script = ExtResource("1_jnpgm")
 
-[node name="Label" type="Label" parent="." unique_id=188339283]
+[node name="Label" type="Label" parent="." unique_id=2044112798]
 unique_name_in_owner = true
 offset_left = -100.0
 offset_top = -22.0

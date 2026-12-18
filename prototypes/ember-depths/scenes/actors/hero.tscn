@@ -3,7 +3,23 @@
 [ext_resource type="Script" path="res://scripts/actor3d.gd" id="1_tn1fs"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-characters/character-knight.glb" id="2_xayn0"]
 
-[node name="Actor" type="Node3D" unique_id=1595279975]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring"]
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.32, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
+material = SubResource("StandardMaterial3D_ring")
+inner_radius = 0.36
+outer_radius = 0.44
+rings = 48
+ring_segments = 6
+
+[node name="Actor" type="Node3D" unique_id=78753899]
 script = ExtResource("1_tn1fs")
 
 [node name="Model" parent="." unique_id=1304271577 instance=ExtResource("2_xayn0")]
+
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=78753900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_ring")

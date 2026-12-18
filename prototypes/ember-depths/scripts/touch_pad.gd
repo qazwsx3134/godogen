@@ -18,10 +18,18 @@ var _touch: bool = DisplayServer.is_touchscreen_available()
 
 @onready var _base: Control = %Base
 @onready var _knob: Control = %Knob
+@onready var _hint: Control = %PadHint
 
 
 func _ready() -> void:
 	_base.visible = false
+	_hint.visible = false
+
+
+## The first fights show a faint stick and a line of help until the first finger steers (battle.gd decides how many).
+func show_hint(on: bool) -> void:
+	_hint.visible = on
+	%HintLabel.text = "按住左半邊拖曳移動\n靠近敵人自動攻擊" if _touch else "拖曳滑鼠或按 WASD 移動\n靠近敵人自動攻擊"
 
 
 func _input(event: InputEvent) -> void:
@@ -46,6 +54,8 @@ func _process(_delta: float) -> void:
 	keys += Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	vector = (_stick + keys).limit_length(1.0)
+	if keys != Vector2.ZERO:
+		_hint.visible = false
 
 
 func _on_down(index: int, at: Vector2) -> void:
@@ -55,11 +65,14 @@ func _on_down(index: int, at: Vector2) -> void:
 		if button.is_visible_in_tree() and button.get_global_rect().has_point(at):
 			if not button.disabled:
 				button.pressed.emit()
+				button.button_down.emit()  # the pad buttons ignore the mouse: give their JuicyButton squish by hand
+				button.button_up.emit()
 			get_viewport().set_input_as_handled()
 			return
 	if _finger >= 0 or not get_global_rect().has_point(at):
 		return
 	_finger = index
+	_hint.visible = false
 	_origin = at
 	_base.position = _origin - _base.size * 0.5
 	_set_knob(Vector2.ZERO)

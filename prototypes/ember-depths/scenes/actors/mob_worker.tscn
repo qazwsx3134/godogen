@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/actor3d.gd" id="1_2ayvi"]
+[ext_resource type="PackedScene" path="res://assets/models/mini-characters/character-worker.glb" id="2_fyus7"]
+
+[node name="Actor" type="Node3D" unique_id=213097507]
+script = ExtResource("1_2ayvi")
+
+[node name="Model" parent="." unique_id=1539843857 instance=ExtResource("2_fyus7")]

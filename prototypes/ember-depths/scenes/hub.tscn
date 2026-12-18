@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://scenes/item_card.tscn" id="2_bfqb0"]
 [ext_resource type="PackedScene" path="res://scenes/star_map.tscn" id="3_hlsmc"]
 [ext_resource type="PackedScene" path="res://scenes/legacy_card.tscn" id="4_3wyi3"]
+[ext_resource type="Script" path="res://scripts/juicy_button.gd" id="5_juicy"]
+[ext_resource type="Script" path="res://scripts/confirm_button.gd" id="6_confirm"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_441x5"]
 bg_color = Color(0, 0, 0, 0.55)
@@ -108,26 +110,99 @@ corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mw5nc"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.22745098, 0.17254902, 0.2901961, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7t3s2"]
 content_margin_left = 40.0
 content_margin_top = 40.0
 content_margin_right = 40.0
 content_margin_bottom = 40.0
 bg_color = Color(0.1, 0.09, 0.13, 0.97)
 
-[node name="Hub" type="Control" unique_id=1704537073]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7n2o6"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.22, 0.38, 0.6, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rtbv5"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.22, 0.38, 0.6, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qrwm6"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.22, 0.38, 0.6, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0vypl"]
+content_margin_left = 36.0
+content_margin_top = 36.0
+content_margin_right = 36.0
+content_margin_bottom = 36.0
+bg_color = Color(0.09, 0.08, 0.13, 0.98)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_floorcard"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 1, 1, 0.05)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+content_margin_left = 9.0
+content_margin_top = 1.0
+content_margin_right = 9.0
+content_margin_bottom = 1.0
+bg_color = Color(0.93, 0.3, 0.36, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[node name="Hub" type="Control" unique_id=1236416018]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_7wvbm")
 
-[node name="Background" type="ColorRect" parent="." unique_id=1252821620]
+[node name="Background" type="ColorRect" parent="." unique_id=1791274131]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.105882354, 0.09411765, 0.1254902, 1)
 
-[node name="Margin" type="MarginContainer" parent="." unique_id=1781615303]
+[node name="Margin" type="MarginContainer" parent="." unique_id=1625925702]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -136,30 +211,30 @@ theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 40
 theme_override_constants/margin_bottom = 20
 
-[node name="Page" type="VBoxContainer" parent="Margin" unique_id=1660958876]
+[node name="Page" type="VBoxContainer" parent="Margin" unique_id=695161456]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Header" type="HBoxContainer" parent="Margin/Page" unique_id=1401503246]
+[node name="Header" type="HBoxContainer" parent="Margin/Page" unique_id=31428312]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="HeroLabel" type="Label" parent="Margin/Page/Header" unique_id=372558467]
+[node name="HeroLabel" type="Label" parent="Margin/Page/Header" unique_id=1472830165]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "第 1 代攀登者　Lv 1"
 vertical_alignment = 1
 
-[node name="StatsLabel" type="Label" parent="Margin/Page/Header" unique_id=877332586]
+[node name="StatsLabel" type="Label" parent="Margin/Page/Header" unique_id=1703115914]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "攻擊 10　生命 100　暴擊 5%"
 vertical_alignment = 1
 
-[node name="GoldLabel" type="Label" parent="Margin/Page/Header" unique_id=463722316]
+[node name="GoldLabel" type="Label" parent="Margin/Page/Header" unique_id=980865018]
 unique_name_in_owner = true
 modulate = Color(1, 0.85, 0.35, 1)
 layout_mode = 2
@@ -167,7 +242,7 @@ theme_override_font_sizes/font_size = 26
 text = "0 金幣"
 vertical_alignment = 1
 
-[node name="ShardLabel" type="Label" parent="Margin/Page/Header" unique_id=1853775228]
+[node name="ShardLabel" type="Label" parent="Margin/Page/Header" unique_id=1462713073]
 unique_name_in_owner = true
 modulate = Color(0.6, 0.85, 1, 1)
 layout_mode = 2
@@ -175,7 +250,7 @@ theme_override_font_sizes/font_size = 26
 text = "0 碎晶"
 vertical_alignment = 1
 
-[node name="XpBar" type="ProgressBar" parent="Margin/Page" unique_id=1688016835]
+[node name="XpBar" type="ProgressBar" parent="Margin/Page" unique_id=461822460]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
@@ -185,109 +260,115 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_2hkft")
 value = 100.0
 show_percentage = false
 
-[node name="Columns" type="HBoxContainer" parent="Margin/Page" unique_id=416708258]
+[node name="Columns" type="HBoxContainer" parent="Margin/Page" unique_id=8634096]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 28
 
-[node name="Left" type="VBoxContainer" parent="Margin/Page/Columns" unique_id=7104587]
+[node name="Left" type="VBoxContainer" parent="Margin/Page/Columns" unique_id=1282493149]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="GearRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=1853739829]
+[node name="GearRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=1762982360]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="WeaponSlot" parent="Margin/Page/Columns/Left/GearRow" unique_id=654085585 instance=ExtResource("2_bfqb0")]
+[node name="WeaponSlot" parent="Margin/Page/Columns/Left/GearRow" unique_id=1496973511 instance=ExtResource("2_bfqb0")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ArmorSlot" parent="Margin/Page/Columns/Left/GearRow" unique_id=1743450239 instance=ExtResource("2_bfqb0")]
+[node name="ArmorSlot" parent="Margin/Page/Columns/Left/GearRow" unique_id=835047601 instance=ExtResource("2_bfqb0")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="CharmSlot" parent="Margin/Page/Columns/Left/GearRow" unique_id=1592604800 instance=ExtResource("2_bfqb0")]
+[node name="CharmSlot" parent="Margin/Page/Columns/Left/GearRow" unique_id=1205618347 instance=ExtResource("2_bfqb0")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="SkillTitle" type="Label" parent="Margin/Page/Columns/Left" unique_id=1156510180]
+[node name="SkillTitle" type="Label" parent="Margin/Page/Columns/Left" unique_id=262862133]
 unique_name_in_owner = true
 modulate = Color(0.75, 0.75, 0.8, 1)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "單手劍　熟練 0　技能槽位 3 / 3（點選裝上或卸下）"
 vertical_alignment = 1
 
-[node name="SkillRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=242018196]
+[node name="SkillRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=95478602]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Skill0" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=890968204]
+[node name="Skill0" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=980977480]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 20
 theme_override_styles/pressed = SubResource("StyleBoxFlat_4oyfp")
 toggle_mode = true
 text = "斜劈"
+script = ExtResource("5_juicy")
 
-[node name="Skill1" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=554052628]
+[node name="Skill1" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=225962451]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 20
 theme_override_styles/pressed = SubResource("StyleBoxFlat_lcd1r")
 toggle_mode = true
 text = "斜劈"
+script = ExtResource("5_juicy")
 
-[node name="Skill2" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=18325562]
+[node name="Skill2" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=821275652]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 20
 theme_override_styles/pressed = SubResource("StyleBoxFlat_s6eg2")
 toggle_mode = true
 text = "斜劈"
+script = ExtResource("5_juicy")
 
-[node name="Skill3" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=131070667]
+[node name="Skill3" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=1337302972]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 20
 theme_override_styles/pressed = SubResource("StyleBoxFlat_glsmu")
 toggle_mode = true
 text = "斜劈"
+script = ExtResource("5_juicy")
 
-[node name="Skill4" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=742364307]
+[node name="Skill4" type="Button" parent="Margin/Page/Columns/Left/SkillRow" unique_id=2057575116]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 20
 theme_override_styles/pressed = SubResource("StyleBoxFlat_phvbg")
 toggle_mode = true
 text = "斜劈"
+script = ExtResource("5_juicy")
 
-[node name="ToolsRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=274570931]
+[node name="ToolsRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=285721477]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="CrystalLabel" type="Label" parent="Margin/Page/Columns/Left/ToolsRow" unique_id=345492368]
+[node name="CrystalLabel" type="Label" parent="Margin/Page/Columns/Left/ToolsRow" unique_id=2128855147]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "回復結晶 ×2"
 vertical_alignment = 1
 
-[node name="BuyCrystal" type="Button" parent="Margin/Page/Columns/Left/ToolsRow" unique_id=2111752535]
+[node name="BuyCrystal" type="Button" parent="Margin/Page/Columns/Left/ToolsRow" unique_id=1308539668]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 20
 text = "購買 20 金幣"
+script = ExtResource("5_juicy")
 
-[node name="StarButton" type="Button" parent="Margin/Page/Columns/Left/ToolsRow" unique_id=146267232]
+[node name="StarButton" type="Button" parent="Margin/Page/Columns/Left/ToolsRow" unique_id=1924712077]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
@@ -295,32 +376,67 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_3q32m")
 text = "天賦星圖"
+script = ExtResource("5_juicy")
 
-[node name="FloorInfo" type="Label" parent="Margin/Page/Columns/Left" unique_id=685963114]
+[node name="FloorCard" type="PanelContainer" parent="Margin/Page/Columns/Left" unique_id=1470008108]
 unique_name_in_owner = true
-modulate = Color(0.8, 0.82, 0.9, 1)
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 19
-text = "溪畔迴廊
-晨霧平原　推薦 Lv 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_floorcard")
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Page/Columns/Left/FloorCard" unique_id=1470008109]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Column" type="VBoxContainer" parent="Margin/Page/Columns/Left/FloorCard/Scroll" unique_id=1470008110]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="FloorTitle" type="Label" parent="Margin/Page/Columns/Left/FloorCard/Scroll/Column" unique_id=1470008111]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "溪畔迴廊"
+vertical_alignment = 1
+
+[node name="FloorInfo" type="Label" parent="Margin/Page/Columns/Left/FloorCard/Scroll/Column" unique_id=424081807]
+unique_name_in_owner = true
+modulate = Color(0.86, 0.88, 0.95, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "晨霧平原　推薦 Lv 1
 守層者：牧野巨狼"
-horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="StageRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=870572991]
+[node name="ModList" type="VBoxContainer" parent="Margin/Page/Columns/Left/FloorCard/Scroll/Column" unique_id=1470008112]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FirstHint" type="Label" parent="Margin/Page/Columns/Left/FloorCard/Scroll/Column" unique_id=1470008113]
+unique_name_in_owner = true
+modulate = Color(1, 0.86, 0.55, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "第一次出發：點上面的裝備可以查看與更換，準備好了就按「轉移門・出發」。"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="StageRow" type="HBoxContainer" parent="Margin/Page/Columns/Left" unique_id=458934903]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="PrevStage" type="Button" parent="Margin/Page/Columns/Left/StageRow" unique_id=2132349379]
+[node name="PrevStage" type="Button" parent="Margin/Page/Columns/Left/StageRow" unique_id=1311544758]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(96, 70)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "下樓"
+script = ExtResource("5_juicy")
 
-[node name="StageLabel" type="Label" parent="Margin/Page/Columns/Left/StageRow" unique_id=184097181]
+[node name="StageLabel" type="Label" parent="Margin/Page/Columns/Left/StageRow" unique_id=443587915]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
@@ -329,14 +445,15 @@ text = "第 1 層"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NextStage" type="Button" parent="Margin/Page/Columns/Left/StageRow" unique_id=331458085]
+[node name="NextStage" type="Button" parent="Margin/Page/Columns/Left/StageRow" unique_id=622662775]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(96, 70)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "上樓"
+script = ExtResource("5_juicy")
 
-[node name="StartButton" type="Button" parent="Margin/Page/Columns/Left/StageRow" unique_id=56355660]
+[node name="StartButton" type="Button" parent="Margin/Page/Columns/Left/StageRow" unique_id=652589958]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
@@ -345,39 +462,82 @@ theme_override_font_sizes/font_size = 30
 theme_override_styles/normal = SubResource("StyleBoxFlat_8hrlh")
 theme_override_styles/hover = SubResource("StyleBoxFlat_5ox4q")
 text = "轉移門・出發"
+script = ExtResource("5_juicy")
 
-[node name="Right" type="VBoxContainer" parent="Margin/Page/Columns" unique_id=2020420518]
+[node name="Right" type="VBoxContainer" parent="Margin/Page/Columns" unique_id=1385466835]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="BagRow" type="HBoxContainer" parent="Margin/Page/Columns/Right" unique_id=145111602]
+[node name="BagRow" type="HBoxContainer" parent="Margin/Page/Columns/Right" unique_id=1589051987]
 layout_mode = 2
 
-[node name="BagLabel" type="Label" parent="Margin/Page/Columns/Right/BagRow" unique_id=1831342145]
+[node name="BagLabel" type="Label" parent="Margin/Page/Columns/Right/BagRow" unique_id=629328039]
+unique_name_in_owner = true
+modulate = Color(0.75, 0.75, 0.8, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "背包　0 / 40"
+vertical_alignment = 1
+
+[node name="MonumentButton" type="Button" parent="Margin/Page/Columns/Right/BagRow" unique_id=1769388253]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_mw5nc")
+text = "英魂碑　英魂 0"
+script = ExtResource("5_juicy")
+
+[node name="Badge" type="Label" parent="Margin/Page/Columns/Right/BagRow/MonumentButton" unique_id=1470008101]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -34.0
+offset_top = -14.0
+offset_right = 8.0
+offset_bottom = 20.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_badge")
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BagTools" type="HBoxContainer" parent="Margin/Page/Columns/Right" unique_id=1470008102]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BagLegend" type="Label" parent="Margin/Page/Columns/Right/BagTools" unique_id=1470008103]
 unique_name_in_owner = true
 modulate = Color(0.75, 0.75, 0.8, 1)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
-text = "背包　0 / 40"
+text = "▲▼ 與身上同部位相比　◆ 詞綴數"
 vertical_alignment = 1
+autowrap_mode = 3
 
-[node name="MonumentLabel" type="Label" parent="Margin/Page/Columns/Right/BagRow" unique_id=107176400]
+[node name="SalvageJunkButton" type="Button" parent="Margin/Page/Columns/Right/BagTools" unique_id=1470008104]
 unique_name_in_owner = true
-modulate = Color(0.7, 0.7, 0.75, 1)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "英魂碑：0 名"
-horizontal_alignment = 2
-vertical_alignment = 1
+theme_override_font_sizes/font_size = 20
+text = "分解精良以下 ×0"
+script = ExtResource("6_confirm")
+confirm_text = "再按一次確認"
 
-[node name="Scroll" type="ScrollContainer" parent="Margin/Page/Columns/Right" unique_id=1745386269]
+[node name="Scroll" type="ScrollContainer" parent="Margin/Page/Columns/Right" unique_id=181604192]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Grid" type="GridContainer" parent="Margin/Page/Columns/Right/Scroll" unique_id=1910055134]
+[node name="Grid" type="GridContainer" parent="Margin/Page/Columns/Right/Scroll" unique_id=294188835]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -385,89 +545,127 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 4
 
-[node name="Detail" type="PanelContainer" parent="Margin/Page/Columns/Right" unique_id=746238537]
+[node name="Detail" type="PanelContainer" parent="Margin/Page/Columns/Right" unique_id=1410794769]
 layout_mode = 2
 
-[node name="Column" type="VBoxContainer" parent="Margin/Page/Columns/Right/Detail" unique_id=133259918]
+[node name="Column" type="VBoxContainer" parent="Margin/Page/Columns/Right/Detail" unique_id=577208302]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 10
 
-[node name="DetailName" type="Label" parent="Margin/Page/Columns/Right/Detail/Column" unique_id=1232782090]
+[node name="DetailName" type="Label" parent="Margin/Page/Columns/Right/Detail/Column" unique_id=1071327826]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 26
 text = "點選裝備查看"
 vertical_alignment = 1
 
-[node name="DetailStats" type="Label" parent="Margin/Page/Columns/Right/Detail/Column" unique_id=1832387283]
+[node name="DetailStats" type="Label" parent="Margin/Page/Columns/Right/Detail/Column" unique_id=1911031218]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 22
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Buttons" type="HBoxContainer" parent="Margin/Page/Columns/Right/Detail/Column" unique_id=828926425]
+[node name="UndoRow" type="HBoxContainer" parent="Margin/Page/Columns/Right/Detail/Column" unique_id=1470008105]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="UndoLabel" type="Label" parent="Margin/Page/Columns/Right/Detail/Column/UndoRow" unique_id=1470008106]
+unique_name_in_owner = true
+modulate = Color(1, 0.85, 0.6, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "剛換掉的詞綴：攻擊 +5%"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="UndoButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/UndoRow" unique_id=1470008107]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "還原"
+script = ExtResource("5_juicy")
+
+[node name="Buttons" type="HBoxContainer" parent="Margin/Page/Columns/Right/Detail/Column" unique_id=1651750665]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="EquipButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=1130159197]
+[node name="EquipButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=1119427529]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "裝備"
+script = ExtResource("5_juicy")
 
-[node name="EnhanceButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=1105754318]
+[node name="EnhanceButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=540178013]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "強化"
+script = ExtResource("5_juicy")
 
-[node name="RerollButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=1511121856]
+[node name="RerollButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=312635881]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "重鑄"
+script = ExtResource("5_juicy")
 
-[node name="SalvageButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=972228779]
+[node name="KeepButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=1667360262]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "保管"
+script = ExtResource("5_juicy")
+
+[node name="SalvageButton" type="Button" parent="Margin/Page/Columns/Right/Detail/Column/Buttons" unique_id=254421727]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "分解"
+script = ExtResource("6_confirm")
+confirm_text = "再按確認"
 
-[node name="StarMap" parent="." unique_id=1443479632 instance=ExtResource("3_hlsmc")]
+[node name="StarMap" parent="." unique_id=2140786248 instance=ExtResource("3_hlsmc")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 15
 
-[node name="LegacyPanel" type="PanelContainer" parent="." unique_id=86161781]
+[node name="LegacyPanel" type="PanelContainer" parent="." unique_id=943598433]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_mw5nc")
+theme_override_styles/panel = SubResource("StyleBoxFlat_7t3s2")
 
-[node name="Column" type="VBoxContainer" parent="LegacyPanel" unique_id=548230443]
+[node name="Column" type="VBoxContainer" parent="LegacyPanel" unique_id=467386935]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="Heading" type="Label" parent="LegacyPanel/Column" unique_id=536291098]
+[node name="Heading" type="Label" parent="LegacyPanel/Column" unique_id=903982225]
 layout_mode = 2
 theme_override_font_sizes/font_size = 40
 text = "英魂碑"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LegacyTitle" type="Label" parent="LegacyPanel/Column" unique_id=1796362224]
+[node name="LegacyTitle" type="Label" parent="LegacyPanel/Column" unique_id=420739480]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
@@ -477,20 +675,153 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="LegacyList" type="HBoxContainer" parent="LegacyPanel/Column" unique_id=1956870669]
+[node name="WeaponPick" type="HBoxContainer" parent="LegacyPanel/Column" unique_id=440947343]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="PickLabel" type="Label" parent="LegacyPanel/Column/WeaponPick" unique_id=1970805308]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "擇器・起手武器："
+vertical_alignment = 1
+
+[node name="sword" type="Button" parent="LegacyPanel/Column/WeaponPick" unique_id=1865055945]
+custom_minimum_size = Vector2(150, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/pressed = SubResource("StyleBoxFlat_7n2o6")
+toggle_mode = true
+text = "單手劍"
+script = ExtResource("5_juicy")
+
+[node name="blades" type="Button" parent="LegacyPanel/Column/WeaponPick" unique_id=940297193]
+custom_minimum_size = Vector2(150, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/pressed = SubResource("StyleBoxFlat_rtbv5")
+toggle_mode = true
+text = "雙刃"
+script = ExtResource("5_juicy")
+
+[node name="great" type="Button" parent="LegacyPanel/Column/WeaponPick" unique_id=1578816876]
+custom_minimum_size = Vector2(150, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/pressed = SubResource("StyleBoxFlat_qrwm6")
+toggle_mode = true
+text = "大劍"
+script = ExtResource("5_juicy")
+
+[node name="LegacyList" type="HBoxContainer" parent="LegacyPanel/Column" unique_id=1479654851]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Preview0" parent="LegacyPanel/Column/LegacyList" unique_id=941929593 instance=ExtResource("4_3wyi3")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Preview1" parent="LegacyPanel/Column/LegacyList" unique_id=1756114810 instance=ExtResource("4_3wyi3")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Preview2" parent="LegacyPanel/Column/LegacyList" unique_id=836725225 instance=ExtResource("4_3wyi3")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StartPreview" type="Label" parent="LegacyPanel/Column" unique_id=1470008114]
+unique_name_in_owner = true
+modulate = Color(0.82, 0.84, 0.95, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "下一代起點：第 1 層・Lv 1・單手劍"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="SoulPanel" type="PanelContainer" parent="." unique_id=1251273451]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_0vypl")
+
+[node name="Column" type="VBoxContainer" parent="SoulPanel" unique_id=775067525]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Heading" type="Label" parent="SoulPanel/Column" unique_id=1518893260]
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "英魂碑"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SoulLabel" type="Label" parent="SoulPanel/Column" unique_id=973038552]
+unique_name_in_owner = true
+modulate = Color(0.85, 0.8, 1, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "英魂 0　檢查點：第 1 層　已刻 0 名"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="UpgradeGrid" type="GridContainer" parent="SoulPanel/Column" unique_id=1633010587]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 3
 
-[node name="Preview0" parent="LegacyPanel/Column/LegacyList" unique_id=1652407957 instance=ExtResource("4_3wyi3")]
+[node name="armory" parent="SoulPanel/Column/UpgradeGrid" unique_id=684073461 instance=ExtResource("4_3wyi3")]
+custom_minimum_size = Vector2(0, 130)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Preview1" parent="LegacyPanel/Column/LegacyList" unique_id=2127783838 instance=ExtResource("4_3wyi3")]
+[node name="vault" parent="SoulPanel/Column/UpgradeGrid" unique_id=229024198 instance=ExtResource("4_3wyi3")]
+custom_minimum_size = Vector2(0, 130)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Preview2" parent="LegacyPanel/Column/LegacyList" unique_id=904120660 instance=ExtResource("4_3wyi3")]
+[node name="insight" parent="SoulPanel/Column/UpgradeGrid" unique_id=1076328414 instance=ExtResource("4_3wyi3")]
+custom_minimum_size = Vector2(0, 130)
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="lore" parent="SoulPanel/Column/UpgradeGrid" unique_id=1171652508 instance=ExtResource("4_3wyi3")]
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="pack" parent="SoulPanel/Column/UpgradeGrid" unique_id=2019975934 instance=ExtResource("4_3wyi3")]
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="aegis" parent="SoulPanel/Column/UpgradeGrid" unique_id=1390074965 instance=ExtResource("4_3wyi3")]
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StoneList" type="Label" parent="SoulPanel/Column" unique_id=1644399790]
+unique_name_in_owner = true
+modulate = Color(0.7, 0.7, 0.75, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "（還沒有人倒下）"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SoulClose" type="Button" parent="SoulPanel/Column" unique_id=2087400619]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 24
+text = "返回主城"
+script = ExtResource("5_juicy")
+

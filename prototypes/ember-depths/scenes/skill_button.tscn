@@ -37,15 +37,16 @@ corner_radius_top_right = 70
 corner_radius_bottom_right = 70
 corner_radius_bottom_left = 70
 
-[node name="SkillButton" type="Button" unique_id=51207369 groups=["pad_button"]]
+[node name="SkillButton" type="Button" unique_id=115174103 groups=["pad_button"]]
 custom_minimum_size = Vector2(140, 140)
+focus_mode = 0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("StyleBoxFlat_xafvn")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_ka5vw")
 script = ExtResource("1_n3pki")
 
-[node name="Cooldown" type="ProgressBar" parent="." unique_id=1692432961]
+[node name="Cooldown" type="ProgressBar" parent="." unique_id=1066817477]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
@@ -56,7 +57,7 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_wqklx")
 fill_mode = 3
 show_percentage = false
 
-[node name="SkillLabel" type="Label" parent="." unique_id=1915305431]
+[node name="SkillLabel" type="Label" parent="." unique_id=1765812571]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
@@ -68,7 +69,7 @@ text = "衝刺斬"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TimeLabel" type="Label" parent="." unique_id=1839054103]
+[node name="TimeLabel" type="Label" parent="." unique_id=754787866]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 0.5

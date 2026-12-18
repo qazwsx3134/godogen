@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/mini-characters/weapon-bow.glb" id="2_mk6m0"]
 [ext_resource type="PackedScene" path="res://assets/models/mini-characters/character-raider.glb" id="3_n4qlj"]
 
-[node name="Actor" type="Node3D" unique_id=1876344053]
+[node name="Actor" type="Node3D" unique_id=1460480376]
 script = ExtResource("1_bgtw3")
 weapon = ExtResource("2_mk6m0")
 weapon_bone = "arm-left"

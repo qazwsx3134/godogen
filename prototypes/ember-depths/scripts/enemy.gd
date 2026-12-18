@@ -118,7 +118,9 @@ func _think(to: Vector2, dist: float) -> Vector2:
 			if _attack_cd <= 0.0 and dist < 520.0:
 				_attack_cd = 1.8
 				strikes += 1
-				battle.spawn_projectile(global_position, to.normalized() * 330.0, atk, 9.0, Color("e8e0c0"))
+				var spread: Array = [-0.26, 0.0, 0.26] if battle.mods.has("volley") else [0.0]
+				for turn: float in spread:
+					battle.spawn_projectile(global_position, to.normalized().rotated(turn) * 330.0, atk, 9.0, Color("e8e0c0"))
 			if dist < 230.0:
 				return -to
 			if dist > 340.0:
@@ -134,6 +136,13 @@ func _think(to: Vector2, dist: float) -> Vector2:
 				_attack_cd = 1.6 if raging else 2.4
 				_boss_attack(to)
 			return to if dist > 160.0 else Vector2.ZERO
+		"slime":
+			if battle.mods.has("blink") and _attack_cd <= 0.0 and dist > 280.0:
+				_attack_cd = 3.5
+				var dest: Vector2 = battle.player.global_position - to.normalized() * 130.0
+				_windup(0.6, radius + 12.0, dest, func() -> void:
+					global_position = dest
+					_enter("recover", 0.3))
 	return to
 
 
