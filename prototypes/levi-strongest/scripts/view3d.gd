@@ -402,6 +402,9 @@ func _sync_levi(rate: float) -> void:
 	else:
 		_levi.anim.speed_scale *= rate
 	_levi.set_look(_facing, 0.0, 0.0, 0.0, -p._spin_angle if p.spinning() else 0.0)
+	if _h3d:
+		_levi.spin_trails = p.spinning()
+		_levi.time_rate = rate
 	# Launch stretch / landing squash along the facing (model z), so it reads from the high camera.
 	var pop: float = main.feedback.pop
 	_levi.model.scale *= Vector3(1.0 + 0.3 * pop, 1.0 - 0.25 * maxf(pop, 0.0), 1.0 - 0.5 * pop)

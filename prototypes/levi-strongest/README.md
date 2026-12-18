@@ -61,7 +61,29 @@
 
 第 2 章「巨木之森」與第 3 章「瑪利亞之牆奪還戰」使用 **1080×1920 px（135×240 m）** 戰場，是第 1 章的兩倍寬、兩倍深。戰鬥邊界、出怪點、兵長出生點、Boss 位置、閘門、地面與 3D 鏡頭都跟著場地尺寸調整。完整景觀使用 3D 越肩與俯視模式。逐章通關解鎖，也可在開發版主畫面按 F1 → Hub → 解鎖全部章節（會存檔）。
 
-巨木森林用 22 個互動樹幹碰撞點（Poisson disk 排列，彼此至少 26 m、離邊界至少 80 px，避開巨人站位、出生點、閘門、Boss 位置與各路線開場射線）、四邊外圍一圈 Poisson 排列的近景 Quaternius 巨木與岩石，再外面是低面數 MultiMesh 遠景；最遠景不投影，俯視會隱藏樹冠。瑪利亞之牆內有 House_2 與 Inn 的 24 棟房屋，碰撞是蓋住整個模型佔地的矩形（`size_px` metadata，`tools/maria_collision.gd` 從模型量出；一樓空的也會反彈），外排房屋的碰撞延伸到城牆並封住房屋間的死巷，中央大道、兩條側街、六條橫街和 12 棵行道樹。房屋模型取自 Quaternius Medieval Village Pack（CC0），授權見素材資料夾的 `License.txt`。排法由 `tools/forest_layout.gd` 產生（`godot --headless --path . --script res://tools/forest_layout.gd`，會覆蓋 Anchor／Tree_／Rock_ 節點，改 `SEED` 或間距後重跑並看 diff）；碰撞點數量照場景裡的 Anchor 數。也可直接編輯 `scenes/giant_forest.tscn` 的 Anchor1～22、`scenes/maria.tscn` 的 Anchor1～36，XZ 位置決定碰撞位置；House/Inn Anchor 的 `size_px` metadata 是房屋碰撞矩形（px），行道樹的 `radius_px` 是半徑。固體之間要嘛貼合、要嘛留 ≥ 80 px，避免兵長卡在窄縫一直彈（`test_run.gd` 會檢查）。可重用模型包裝場景在 `scenes/props/`。章節回歸用 `godot --headless --fixed-fps 60 -s tests/test_run.gd`。
+巨木森林用 22 個互動樹幹碰撞點（Poisson disk 排列，彼此至少 26 m、離邊界至少 80 px，避開巨人站位、出生點、閘門、Boss 位置與各路線開場射線）、四邊外圍一圈 Poisson 排列的近景 Quaternius 巨木與岩石，再外面是低面數 MultiMesh 遠景；最遠景不投影，俯視會隱藏樹冠。瑪利亞之牆見下一段。排法由 `tools/forest_layout.gd` 產生（`godot --headless --path . --script res://tools/forest_layout.gd`，會覆蓋 Anchor／Tree_／Rock_ 節點，改 `SEED` 或間距後重跑並看 diff）；碰撞點數量照場景裡的 Anchor 數。也可直接編輯 `scenes/giant_forest.tscn` 的 Anchor，XZ 位置決定碰撞位置。固體之間要嘛貼合、要嘛留 ≥ 80 px，避免兵長卡在窄縫一直彈（`test_run.gd` 會檢查）。可重用模型包裝場景在 `scenes/props/`。章節回歸用 `godot --headless --fixed-fps 60 -s tests/test_run.gd`。
+
+瑪利亞之牆是被 50 m 城牆圍住的市街（`scenes/maria.tscn`，由 `tools/maria_layout.gd` 產生）：
+```
+ 北：被踢破的城門（出口閘門）
+ ┌───────────────────────────┐
+ │▓▓  ▓▓   門前廣場   ▓▓  ▓▓│   ▓ 房屋（每棟各自退縮、轉角 ±9°、縮放 0.9～1.12）
+ │▓   ▓▓▓  ╲     ╱  ▓▓▓   ▓│   外圈房屋背靠城牆，成群之間留空地，看得到牆腳
+ │▓▓  鐘樓  市集廣場  ▓▓▓ ▓▓│   ← Boss 站在廣場
+ │▓    ╱  ▓▓  ║  ▓▓  ╲    ▓│   主街彎曲；東西各一條側巷（Chapters.STREETS 的三條路線）
+ │▓▓ ╱  ▓▓▓▓ ║  ▓▓▓  ╲  ▓▓│   斜斜的橫巷
+ │▓  ║  ▓▓▓  ║   ▓▓▓  ║  ▓│
+ │▓▓  ╲  ▓▓  ║  ▓▓  ╱   ▓▓│
+ │▓   井  ╲  出生廣場 ╱   ▓│
+ └───────────────────────────┘
+ 南：關閉的內門
+```
+- 56 棟房屋取自 Quaternius Medieval Village Pack（CC0）的 House_1、House_2、House_3、Blacksmith、Inn 與 Bell_Tower，另有水井、攤位、推車、木箱、木桶、乾草當擺設（擺設沒有碰撞）。`tools/bake_village.gd` 從 `model-assets` 讀原始 FBX，烘成公尺單位、頂點色、身體與屋頂兩個 surface 的輕量 mesh（`assets/models/medieval-village/*.res`，屋頂顏色每棟從四種材質抽），並把細節 LOD 改成 45 m 與 110 m 就換。授權見該資料夾的 `License.txt`。
+- 城牆由 `tools/great_wall.gd` 烘成：24 m 一段的牆身（牆腳、扶壁、簷口、胸牆、步道）、北面被踢破的城門、南面關著的城門、四角圓塔，全用 `shaders/stone_wall.gdshader`（細石塊、雨痕、遠處接縫淡掉）。牆面在場地邊界外 1 m，牆腳與扶壁剛好停在邊界上，撞牆的裂痕貼在牆腳。
+- 碰撞：每棟房屋一個 Anchor，`size_px` 是蓋住整個模型佔地的矩形，跟著 Anchor 的 Y 軸旋轉（`main.gd` 設 bumper 的 rotation，`bumper.gd` 的 `clearance`／`push_out` 在旋轉後的座標裡算）。樹與水井是圓形（`radius_px`）。產生器會反覆推移房屋，直到所有固體貼合或留 ≥ 10 m、不擋三條路線的站位與開場射線；兩棟之間有第三棟擋住的縫不算窄縫。
+- 地面：產生器把街道、廣場與房屋周圍 2.2 m 畫成距離圖 `assets/art/ui/maria_streets.png`，`ground.gdshader` 的 `courtyard` 依它鋪 64×50 cm 的石板，其餘是踩禿的草地。
+- 越肩鏡頭碰到房屋會立刻拉近到房屋前，視野空了再慢慢退回（`view3d.gd` 的 `_cam_free`）。
+- 要改排法：改 `tools/maria_layout.gd` 的 `ROWS`（街面線段與房屋種類）、`TREES`、`STREET_LINES`、`SEED`，重跑 `godot --headless --path . --script res://tools/maria_layout.gd`。它會覆蓋整個 `maria.tscn`，手動改過的話先提交再看 diff。
 
 ### 巨木之森第 1 關｜改線試玩
 
@@ -143,7 +165,7 @@ HUD（CanvasLayer 2）在最上面
   - 地面在 `shaders/ground.gdshader` 加兩層 value noise，草地有明暗區塊和磨損的泥土色塊（`dirt`、`dirt_amount`）；場外地面也調暗。
   - 巨木：Quaternius 的 `Tree_1`、`Tree_5`（388／901 三角形），樹冠從一半高度以上才開始、寬度約樹幹的 6–9 倍。松樹試過：枝葉從地面長起、寬度是樹幹的 12 倍，放大到 80 m 會蓋住整個場地。材質是 `assets/models/trees/bark.tres`、`tree_leaves.tres`（葉片 alpha scissor、雙面），在兩個 FBX 的 `.import` 指定。可重用巨木包裝場景：`scenes/props/giant_tree.tscn`。
   - **巨木之森**：場內樹幹與四邊外圍的樹、岩石都用 Poisson disk 排列（`tools/forest_layout.gd`），外圍樹圍住整個場地；場地外以低面數 5 邊樹幹／樹冠 MultiMesh 補深度，最近一排在可玩區外、遠景不投影，俯視會隱藏遠景樹冠。遠景程式在 `scripts/giant_forest.gd`。
-  - **瑪利亞之牆**：24 棟 House_2／Inn 房屋分列中央大道兩側，配套圓形碰撞近似房屋佔地；模型包裝場景在 `scenes/props/medieval_house.tscn`、`medieval_inn.tscn`，Quaternius Medieval Village Pack CC0 模型複製於 `assets/models/medieval-village/`。模型採頂點／內嵌材質，沒有載入 MegaKit 的 2K–4K 貼圖。
+  - **瑪利亞之牆**：50 m 城牆、破門與錯落的 56 棟房屋，見上方「瑪利亞之牆」段落。
   - 場地小物件（`GroundDeco`，Kenney）乘上 `nature_tint`（較深、較不鮮豔的綠）。
   - 巨人的 UAL2 基礎動作由 `tools/ual_titans_import.gd` 保留，招式由 `mini_actor.gd` 依種類載入。
 - **手機效能**：10 隻巨人近景合計約 30 萬三角形，另計陰影。遠距離使用 LOD，尚未量測手機幀率與貼圖記憶體。
@@ -172,6 +194,7 @@ HUD（CanvasLayer 2）在最上面
 - 巨人有 30 HP，每一刀的傷害看速度與刀況：`20 × clamp(速度 / 750, 0.75, 2) × 刀刃倍率`。剛發射約 15～28，所以一般要砍兩刀；被樹或擊殺加速過的刀可以一刀斬。巨人受傷後頭上出血條。
 - 畫面上：最上緣局內經驗條、左上角愛心血量、瓦斯條、刀刃銳利度與備用刀；右上角暫停鈕；右下角迴旋技能鈕。傷害數字仿 MMO（楓之谷式）的呈現，動畫照 `prototypes/godot-ui` 的規範（從中心長出、TRANS_BACK 回彈、依序出場、≤0.2 秒）：粗圓體數字一格一格從左到右**由小彈到大**（0.2 倍 → 衝過頭約 1.2 倍 → 1 倍，每字 0.2 秒、間隔 0.035 秒）、一高一低交錯、略微重疊，每個字都有白色描邊，填色是由上往下變亮的漸層（上橘、下淡黃；`shaders/damage_number.gdshader`）；彈完才往上飄（40 px），邊飄邊淡出。同一隻巨人 0.45 秒內連續被砍，新數字放在上一個上方 18 px，**和前一個重疊、蓋在它上面**。速度夠快、能一刀斬的命中（傷害 ≥ 30）與後頸爆擊算爆擊：字更大、上紅下淡粉，左邊有爆炸星（也會彈）。數字的字級、顏色、描邊、交錯量、彈出時間／起始大小／回彈強度（`pop_time`、`pop_from`、`pop_overshoot`）都在 `scenes/damage_number.tscn` 的匯出欄位調。字型是免費的相似字型，沒有使用楓之谷本身的數字圖或字型。第 2 次以上的擊殺在擊殺點跳「N 連斬！」，5／10／20 連斬換顏色、字越來越大。最高連斬顯示在暫停選單。
 - 刀的軌跡：**砍到巨人的那一下**才出現。一道彎月形的刀身從巨人一側掃到另一側（0.1 秒），後面拖著一排漸淡的殘影，掃過的地方留一道白色刀痕，再整個淡出；連續兩刀會左右交替、交叉。斬殺那一刀更粗、殘影更多；刀完全鈍掉時變灰。參數在 `scenes/slash_trail.tscn`（`scripts/slash_trail.gd`）。正式動畫之後再補。
+- 3D 刀光（越肩與俯視）：兩把刀各拖一條光帶（`scripts/blade_trail.gd`，`levi_h3d.gd` 掛上）。揮砍動畫與迴旋斬期間取樣刀根到刀尖，畫成刀尖亮、刀根透明、0.14 秒淡出的加亮光帶；迴旋斬改 0.1 秒，留成一圈旋風。光帶跟著兵長的位置走、不跟他的飛行位移，所以是貼身的弧，不會拉成地上的長條；淡出用戰鬥時間，慢動作與命中停頓時一起變慢。顏色、長度在 `blade_trail.gd` 的 export，材質是 `assets/gear/blade_trail.tres`。
 - 打擊回饋：命中時巨人閃白、擠壓、往刀的方向震開（只是畫面，判定圓不動），加上火花、星芒、命中停頓 0.045 秒和音效，**不震屏**。高速重擊可短震，其他震屏包括擊殺（第 5／10／20 連斬更大）、發動迴旋、後頸爆擊、被打。擊殺時還有刀光、蒸氣、圓環衝擊、停頓 0.07 秒、斬擊音；巨人縮小淡出。撞樹、撞牆有火花、音效與**裂痕**（速度 ≥ 250 才有，越快越大）：地上一塊裂痕（三種畫面都有），3D 畫面另在牆面或樹幹上貼一張裂痕；兩者各用 10 個重複使用的節點和同一張程式產生的小貼圖（`scripts/crack.gd`），4 秒後淡出。發射時腳下噴煙、一圈小塵環，3D 的兵長身體沿飛行方向拉長再彈回；停下時一團小煙、身體壓扁再彈回（`combat_feedback.pop`）；空中轉向有同樣的拉長、藍色噴氣與發射音。被打多一個 0.07 秒停頓。Boss 弱點全破與討伐時是全遊戲最大的一下：最長停頓、震屏 0.9、圓環與蒸氣。手機震動（kit `haptics.gd`，網頁版只有有觸控的裝置會震）：發射、空中轉向輕；擊殺、硬質化擋刀中；後頸、迴旋、10 連斬以上、被打、Boss 時刻重。49 個音效事件裡 41 個用 Google Flow 影片裁出的音檔，其餘 8 個有音高的提示音是 `synth.gd` 合成的（prompt 見 [docs/sfx-prompts.md](docs/sfx-prompts.md)，裁切用 `python3 tools/cut_sfx.py [事件名]`，進度見 [assets/sfx/TODO.md](assets/sfx/TODO.md)）；要換其他音效就在 `assets/sfx/` 放同名檔案（`launch`、`hit`、`kill`、`bounce`、`tree`、`combo`、`clang`、`spin`、`blade`、`pickup`、`pursuit`、`hurt`、`clear`、`defeat`）。
 
 ### 資源：瓦斯、刀刃、氣力
@@ -317,8 +340,8 @@ godot --path prototypes/levi-strongest res://addons/proto_kit/anim_inspector3d.t
 | Scene | 內容 | 在編輯器裡可以調 |
 |---|---|---|
 | `scenes/main.tscn` | 全螢幕場地 `Ground`（第 1 章 540×960；第 2、3 章執行時擴成 1080×1920）、四面碰撞邊界 `Walls`、`Bumpers`（各章碰撞點）、`SpawnSlots`（12 個出怪點）、`Pickups`（掉落物）、`Titans`（執行時放生成的巨人）、`BossSpot`（Boss 的位置）、`Gate`（隱藏的場地定位點，`gate.gd`）、`Levi`、飄字與刀光層 `Fx`、像素打擊特效 `HitFx`（kit 的 `pixel_vfx.gd`）、震屏用的 `Camera`、`Sfx`、`Clock`、`WaveDirector`、`Feedback`、`Hud` | 章節 2、3 的尺寸與邊界由 `scripts/chapters.gd` 設定；地圖碰撞點編輯對應 arena scene 的 Anchors；`Main` 的 `config`、`playfield`、`run_seed`（0 = 每局隨機）、`HitFx` 的像素大小與色盤 |
-| `scenes/giant_forest.tscn`、`scenes/maria.tscn` | 巨木之森 Anchor1～22 是互動樹木（`tools/forest_layout.gd` 產生）；瑪利亞 Anchor1～12 是行道樹，Anchor13～36 是房屋碰撞點 | 拖曳 Anchor 的 XZ 位置；瑪利亞房屋碰撞矩形由 `size_px` metadata 設定（移動房屋後重跑 `tools/maria_collision.gd`） |
-| `scenes/props/giant_tree.tscn`、`medieval_house.tscn`、`medieval_inn.tscn` | 可重用的巨木、House_2 與 Inn 模型包裝場景 | 在 wrapper 裡調整來源模型與縮放；來源和授權見 `assets/models/trees/`、`assets/models/medieval-village/` |
+| `scenes/giant_forest.tscn`、`scenes/maria.tscn` | 巨木之森 Anchor1～22 是互動樹木（`tools/forest_layout.gd` 產生）；瑪利亞 Anchor1～5 是樹、Anchor6 是水井、其餘是房屋碰撞點，模型在 `Houses`、`Props`、`GreatWall` 底下（`tools/maria_layout.gd` 產生） | 拖曳 Anchor 的 XZ 位置與 Y 軸旋轉；房屋碰撞矩形是 `size_px` metadata。移動房屋要連同對應的 Anchor 一起移 |
+| `scenes/props/giant_tree.tscn`、`scenes/props/village/*.tscn`、`scenes/props/wall/*.tscn` | 巨木、村莊房屋與擺設、城牆段／城門／角塔 | mesh 由 `tools/bake_village.gd`、`tools/great_wall.gd` 產生；屋頂顏色在 `maria.tscn` 各房屋的 surface 1 override |
 | `scenes/levi.tscn` | 兵長 `CharacterBody2D`＋身體碰撞圓（半徑 10） | 碰撞圓 |
 | `scenes/titan.tscn` | 巨人：根節點是傷害目標，`%Body` 是給奇行種與硬質化巨人用的實體（EnemySolid，一般巨人時關閉）；外觀、甲殼、預警紅圈、受擊反應與血條都是程式畫的 | 數值由 `combat_config.tres` 依種類設定（`normal_*`／`abnormal_*`／`armored_*`） |
 | `scenes/pickup.tscn` | 掉落物（瓦斯罐／刀刃），程式畫的圖示 | `kind` |

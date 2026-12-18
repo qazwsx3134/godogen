@@ -1139,6 +1139,23 @@ func _test_levi_h3d() -> void:
 	var hips: int = a.anim.get_animation(&"fly").find_track(NodePath(LeviH3D.HIPS), Animation.TYPE_POSITION_3D)
 	var end: Vector3 = a.anim.get_animation(&"fly").position_track_interpolate(hips, 1.4)
 	_expect(end.x == 0.0 and end.z == 0.0 and end.y > 0.01, "root motion is cut, the rise stays (%s)" % end)
+	a.slash()
+	for i: int in 8:
+		a.anim.advance(1.0 / 60.0)
+		a._process(1.0 / 60.0)
+		for trail: Node in a.trails:
+			trail._process(1.0 / 60.0)
+	_expect(a.trails.size() == 2 and a.trails.all(func(t: MeshInstance3D) -> bool: return t.point_count() >= 8 and t.mesh.get_surface_count() == 1),
+		"a slash leaves a ribbon behind each blade")
+	a.anim.advance(1.0)
+	for i: int in 20:
+		a._process(1.0 / 60.0)
+		for trail: Node in a.trails:
+			trail._process(1.0 / 60.0)
+	_expect(a.trails.all(func(t: MeshInstance3D) -> bool: return t.point_count() == 0 and t.mesh.get_surface_count() == 0), "after the cut the ribbons fade out")
+	a.spin_trails = true
+	a._process(1.0 / 60.0)
+	_expect(a.trails.all(func(t: Node) -> bool: return t.on), "the spin keeps both ribbons on")
 	a.free()
 
 

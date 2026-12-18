@@ -10,6 +10,7 @@ extends Node3D
 
 const DIR := "res://assets/models/levi_h3d/"
 const FLASH = preload("res://shaders/flash_overlay.gdshader")
+const BladeTrail = preload("res://scripts/blade_trail.gd")
 const HIPS := "Skeleton3D:mixamorig_Hips"
 const FPS := 30.0
 const AIM_DEPTH := 0.3
@@ -49,6 +50,9 @@ var _kick_facing := Vector2.ZERO
 var cape: AnimationPlayer
 var _scale := 1.0
 var _flash_mat := ShaderMaterial.new()
+var trails: Array[BladeTrail] = []  ## one ribbon per blade (scripts/blade_trail.gd)
+var spin_trails := false  ## view3d.gd keeps the ribbons on through the spin ultimate
+var time_rate := 1.0  ## combat time per real second (view3d.gd): hit-stop and slow motion slow the ribbons too
 
 
 static func available() -> bool:
@@ -116,6 +120,12 @@ func _ready() -> void:
 		blade.scale = Vector3.ONE / _scale
 		# Hand-local X points toward opposite sides of the body on this mirrored rig.
 		grip.rotation.y = deg_to_rad(8.0 if side == "Left" else -5.0)
+		var trail := BladeTrail.new()
+		trail.name = side + "BladeTrail"
+		trail.blade = blade
+		trail.body = self
+		add_child(trail)
+		trails.append(trail)
 	play(&"idle")
 
 
@@ -228,6 +238,11 @@ func stride_pose(clip: StringName, progress: float) -> Vector2:
 
 func _process(delta: float) -> void:
 	_kick_left -= delta
+	var cutting := spin_trails or String(anim.current_animation).begins_with("slash")
+	for trail: BladeTrail in trails:
+		trail.on = cutting
+		trail.rate = time_rate
+		trail.life = 0.1 if spin_trails else 0.14  # the spin turns 42 rad/s: a long ribbon would close the circle
 	if _state != &"fly" or anim.assigned_animation != &"glide":
 		return
 	swing_time += delta * anim.speed_scale
