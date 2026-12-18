@@ -12,6 +12,12 @@
 
 新島的參道沿著北坡往下延伸，中央保留 8×8 建築用地。讀檔沿用已有的地形與建築。初始配置由 `scripts/island_terrain.gd` 的 `plant_river_garden()`、`grow_valley()` 和 `scripts/main.gd` 的新島清單決定。水格北側若有兩階以上的落差，會依高度放置 `scenes/cascade.tscn`。花草大小與密度在 `scenes/main.tscn` 的 IslandPivot/Meadow 調整。
 
+## 舊城建築與 Gaussian Splat
+
+建造抽屜新增三種 2×2 建築：「居所」的**木骨民宅**，「地標」的**石砌鐘樓**與**點雲鐘樓**。三者都用 Blender 5.3 以 Python 建模，造型為原創的中歐舊城風格。點雲鐘樓和石砌鐘樓用同一份幾何，只是改由 2.6 萬顆 Gaussian Splat 組成，在 Godot 中以 MultiMesh surfel 呈現（`shaders/splat_surfel.gdshader`）。研究結論、管線與重建指令見 [docs/GAUSSIAN-SPLAT-OLDTOWN.md](docs/GAUSSIAN-SPLAT-OLDTOWN.md)。
+
+[Blender 5.3 網格與 splat 並排](docs/previews/old-town-blender.png) · [島上實機畫面](docs/previews/old-town-island.png)
+
 ## 觀景光照
 
 在右上「島嶼」選「欣賞模式」進入觀景，鏡頭拉近第一座神社前方，沒有神社時取景島中央。退出時恢復原本的視野。晴晝、黃昏、夜間依序輪替，每段預設 32 秒，轉場 6 秒。退出時回到原先時段，觀景中存檔也保留原設定。在 `scenes/main.tscn` 的 Main 調整 `zen_phase_seconds`。草地雲影與水塘波紋分別由 `shaders/cozy_grass.gdshader` 和 `shaders/cozy_water.gdshader` 控制。
@@ -55,10 +61,13 @@ Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --edi
 Godot_v4.7-stable_win64.exe --path prototypes/cozy-isle
 
 # 執行 L2 自動化測試（含旋轉換算、手勢不變性、挪位/Undo、存檔隔離與 16 盞真光源上限）
-Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --script res://tests/test_island_poc.gd
+Godot_v4.7-stable_win64_console.exe --headless --fixed-fps 60 --path prototypes/cozy-isle --script res://tests/test_island_poc.gd
+
+# 舊城建築與 splat 資料（需真渲染器；WSL 用 xvfb-run）
+xvfb-run -a godot --path prototypes/cozy-isle --script res://tests/test_oldtown.gd
 
 # 收藏、舊存檔、Album 可見提示、擴島交易與 AtomicFile 重試
-Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --script res://tests/test_collection.gd
+Godot_v4.7-stable_win64_console.exe --headless --fixed-fps 60 --path prototypes/cozy-isle --script res://tests/test_collection.gd
 ```
 
 ## 可編輯場景與調整入口
@@ -73,6 +82,8 @@ Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --scr
 | `scenes/buildings/wood_fence.tscn` | `CenterPost`、`PostCap` 圓柱帽與 `RailN/E/S/W` 自動連段橫欄 |
 | `scenes/buildings/lantern_post.tscn` | 燈柱、`LanternCore`、`LampLight`（無陰影 `OmniLight3D`）與 `LampHalo` 地面暖暈 |
 | `scenes/buildings/hillside_home.tscn`、`island_inn.tscn`、`windmill.tscn` | Quaternius 村屋、旅店與風車模型；可在 Godot 編輯器直接移動模型與調整材質 |
+| `scenes/buildings/timber_house.tscn`、`bell_tower.tscn` | Blender 匯出的 `assets/models/old-town/*.glb`，調整 `Visual/Model` 縮放與 `ContactShadow` 大小 |
+| `scenes/buildings/splat_bell_tower.tscn` | `Visual/Splats`（MultiMesh `*_splat.res`）；`splat_surfel.gdshader` 的 `cutoff` 控制點的大小與硬度 |
 | `scenes/buildings/garden_pavilion.tscn` | 溪畔涼亭，組合涼亭、石井與木椅 |
 | `scenes/buildings/ancient_grove.tscn` | Tree_1／Tree_5 雙層樹冠地標 |
 | `scenes/hud.tscn`、`scenes/album.tscn`、`scenes/collection_entry.tscn`、`scenes/building_card.tscn` | TopLeftBar 的自轉與時段、IslandMenu 的島嶼操作與收藏冊入口、Album／Entry 的收藏提示、BottomActionBar 的建造與地形、清空二次確認 `ClearModal` |

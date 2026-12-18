@@ -1,5 +1,14 @@
 # Cozy Isle 開發進度與交接狀態
 
+## 2026-12-18｜master｜Blender 5.3 舊城建築與 Gaussian Splat 展示（未提交）
+
+- **已完成**：研究 Blender 5.3 的 splat 支援（能匯入與渲染，不能生成或匯出），結論見 [docs/GAUSSIAN-SPLAT-OLDTOWN.md](docs/GAUSSIAN-SPLAT-OLDTOWN.md)。在 Blender 中用 Python 建了兩棟原創中歐舊城建築（木骨民宅、石砌鐘樓）並匯出 GLB，再從同一份表面取樣成 3DGS PLY；Blender 5.3 原生匯入後辨識為 `GAUSSIAN_SPLAT`。Godot 端把 PLY 烘焙成 MultiMesh surfel，建造卡新增木骨民宅、石砌鐘樓、點雲鐘樓三種 2×2 建築。
+- **重要檔案**：`tools/blender/build_oldtown.py`、`tools/blender/showcase_splats.py`、`tools/build_oldtown_scenes.gd`、`tools/capture_oldtown.gd`、`shaders/splat_surfel.gdshader`、`assets/models/old-town/`、`scenes/buildings/{timber_house,bell_tower,splat_bell_tower}.tscn`、`scripts/building_catalog.gd`、`scripts/hud.gd`（分類）、`scripts/building_item.gd`（預覽半透明改抓 `GeometryInstance3D`，讓 MultiMesh 也會變淡）、`tests/test_oldtown.gd`。
+- **驗證（本次新跑）**：headless 匯入 exit 0、無 error；`xvfb-run -a godot --path . --script res://tests/test_oldtown.gd` → `OLDTOWN PASSED`；`godot --headless --fixed-fps 60 --path . --script res://tests/test_island_poc.gd` → `COZY ISLE POC PASSED`，`test_collection.gd`（同參數）→ PASSED。（不帶 `--fixed-fps 60` 時，落地動畫測試只等 24 幀會等不完 0.3 秒動畫而失敗，README 指令已補上參數。）截圖 [docs/previews/old-town-blender.png](docs/previews/old-town-blender.png) 與 [docs/previews/old-town-island.png](docs/previews/old-town-island.png) 已目視檢查。
+- **未驗證**：手機真機效能（點雲鐘樓為 2.6 萬片 quad）；拖曳放置與提起的實際手感；真正照片掃描或 AI 生成的 splat（本機無 torch 訓練環境）。
+- **已知限制**：surfel 用 alpha scissor，邊緣偏硬；`tools/blender/out/`（PLY、.blend）有 `.gdignore`，Godot 不掃描。`set_origin_ghost` 仍只處理 MeshInstance3D，提起點雲鐘樓時原位不會顯示半透明殘影。
+- **下一步**：作者在桌機試放三種建築，決定點雲鐘樓要保留為展示品，還是改走真照片 splat 加第三方 addon。工作區未 commit、未 push。
+
 ## 2026-12-14｜master｜景觀收藏與首次擴島（未提交）
 
 [收藏冊](docs/previews/album.png) 已接入島嶼選單。三種景觀永久記錄，暖燈迎客獎勵 4 點，足夠擴島一次。見 [實作計畫](docs/plans/2026-12-14-collection.md)、`scripts/collection_book.gd`、`scripts/main.gd` 和 `scenes/album.tscn`。

@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_18gix"]
+[ext_resource type="MultiMesh" path="res://assets/models/old-town/bell_tower_splat.res" id="2_x1rcm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fuheg"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_b2qvf"]
+size = Vector2(1.8, 1.8)
+
+[node name="SplatBellTower" type="Node3D" unique_id=706609608]
+script = ExtResource("1_18gix")
+item_id = "splat_bell_tower"
+
+[node name="Visual" type="Node3D" parent="." unique_id=305311410]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=1085433648]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_fuheg")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_b2qvf")
+
+[node name="Splats" type="MultiMeshInstance3D" parent="Visual" unique_id=1961938746]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 0, 0, 0)
+custom_aabb = AABB(-1, -0.1, -1, 2, 7.2, 2)
+multimesh = ExtResource("2_x1rcm")

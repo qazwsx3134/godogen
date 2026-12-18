@@ -87,10 +87,10 @@ const BUILD_CATEGORY_LABELS: Dictionary = {
 	"landmark": "地標",
 }
 const BUILD_CATEGORY_ITEMS: Dictionary = {
-	"home": ["cottage", "corner_shop", "hillside_home", "island_inn"],
+	"home": ["cottage", "corner_shop", "hillside_home", "island_inn", "timber_house"],
 	"nature": ["pine_grove", "ancient_grove", "garden_pavilion"],
 	"utility": ["wood_fence", "lantern_post"],
-	"landmark": ["watchtower", "lighthouse", "shrine", "torii", "windmill"],
+	"landmark": ["watchtower", "lighthouse", "shrine", "torii", "windmill", "bell_tower", "splat_bell_tower"],
 }
 
 var vignette_enabled: bool = true:

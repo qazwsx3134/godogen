@@ -228,8 +228,8 @@ func is_origin_ghost() -> bool:
 
 func set_ghost_tint(enabled: bool, is_valid: bool) -> void:
 	is_preview = enabled
-	for node: Node in find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = node as MeshInstance3D
+	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		var mi: GeometryInstance3D = node as GeometryInstance3D
 		if mi == null or mi.name == "LampHalo" or mi.name == "ContactShadow":
 			continue
 		if not enabled:

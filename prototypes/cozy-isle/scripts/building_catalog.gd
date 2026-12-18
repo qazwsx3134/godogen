@@ -130,8 +130,34 @@ const ITEMS: Array[Dictionary] = [
 		"hint": "3×3 · Quaternius 雙層樹冠與林蔭",
 		"is_light": false,
 	},
+	{
+		"id": "timber_house",
+		"name": "木骨民宅",
+		"size": Vector2i(2, 2),
+		"scene": "res://scenes/buildings/timber_house.tscn",
+		"accent": Color(0.62, 0.27, 0.18),
+		"hint": "2×2 · Blender 建模：出挑木骨樓層與陡斜紅瓦",
+		"is_light": false,
+	},
+	{
+		"id": "bell_tower",
+		"name": "石砌鐘樓",
+		"size": Vector2i(2, 2),
+		"scene": "res://scenes/buildings/bell_tower.tscn",
+		"accent": Color(0.27, 0.33, 0.38),
+		"hint": "2×2 · Blender 建模：四面時鐘、鐘室與石板尖頂",
+		"is_light": false,
+	},
+	{
+		"id": "splat_bell_tower",
+		"name": "點雲鐘樓",
+		"size": Vector2i(2, 2),
+		"scene": "res://scenes/buildings/splat_bell_tower.tscn",
+		"accent": Color(0.78, 0.60, 0.26),
+		"hint": "2×2 · 2.6 萬顆 Gaussian Splat 組成的同一座鐘樓",
+		"is_light": false,
+	},
 ]
-
 
 static func get_def(item_id: String) -> Dictionary:
 	for entry: Dictionary in ITEMS:

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/building_item.gd" id="1_u6vue"]
+[ext_resource type="PackedScene" path="res://assets/models/old-town/timber_house.glb" id="2_d2kad"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3c67x"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.08, 0.12, 0.1, 0.3)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_iveud"]
+size = Vector2(1.9, 1.8)
+
+[node name="TimberHouse" type="Node3D" unique_id=1760179541]
+script = ExtResource("1_u6vue")
+item_id = "timber_house"
+
+[node name="Visual" type="Node3D" parent="." unique_id=1175126173]
+
+[node name="ContactShadow" type="MeshInstance3D" parent="Visual" unique_id=1564018432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = SubResource("StandardMaterial3D_3c67x")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_iveud")
+
+[node name="Model" type="Node3D" parent="Visual" unique_id=2090075146 instance=ExtResource("2_d2kad")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 0, 0, 0)
