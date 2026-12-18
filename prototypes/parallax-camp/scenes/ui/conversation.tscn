@@ -1,201 +1,13 @@
 [gd_scene format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/NotoSansTC.otf" id="1_oqllh"]
 [ext_resource type="PackedScene" path="res://scenes/fantasy_button.tscn" id="2_guvvm"]
-[ext_resource type="Script" path="res://scripts/juicy_button.gd" id="3_tyuah"]
 [ext_resource type="AudioStream" path="res://assets/sfx/hover.ogg" id="4_uyedq"]
 [ext_resource type="AudioStream" path="res://assets/sfx/unhover.ogg" id="5_2wyol"]
 [ext_resource type="AudioStream" path="res://assets/sfx/press.ogg" id="6_bhllt"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oqllh"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.22329412, 0.16517647, 0.22941177, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guvvm"]
-bg_color = Color(0, 0, 0, 0)
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.95686275, 0.7764706, 0.42745098, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-expand_margin_left = 3.0
-expand_margin_top = 3.0
-expand_margin_right = 3.0
-expand_margin_bottom = 3.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tyuah"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.37192157, 0.30635294, 0.37882352, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uyedq"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.24333335, 0.18, 0.25000003, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2wyol"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.28627452, 0.21176471, 0.29411766, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bhllt"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.24333335, 0.18, 0.25000003, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fe5bp"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.7463529, 0.605647, 0.33341175, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qeh5a"]
-bg_color = Color(0, 0, 0, 0)
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.95686275, 0.8745098, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-expand_margin_left = 3.0
-expand_margin_top = 3.0
-expand_margin_right = 3.0
-expand_margin_bottom = 3.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7hrpr"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.96203923, 0.8032941, 0.49615687, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hri1d"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.81333333, 0.66, 0.36333334, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_p61xv"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.95686275, 0.7764706, 0.42745098, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qrywq"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.81333333, 0.66, 0.36333334, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-
-[sub_resource type="Theme" id="Theme_fh3li"]
-Button/colors/font_color = Color(1, 0.95686275, 0.8745098, 1)
-Button/colors/font_focus_color = Color(1, 0.95686275, 0.8745098, 1)
-Button/colors/font_hover_color = Color(1, 0.95686275, 0.8745098, 1)
-Button/colors/font_hover_pressed_color = Color(1, 0.95686275, 0.8745098, 1)
-Button/colors/font_pressed_color = Color(1, 0.95686275, 0.8745098, 1)
-Button/styles/disabled = SubResource("StyleBoxFlat_oqllh")
-Button/styles/focus = SubResource("StyleBoxFlat_guvvm")
-Button/styles/hover = SubResource("StyleBoxFlat_tyuah")
-Button/styles/hover_pressed = SubResource("StyleBoxFlat_uyedq")
-Button/styles/normal = SubResource("StyleBoxFlat_2wyol")
-Button/styles/pressed = SubResource("StyleBoxFlat_bhllt")
-ServiceAction/base_type = &"Button"
-ServiceAction/colors/font_color = Color(0.14117648, 0.105882354, 0.16862746, 1)
-ServiceAction/colors/font_focus_color = Color(0.14117648, 0.105882354, 0.16862746, 1)
-ServiceAction/colors/font_hover_color = Color(0.14117648, 0.105882354, 0.16862746, 1)
-ServiceAction/colors/font_hover_pressed_color = Color(0.14117648, 0.105882354, 0.16862746, 1)
-ServiceAction/colors/font_pressed_color = Color(0.14117648, 0.105882354, 0.16862746, 1)
-ServiceAction/styles/disabled = SubResource("StyleBoxFlat_fe5bp")
-ServiceAction/styles/focus = SubResource("StyleBoxFlat_qeh5a")
-ServiceAction/styles/hover = SubResource("StyleBoxFlat_7hrpr")
-ServiceAction/styles/hover_pressed = SubResource("StyleBoxFlat_hri1d")
-ServiceAction/styles/normal = SubResource("StyleBoxFlat_p61xv")
-ServiceAction/styles/pressed = SubResource("StyleBoxFlat_qrywq")
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y354a"]
-content_margin_left = 20.0
-content_margin_top = 20.0
-content_margin_right = 20.0
-content_margin_bottom = 20.0
-bg_color = Color(0.14117648, 0.105882354, 0.16862746, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.95686275, 0.7764706, 0.42745098, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
 [node name="Conversation" type="ColorRect" unique_id=457006670]
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme = SubResource("Theme_fh3li")
 color = Color(0.025, 0.045, 0.09, 0.3)
 
 [node name="Speech" type="PanelContainer" parent="." unique_id=908254202]
@@ -209,7 +21,8 @@ offset_left = -400.0
 offset_top = -354.0
 offset_right = 400.0
 offset_bottom = -94.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_y354a")
+grow_vertical = 0
+theme_type_variation = &"FantasyPanel"
 
 [node name="Lines" type="VBoxContainer" parent="Speech" unique_id=959420702]
 unique_name_in_owner = true
@@ -219,18 +32,15 @@ theme_override_constants/separation = 14
 [node name="Speaker" type="Label" parent="Speech/Lines" unique_id=1586751367]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("1_oqllh")
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(0.6745098, 0.8509804, 0.63529414, 1)
+theme_type_variation = &"PanelTitle"
+theme_override_font_sizes/font_size = 28
 text = "米露"
 
 [node name="Message" type="Label" parent="Speech/Lines" unique_id=1311342152]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_fonts/font = ExtResource("1_oqllh")
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(1, 0.95686275, 0.8745098, 1)
 text = "往東走會遇見蝸牛。要先補給嗎？"
 autowrap_mode = 3
 
@@ -240,14 +50,11 @@ layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 2
 
-[node name="Leave" type="Button" parent="Speech/Lines/Choices" unique_id=1455128973 instance=ExtResource("2_guvvm")]
+[node name="Leave" parent="Speech/Lines/Choices" unique_id=1455128973 instance=ExtResource("2_guvvm")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(164, 72)
 layout_mode = 2
-theme_override_fonts/font = ExtResource("1_oqllh")
-theme_override_font_sizes/font_size = 22
 text = "再見"
-script = ExtResource("3_tyuah")
 hover_sound = ExtResource("4_uyedq")
 unhover_sound = ExtResource("5_2wyol")
 press_sound = ExtResource("6_bhllt")
@@ -257,15 +64,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Service" type="Button" parent="Speech/Lines/Choices" unique_id=1207453187 instance=ExtResource("2_guvvm")]
+[node name="Service" parent="Speech/Lines/Choices" unique_id=1207453187 instance=ExtResource("2_guvvm")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(164, 72)
 layout_mode = 2
-theme_type_variation = &"ServiceAction"
-theme_override_fonts/font = ExtResource("1_oqllh")
-theme_override_font_sizes/font_size = 22
 text = "逛商店"
-script = ExtResource("3_tyuah")
 hover_sound = ExtResource("4_uyedq")
 unhover_sound = ExtResource("5_2wyol")
 press_sound = ExtResource("6_bhllt")

@@ -30,7 +30,26 @@ const CLOSE_SFX := preload("res://assets/sfx/close.ogg")
 const APPEAR_SFX := preload("res://assets/sfx/appear.ogg")
 const CJK_FONT := preload("res://assets/fonts/NotoSansTC.otf")
 
+const Prefs := preload("res://scripts/prefs.gd")
+
 const UI_SIZE := Vector2i(1440, 810)
+## Phones lay the UI out on a smaller canvas, so every control is 1.25x bigger on screen (a 76 px slot is ~46 pt).
+## 2:1 is the narrowest phone shape the open menu row still fits beside the status block.
+const UI_SIZE_PHONE := Vector2i(1296, 648)
+const PHONE_SHORT_SIDE := 600
+const PANEL_MARGIN := 12.0
+const LOW_HP := 0.4  # the HP bar turns red below this share of max HP
+const NUMBERS_BEHIND_PANEL := 0.12  # damage numbers fade to this while a panel is open
+const CONFIRM_SECONDS := 3.0  # a bulk sale or smelt must be tapped twice within this long
+const HELP_LINES := [
+	["自動與手動", "角色預設自動打怪。碰搖桿、攻擊、跳或技能格就切成手動，按右下的「自動」交還給角色。"],
+	["守層者充能", "在野外擊殺怪物會累積這一層的充能，滿 100 後到手冊「區域首領」召喚守層者；打贏才會點亮下一層。"],
+	["藥水", "紅水補 HP、藍水補 MP，點右下藥水格喝（鍵盤 Q／E，手把 X／Y）。HP 低於門檻會自動喝紅水，門檻在背包設定。"],
+	["技能連段", "右下三格依序接成連段（鍵盤 1／2／3）。顯示「普攻」的格子點一下，會打開技能頁安排技能。"],
+	["離線收益", "離開遊戲時角色仍在掛機，回來會看到離線報告；藥水用完就會倒下，出門前先到營地商店整備。"],
+]
+const EMPTY_TINT := Color(0.55, 0.55, 0.6, 0.92)  # empty potion / plain-attack slot
+const EMPTY_COUNT := Color(1, 0.45, 0.4, 1)  # the count under an empty potion slot
 const SAME_LEVEL := 14.0
 const AUTOSAVE_SECONDS := 10.0
 const MIN_AWAY_SECONDS := 30.0
@@ -55,7 +74,7 @@ const BOSS_PATTERN_SCALE := {&"ground_wave": 3.25, &"impact_zone": 3.75}
 @export var save_path := "user://hunt.json"
 ## Tests freeze the wall clock through this; 0 means use the system clock.
 @export var fixed_now := 0.0
-@export var bag_dim := 0.3
+@export var bag_dim := 0.5
 @export var modal_dim := 0.6
 @export var open_time := 0.18
 @export var close_time := 0.12
@@ -103,6 +122,9 @@ const BellCity := preload("res://scripts/field/bell_city.gd")
 @onready var _bag_button: Button = %BagButton
 @onready var _stats_button: Button = %StatsButton
 @onready var _manual: Control = %ManualControls
+@onready var _menu_items: Control = %MenuItems
+@onready var _stick_hint: Control = %StickHint
+@onready var _skill_slots: Array[Button] = [%Skill1, %Skill2, %Skill3]
 @onready var _stick = %Stick
 @onready var _attack_button: Button = %AttackButton
 @onready var _jump_button: Button = %JumpButton
@@ -123,14 +145,14 @@ const BellCity := preload("res://scripts/field/bell_city.gd")
 @onready var _enhance_button: Button = %EnhanceButton
 @onready var _potion_threshold: Button = %BagSupplies.get_node("Threshold")
 @onready var _overflow: Button = %BagSupplies.get_node("Overflow")
-@onready var _smelt_button: Button = %BagSupplies.get_node("Smelt")
+@onready var _smelt_button: Button = %SmeltButton
 @onready var _auto_smelt_button: Button = %BagSupplies.get_node("AutoSmelt")
 var _inspected_piece: Dictionary = {}
 var _cast_slot := 0
 var _skill_vfx: Node2D
 var _vfx_showcase_tween: Tween
 
-@onready var _auto_blue: Button = %AutoBlue
+@onready var _auto_blue: Button = %BagSupplies.get_node("AutoBlue")
 @onready var _enhance_overlay: Control = %EnhanceOverlay
 @onready var _enhance_list: VBoxContainer = %EnhanceList
 @onready var _map_overlay: Control = %MapOverlay
@@ -171,6 +193,8 @@ var _shot_tween: Tween
 var _autosave := AUTOSAVE_SECONDS
 var _overlay_tweens := {}
 var _toast_tween: Tween
+var _low_hp := false
+var _armed := ""  # the bulk action waiting for its second tap (CONFIRM_SECONDS)
 var _stacks := {}  # mob -> [last pop time, layer]
 var _num_pool: Array[Control] = []
 var _plat_rects: Array[Rect2] = []
@@ -179,6 +203,7 @@ var _focus_layers: Array[Control] = []
 var _previous_focus: Dictionary = {}
 var _npc_tags := []  # [Label, npc Node2D]
 var _combo := Combo.new()
+var _requested_slot := -1  # HUD skill slot waiting for its turn in the chain
 var _atk_left := false
 var _cast_style: Style
 var _cast_level := 0
@@ -217,13 +242,18 @@ func _ready() -> void:
 	# Wider phones (19.5:9) see more field instead of black bars. Only here: camp and Ridge Run keep 480×270.
 	var win := get_tree().root
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	win.content_scale_size = UI_SIZE
 	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+	Prefs.path = "user://prefs.cfg" if save_path == "user://hunt.json" else save_path.get_basename() + "_prefs.cfg"
+	Prefs.load_file()
+	Prefs.apply_volume()
+	_rig.reduced_motion = _rig.reduced_motion or Prefs.reduced_motion
+	win.size_changed.connect(_fit_ui_scale)
+	_fit_ui_scale()
 	$OrientationGuard/Cover/Message.add_theme_font_override("font", CJK_FONT)
 	$OrientationGuard/Cover/Message.add_theme_font_size_override("font_size", 40)
 	_player_art.visible = not _hero.available
-	%MenuButton.pressed.connect(func(): _set_menu(not _bag_button.visible))
+	%MenuButton.pressed.connect(func(): _set_menu(not _menu_items.visible))
 	_talk.get_node("%Leave").pressed.connect(_leave_talk)
 	_talk.get_node("%Service").pressed.connect(_accept_service)
 	_player.sound_requested.connect(_sfx.play)
@@ -267,12 +297,15 @@ func _ready() -> void:
 	for slot in Sim.EQUIP_SLOTS:
 		_worn_slot(slot).pressed.connect(_on_worn.bind(slot))
 	_attack_button.button_down.connect(_manual_attack)
+	for slot in _skill_slots.size():
+		_skill_slots[slot].pressed.connect(_cast_step.bind(slot))
 	_jump_button.button_down.connect(_manual_jump)
 	_report_claim.pressed.connect(_claim_report)
 	_revive_button.pressed.connect(_revive)
 	_guide_overlay.get_node("%Boss").pressed.connect(_set_guide_tab.bind("boss"))
 	_guide_overlay.get_node("%Book").pressed.connect(_set_guide_tab.bind("book"))
 	_guide_overlay.get_node("%Quests").pressed.connect(_set_guide_tab.bind("quests"))
+	_guide_overlay.get_node("%Help").pressed.connect(_set_guide_tab.bind("help"))
 	_guide_overlay.get_node("%Close").pressed.connect(_close.bind(_guide_overlay))
 	for o in [_bag_overlay, _stats_overlay, _map_overlay, _skill_overlay, _shop_overlay, _job_overlay, _enhance_overlay,
 			_guide_overlay, _report_overlay, _death_overlay]:
@@ -290,6 +323,22 @@ func _ready() -> void:
 		_show_death(0)
 	if not last_report.is_empty():
 		_show_report(last_report)
+	elif save.kills == 0:
+		_hint("help", "操作與規則：右上選單 → 手冊 → 設定與說明")
+
+
+## Design canvas by screen: phones use the smaller one, and the text-size setting zooms either.
+static func ui_base(window: Vector2i, zoom: float) -> Vector2i:
+	var base := UI_SIZE_PHONE if mini(window.x, window.y) < PHONE_SHORT_SIDE else UI_SIZE
+	return Vector2i(Vector2(base) / zoom)
+
+
+func _fit_ui_scale() -> void:
+	var win := get_tree().root
+	win.content_scale_size = ui_base(win.size, Prefs.ui_zoom())
+	for layer in _focus_layers:
+		if layer != _talk:
+			_fit_panel(_overlay_panel(layer))
 
 
 func now() -> float:
@@ -360,6 +409,9 @@ func _load_landscape() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _focus_layers.is_empty() and _hotkey(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _focus_layers.is_empty() and get_viewport().gui_get_focus_owner() == null and (
 			event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev")
 			or (event is InputEventJoypadButton and event.pressed and event.button_index in [
@@ -383,10 +435,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif top != _death_overlay and top != _report_overlay:
 			_close(top)
 	else:
-		_set_menu(not _bag_button.visible)
-		if _bag_button.visible:
+		_set_menu(not _menu_items.visible)
+		if _menu_items.visible:
 			_bag_button.grab_focus()
 	get_viewport().set_input_as_handled()
+
+
+## Keys for the HUD slots, doing what a tap does: Q / E drink, 1-3 cast a combo step. (The slots themselves stay
+## out of keyboard focus: Space is the jump key, and a focused slot would fire on it too.)
+func _hotkey(event: InputEvent) -> bool:
+	if not _potion_slot.is_visible_in_tree():
+		return false
+	if event.is_action_pressed(&"drink_red"):
+		_drink()
+		return true
+	if event.is_action_pressed(&"drink_blue"):
+		_drink_blue()
+		return true
+	for slot in _skill_slots.size():
+		if _skill_slots[slot].visible and event.is_action_pressed(StringName("skill_%d" % (slot + 1))):
+			_cast_step(slot)
+			return true
+	return false
 
 
 func _push_focus(layer: Control, initial: Control) -> void:
@@ -431,22 +501,27 @@ func _pop_focus(layer: Control) -> void:
 func _leave_talk() -> void:
 	if _talk.visible:
 		$Hud/Ui/Safe.show()
-		_manual.visible = not auto
+		_manual.show()
 	_pop_focus(_talk)
 	_talk.hide()
 
 
 func _set_menu(expanded: bool) -> void:
-	_potion_slot.visible = not expanded and not in_town()
-	_blue_slot.visible = _potion_slot.visible
-	_auto_button.visible = expanded if in_town() else not expanded
-	_map_button.visible = not expanded
-	for button in [_guide_button, _skill_button, _stats_button, _bag_button]:
-		button.visible = expanded
-	%MenuButton.text = "收起" if expanded else "選單"
+	_menu_items.visible = expanded
+	%MenuButton.set_pressed_no_signal(expanded)
 	if not expanded:
 		%MenuButton.release_focus()
 		_map_button.release_focus()
+
+
+## Combat controls belong to the field; the village keeps the stick and jump so you can still walk.
+func _sync_controls() -> void:
+	var field := not in_town()
+	for control: Control in [_potion_slot, _blue_slot, _auto_button]:
+		control.visible = field
+	for slot in _skill_slots:
+		slot.visible = field and not Sim.job_skills(save).is_empty()  # nothing to place before the first job
+	_attack_button.visible = field and not _boss_control_active
 
 
 func _npc_input(event: InputEvent, npc: Node2D) -> void:
@@ -632,6 +707,11 @@ func _physics_process(delta: float) -> void:
 	_hp_bar.value = lerpf(_hp_bar.value, save.hp, w)
 	_mp_bar.value = lerpf(_mp_bar.value, save.mp, w)
 	_xp_bar.value = lerpf(_xp_bar.value, save.xp, w)
+	%BaseExp.value = _xp_bar.value
+	_style_low_hp()
+	_stick_hint.visible = not _stick.get_node("%Base").visible
+	for slot in _skill_slots.size():
+		_skill_slots[slot].set_pressed_no_signal(_combo.move != null and slot == _cast_slot)
 	if save.dead or _talk.visible:
 		_player.auto_drive = true
 		_player.drive = 0.0
@@ -653,9 +733,11 @@ func _physics_process(delta: float) -> void:
 	_player.auto_drive = true
 	if _boss_control_active and not _boss_is_active():
 		_restore_boss_control()
+	if auto and (_stick.vector != Vector2.ZERO or Input.is_action_just_pressed(&"attack")):
+		_take_control()
 	if _boss_is_active():
 		_boss_play(delta)
-	elif auto:
+	elif auto and not in_town():
 		_auto_hunt(delta)
 	else:
 		_manual_play(delta)
@@ -697,6 +779,9 @@ func _manual_play(delta: float) -> void:
 	if Input.is_action_just_pressed(&"attack"):
 		_manual_attack()
 	if _combo.buffered and _combo.can_start():
+		if _requested_slot >= 0:
+			_combo.next_slot = _requested_slot
+			_requested_slot = -1
 		_start_attack(axis < 0.0 if absf(axis) > 0.1 else _player_art.flip_h)
 	if Input.is_action_just_pressed(&"drop"):
 		_player.drop_down()
@@ -733,9 +818,40 @@ func _boss_play(delta: float) -> void:
 			_start_attack(boss.position.x < _player.global_position.x)
 
 
+## Below LOW_HP the bar turns red and, unless motion is reduced, pulses: the one thing to notice mid-fight.
+func _style_low_hp() -> void:
+	var low: bool = not save.dead and save.hp < Sim.max_hp(save) * LOW_HP
+	if low != _low_hp:
+		_low_hp = low
+		_hp_bar.theme_type_variation = &"HudHpBarLow" if low else &"HudHpBar"
+	var pulse := 0.78 + 0.22 * sin(Time.get_ticks_msec() * 0.007) if low and not _rig.reduced_motion else 1.0
+	_hp_bar.self_modulate = Color(1, 1, 1, pulse)
+
+
+## Touching the stick or a combat button takes the wheel from auto-hunt; the auto button gives it back.
+func _take_control() -> void:
+	if auto and not _boss_control_active and not in_town():
+		_auto_button.button_pressed = false
+		_show_toast("手動操作中・按「自動」恢復掛機", 1.6)
+
+
 func _manual_attack() -> void:
-	if auto or _boss_control_active or save.dead:
+	if _boss_control_active or save.dead:
 		return
+	_take_control()
+	_requested_slot = -1
+	_combo.buffered = true
+
+
+## A skill slot casts that step of the combo; a plain-attack slot opens the skill list to place one.
+func _cast_step(slot: int) -> void:
+	if Sim.combo_skill(save, slot) == "":
+		_open_skills()
+		return
+	if _boss_control_active or save.dead:
+		return
+	_take_control()
+	_requested_slot = slot
 	_combo.buffered = true
 
 
@@ -754,8 +870,7 @@ func _begin_boss_control() -> void:
 	_boss_control_active = true
 	_attack_button.hide()
 	_auto_button.disabled = true
-	_manual.visible = true
-	_auto_button.text = "王戰：自動攻擊"
+	_manual.show()
 
 
 func _restore_boss_control() -> void:
@@ -766,14 +881,13 @@ func _restore_boss_control() -> void:
 	_auto_button.disabled = false
 	auto = _boss_restore_auto
 	_auto_button.set_pressed_no_signal(auto)
-	_auto_button.text = "自動中" if auto else "手動"
-	_manual.visible = not auto
 	_player.drive = 0.0
 	_engaged = null
 	_winding = false
 
 
 func _manual_jump() -> void:
+	_take_control()
 	if _stick.vector.y > 0.5:
 		_player.drop_down()
 	else:
@@ -1434,7 +1548,7 @@ func _on_death() -> void:
 
 
 func _show_death(lost_xp: int) -> void:
-	_death_text.text = "你倒下了。\n%s回到營地復活，HP、MP 全滿。" % ("失去 %d 經驗。\n" % lost_xp if lost_xp > 0 else "")
+	_death_text.text = "%s回到營地復活，HP、MP 全滿。" % ("失去 %d 經驗。\n" % lost_xp if lost_xp > 0 else "")
 	_refresh_hud()
 	_open(_death_overlay, modal_dim)
 
@@ -1589,6 +1703,8 @@ func _set_guide_tab(tab: String) -> void:
 func _fill_guide() -> void:
 	var list: VBoxContainer = _guide_overlay.get_node("%GuideRows")
 	_clear(list)
+	for tab in ["Boss", "Book", "Quests", "Help"]:
+		(_guide_overlay.get_node("%" + tab) as Button).set_pressed_no_signal(tab.to_lower() == _guide_tab)
 	var book := Journal.book(save)
 	match _guide_tab:
 		"boss":
@@ -1599,12 +1715,14 @@ func _fill_guide() -> void:
 				var on_map: bool = save.map == map_id
 				var alive_boss: bool = is_instance_valid(_boss_mob) and _boss_mob.alive
 				var ready: bool = on_map and not alive_boss and Journal.can_summon_boss(save, map_id)
-				var action := "戰鬥中" if (on_map and alive_boss) else ("召喚" if on_map else "需在該圖")
+				var unlocked: bool = save.lv >= Sim.MAPS[map_id].min_lv
+				var action := "戰鬥中" if (on_map and alive_boss) else ("召喚" if on_map else (
+					"前往第 %d 層" % (BellCity.FLOORS.find(map_id) + 1) if unlocked else "Lv.%d 解鎖" % Sim.MAPS[map_id].min_lv))
 				var cost := Journal.boss_summon_cost(save, map_id)
 				var payment := "免費重試" if cost == 0 else "召喚 %d 充能" % cost
 				_row(list, "%s（%s）" % [info[1], Sim.MAPS[map_id].name],
 					"充能 %d / %d・%s・已擊敗 %d 次" % [charge, Journal.CHARGE, payment, wins],
-					action, ready, _summon_boss.bind(map_id))
+					action, ready if on_map else unlocked, _summon_boss.bind(map_id) if on_map else _visit_floor.bind(map_id))
 		"book":
 			_row(list, "圖鑑總加成", "收集怪物卡提升最大 HP：+%d" % Journal.bonus_hp(save), "", false, func(): pass)
 			for mob_id in Sim.MOBS:
@@ -1628,6 +1746,49 @@ func _fill_guide() -> void:
 				var action := "已領取" if done else ("領取" if ready else "進行中")
 				_row(list, q[0], "進度 %d / %d・獎勵 %d 楓幣＋%s" % [cur, q[1], q[2], Sim.ITEMS[q[3]].name],
 					action, ready, _claim_quest.bind(qid))
+		"help":
+			_fill_settings(list)
+
+
+## A boss row off its floor is a way there: close the handbook and walk in.
+func _visit_floor(map_id: String) -> void:
+	_close(_guide_overlay)
+	_go(map_id)
+
+
+## The handbook's last page: the three player settings (kept in Prefs, not in the save), then the rules a new
+## player would otherwise have to guess.
+func _fill_settings(list: Container) -> void:
+	var motion: Button = _row(list, "減少動態", "關閉鏡頭晃動、面板彈出與連擊跳動",
+		"開" if Prefs.reduced_motion else "關", true, _toggle_reduced_motion).get_node("%Action")
+	motion.theme_type_variation = &"ToggleButton"
+	motion.toggle_mode = true
+	motion.set_pressed_no_signal(Prefs.reduced_motion)
+	_row(list, "音量", "目前 %d%%" % roundi(Prefs.volume * 100.0), "調整", true, _cycle_volume)
+	_row(list, "字級", "目前：%s（整個介面等比放大）" % Prefs.ZOOM_NAMES[Prefs.text_size], "切換", true, _cycle_text_size)
+	for line in HELP_LINES:
+		_row(list, line[0], line[1], "", false, func(): pass)
+
+
+func _toggle_reduced_motion() -> void:
+	Prefs.reduced_motion = not Prefs.reduced_motion
+	_rig.reduced_motion = Prefs.reduced_motion
+	Prefs.save_file()
+	_fill_guide()
+
+
+func _cycle_volume() -> void:
+	Prefs.volume = Prefs.VOLUMES[(Prefs.VOLUMES.find(Prefs.volume) + 1) % Prefs.VOLUMES.size()]
+	Prefs.apply_volume()
+	Prefs.save_file()
+	_fill_guide()
+
+
+func _cycle_text_size() -> void:
+	Prefs.text_size = (Prefs.text_size + 1) % Prefs.ZOOMS.size()
+	Prefs.save_file()
+	_fit_ui_scale()
+	_fill_guide()
 
 
 func _summon_boss(map_id: String) -> void:
@@ -1873,6 +2034,16 @@ func _refresh_combo_slots() -> void:
 		_combo_button(slot).text = "第 %d 段　%s" % [slot + 1, name]
 
 
+## HUD skill slots mirror the combo chain: a placed skill shows its name, a plain-attack step stays dim.
+func _refresh_skill_slots() -> void:
+	for slot in _skill_slots.size():
+		var id := Sim.combo_skill(save, slot)
+		var label: String = Sim.SKILLS[id].name if id != "" else "普攻"
+		_skill_slots[slot].text = label.insert(ceili(label.length() / 2.0), "\n") if label.length() > 3 else label
+		_skill_slots[slot].modulate = Color.WHITE if id != "" else EMPTY_TINT
+		_skill_slots[slot].tooltip_text = "第 %d 段：點一下施放" % (slot + 1) if id != "" else "第 %d 段：普攻。點一下到技能頁放入技能" % (slot + 1)
+
+
 func _cycle_combo_slot(slot: int) -> void:
 	var choices := Sim.combo_choices(save)
 	save.combo[slot] = choices[(choices.find(save.combo[slot]) + 1) % choices.size()]
@@ -1902,8 +2073,8 @@ func _fill_shop() -> void:
 		if Sim.ITEMS[key].kind == "etc":
 			materials += save.bag[key] * Sim.ITEMS[key].sell
 	# Rows before the goods (SHOP_HEAD): restocking and selling happen here only, never while hunting.
-	_row(_shop_list, "一鍵整備", "賣掉全部素材，再把紅水、藍水補到設定的數量", "整備", true, _prep)
-	_row(_shop_list, "賣出全部素材", "素材只能賣錢；背包滿了就撿不到東西", "+%d" % materials, materials > 0, _sell_materials)
+	_row(_shop_list, "一鍵整備", "賣掉全部素材，再把紅水、藍水補到設定的數量", "再按一次" if _armed == "prep" else "整備", true, _prep)
+	_row(_shop_list, "賣出全部素材", "素材只能賣錢；背包滿了就撿不到東西", "再按一次" if _armed == "sell" else "+%d" % materials, materials > 0, _sell_materials)
 	for key in ["potion", "blue_potion"]:
 		var need: int = maxi(0, save.restock[key] - save.bag.get(key, 0))
 		var unit: float = float(Sim.SHOP[_shop_index(key)][2]) / Sim.SHOP[_shop_index(key)][1]
@@ -1963,6 +2134,8 @@ func _shop_index(key: String) -> int:
 
 ## Sell every material, then restock both potions (spec §4.8).
 func _prep() -> void:
+	if not _confirm("prep", "再按一次：賣光全部素材，並把紅水、藍水補到目標數量"):
+		return
 	var earned := Sim.sell_materials(save)
 	var red := Sim.restock(save, "potion")
 	var blue := Sim.restock(save, "blue_potion")
@@ -1992,6 +2165,8 @@ func _cycle_restock(key: String) -> void:
 
 
 func _sell_materials() -> void:
+	if not _confirm("sell", "再按一次：賣出全部素材"):
+		return
 	_after_sale(Sim.sell_materials(save))
 
 
@@ -2240,8 +2415,6 @@ func _on_auto_toggled(on: bool) -> void:
 		_set_menu(false)
 	auto = on
 	_combo.buffered = false
-	_auto_button.text = "自動中" if on else "手動"
-	_manual.visible = not on
 	_player.drive = 0.0
 	_engaged = null
 
@@ -2253,8 +2426,9 @@ func _open_bag() -> void:
 
 func _fill_bag() -> void:
 	var r := Sim.damage_range(save)
-	_bag_stats.text = "力量 %d　敏捷 %d　傷害 %d～%d　防禦 %d（每次受擊 -%.1f）　擊殺 %d" % [
-		save.str, save.dex, r.x, r.y, Sim.armor(save), Sim.ARMOR_FACTOR * Sim.armor(save), save.kills]
+	var armor := Sim.armor(save)
+	_bag_stats.text = "力量 %d　敏捷 %d　傷害 %d～%d　防禦 %d%s　擊殺 %d" % [save.str, save.dex, r.x, r.y, armor,
+		"（每次受擊少 %.1f）" % (Sim.ARMOR_FACTOR * armor) if armor > 0 else "", save.kills]
 	for slot in Sim.EQUIP_SLOTS:
 		var button := _worn_slot(slot)
 		var text: Label = get_node("%%Worn%sText" % slot.capitalize())
@@ -2310,11 +2484,16 @@ func _fill_bag() -> void:
 			slot.tooltip_text = "" if i < save.bag_slots else "未開放（營地道具商可擴充）"
 			count.hide()
 	_buy_button.text = "買 10 瓶紅藥水（%d 楓幣）" % (10 * Sim.POTION_PRICE)
-	_potion_threshold.text = "紅水門檻 %d%%" % save.potion_pct
+	_potion_threshold.text = "低於 %d%% 血自動喝紅水" % save.potion_pct
+	_overflow.set_pressed_no_signal(save.sell_overflow)
 	_overflow.text = "滿格半價賣素材：%s" % ("開" if save.sell_overflow else "關")
-	_auto_smelt_button.text = "自動熔煉：%s" % ("開" if save.get("auto_smelt", false) else "關")
+	_auto_smelt_button.set_pressed_no_signal(save.get("auto_smelt", false))
+	_auto_smelt_button.text = "自動熔煉白綠：%s" % ("開" if save.get("auto_smelt", false) else "關")
 	_auto_blue.set_pressed_no_signal(save.auto_blue)
 	_auto_blue.text = "自動藍水：%s" % ("開" if save.auto_blue else "關")
+	var smeltable := Sim.smeltable_count(save)
+	_smelt_button.disabled = smeltable == 0
+	_smelt_button.text = "再按一次：熔煉 %d 件" % smeltable if _armed == "smelt" else "熔煉白綠 ×%d" % smeltable
 
 
 func _worn_slot(slot: String) -> Button:
@@ -2382,11 +2561,40 @@ func _toggle_auto_smelt() -> void:
 	write_save()
 
 
+## Bulk sales and smelting cannot be undone, so the first tap only arms the button (its label asks again) and
+## says what will happen; the second tap within CONFIRM_SECONDS runs it. True on that second tap.
+func _confirm(key: String, ask: String) -> bool:
+	if _armed == key:
+		_armed = ""
+		return true
+	_armed = key
+	_show_toast(ask, CONFIRM_SECONDS)
+	_refresh_armed()
+	get_tree().create_timer(CONFIRM_SECONDS).timeout.connect(_disarm.bind(key))
+	return false
+
+
+func _disarm(key: String) -> void:
+	if _armed == key:
+		_armed = ""
+		_refresh_armed()
+
+
+func _refresh_armed() -> void:
+	if _bag_overlay.visible:
+		_fill_bag()
+	if _shop_overlay.visible:
+		_fill_shop()
+
+
 func _smelt_common_uncommon() -> void:
-	var res := Sim.smelt_common_uncommon(save)
-	if res.count == 0:
+	var count := Sim.smeltable_count(save)
+	if count == 0:
 		_show_toast("沒有可熔煉的白／綠裝備")
 		return
+	if not _confirm("smelt", "再按一次：熔煉 %d 件白／綠裝備（鎖定與穿著的不會動）" % count):
+		return
+	var res := Sim.smelt_common_uncommon(save)
 	_sfx.play(&"coin")
 	_show_toast("熔煉 %d 件裝備：星塵 +%d、楓幣 +%d" % [res.count, res.stardust, res.meso])
 	UiAnim.burst(_smelt_button)
@@ -2404,14 +2612,21 @@ func _on_auto_blue(on: bool) -> void:
 func _show_report(r: Dictionary) -> void:
 	var secs := int(r.seconds)
 	var lines := ["離開了 %d 小時 %d 分" % [secs / 3600, secs / 60 % 60]]
-	if in_town():
+	var away_in_town := in_town()
+	%Highlights.visible = not away_in_town
+	if away_in_town:
 		lines.append("在營地休息，HP、MP 已回滿")
 	else:
-		lines.append("擊敗 %d 隻　經驗 +%d　楓幣 +%d" % [r.kills, r.xp, r.meso])
-	if r.levels > 0:
-		lines.append("升了 %d 級 → Lv.%d" % [r.levels, save.lv])
-		if save.ap > 0:
-			lines.append("有 %d 點 AP 待分配（能力）" % save.ap)
+		lines.append("擊敗 %d 隻" % r.kills)
+		_report_stat(%StatXp, r.xp, "+", "經驗")
+		_report_stat(%StatMeso, r.meso, "+", "楓幣")
+		if r.levels > 0:
+			_report_stat(%StatLevel, r.levels, "+", "升到 Lv.%d" % save.lv, true)
+		else:
+			%StatLevel.get_node("%Value").text = "Lv.%d" % save.lv
+			%StatLevel.get_node("%Caption").text = "目前等級"
+	if r.levels > 0 and save.ap > 0:
+		lines.append("有 %d 點 AP 待分配（能力）" % save.ap)
 	if r.potions > 0 or r.get("blues", 0) > 0:
 		lines.append("喝了 %d 瓶紅藥水、%d 瓶藍藥水" % [r.potions, r.get("blues", 0)])
 	if r.get("sale_meso", 0) > 0:
@@ -2437,6 +2652,20 @@ func _show_report(r: Dictionary) -> void:
 	_open(_report_overlay, modal_dim)
 
 
+## One of the report's big numbers: counts up from 0 unless motion is reduced; `pop` adds a burst (a level gained).
+func _report_stat(stat: Control, value: int, prefix: String, caption: String, pop := false) -> void:
+	var label: Label = stat.get_node("%Value")
+	stat.get_node("%Caption").text = caption
+	label.text = prefix + str(value)
+	if _rig.reduced_motion:
+		return
+	if value > 0:
+		create_tween().tween_method(func(v: float): label.text = prefix + str(roundi(v)), 0.0, float(value), 0.6) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if pop:
+		UiAnim.burst(label)
+
+
 func _claim_report() -> void:
 	UiAnim.burst(_report_claim)
 	_sfx.play(&"coin")
@@ -2450,6 +2679,7 @@ func _overlay_panel(overlay: Control) -> Control:
 ## Opens an overlay: dim fades in, the panel grows from its center (TRANS_BACK), children follow in order
 ## (ContainerTween on the panel's rows), with a lower-pitched open sound. UI standard §6.
 func _open(overlay: Control, dim_alpha: float) -> void:
+	_armed = ""
 	_set_menu(false)
 	_leave_talk()
 	var dim: ColorRect = overlay.get_node("Dim")
@@ -2471,12 +2701,25 @@ func _open(overlay: Control, dim_alpha: float) -> void:
 				break
 	_push_focus(overlay,entry)
 	UiAnim.enable(panel)
+	_fit_panel(panel)
 	panel.modulate.a = 1.0
 	var t := _overlay_transition(overlay)
 	t.tween_property(dim, "color:a", dim_alpha, open_time).from(0.0)
-	t.tween_property(panel, "offset_transform_scale", Vector2.ONE, open_time).from(Vector2.ZERO) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(_numbers, "modulate:a", NUMBERS_BEHIND_PANEL, open_time)
+	if _rig.reduced_motion:
+		panel.offset_transform_scale = Vector2.ONE
+	else:
+		t.tween_property(panel, "offset_transform_scale", Vector2.ONE, open_time).from(Vector2.ZERO) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	UiAnim.play_sfx(self, OPEN_SFX, 0.9)
+
+
+## A phone's canvas is only 648 tall: a panel that needs more shrinks to fit instead of running off the screen.
+func _fit_panel(panel: Control) -> void:
+	var need := panel.get_combined_minimum_size()
+	var room := get_viewport_rect().size - Vector2.ONE * PANEL_MARGIN * 2.0
+	panel.pivot_offset = need / 2.0
+	panel.scale = Vector2.ONE * minf(1.0, minf(room.x / need.x, room.y / need.y))
 
 
 ## Closes an overlay: shrinks to the center and fades; clicks pass through while it animates.
@@ -2489,6 +2732,8 @@ func _close(overlay: Control) -> void:
 	var t := _overlay_transition(overlay)
 	UiAnim.disappear(t, panel, close_time)
 	t.tween_property(dim, "color:a", 0.0, close_time)
+	if _focus_layers.is_empty():
+		t.tween_property(_numbers, "modulate:a", 1.0, close_time)
 	t.chain().tween_callback(overlay.hide)
 	UiAnim.play_sfx(self, CLOSE_SFX, 1.15)
 
@@ -2516,18 +2761,28 @@ func _refresh_hud(snap := false) -> void:
 	_mp_text.text = "MP %d / %d" % [floori(save.mp), Sim.max_mp(save)]
 	_xp_bar.max_value = need
 	_xp_text.text = "EXP %d%%" % floori(100.0 * save.xp / need)
+	%BaseExp.max_value = need
+	%HudJobExp.max_value = %JobXpBar.max_value
+	%HudJobExp.value = save.job_xp
+	%ExpLabel.text = "Base Lv.%d  %d%%　　Job Lv.%d  %d%%" % [save.lv, floori(100.0 * save.xp / need), save.job_lv, floori(%JobXpBar.ratio * 100)]
+	%LevelBadge.text = "Lv.%d" % save.lv
+	%JobName.text = Sim.JOBS[save.job].name
 	if snap:
 		_hp_bar.value = save.hp
 		_mp_bar.value = save.mp
 		_xp_bar.value = save.xp
+		%BaseExp.value = save.xp
 	_meso.text = "楓幣 %d" % save.meso
+	%HudMeso.text = _meso.text
+	_sync_controls()
+	_refresh_skill_slots()
 	_stats_button.text = "狀態" + (" +%d" % save.ap if save.ap > 0 else "")
 	_skill_button.text = "技能" + (" +%d" % save.sp if save.sp > 0 else "")
 	var can_advance := Sim.job_options(save).any(func(o): return o.ok)
 	var guide_ready := Journal.can_summon_boss(save, save.map) or Journal.QUESTS.keys().any(func(q): return Journal.quest_ready(save, q))
 	_guide_button.text = "手冊！" if guide_ready else "手冊"
-	_potion_slot.get_node("%Count").text = str(save.bag.get("potion", 0))
-	_blue_slot.get_node("%Count").text = str(save.bag.get("blue_potion", 0))
+	_show_potion_count(_potion_slot, "potion")
+	_show_potion_count(_blue_slot, "blue_potion")
 	var book := Journal.book(save)
 	_city.sync(book.wins)
 	_map_name.text = Sim.MAPS[save.map].name
@@ -2542,7 +2797,32 @@ func _refresh_hud(snap := false) -> void:
 	elif book.wins.get(save.map, 0):
 		_rate.text = "鐘樓已點亮"
 	else:
-		_rate.text = "守層者 %d / %d" % [book.charge.get(save.map, 0), Journal.CHARGE]
+		var charge: int = book.charge.get(save.map, 0)
+		_rate.text = "守層者充能 %d / %d" % [charge, Journal.CHARGE]
+		if charge > 0:
+			_hint("charge", "守層者充能：擊殺怪物累積，滿 %d 到手冊召喚守層者" % Journal.CHARGE)
+
+
+## Teaches a word the first time it matters; what was shown is remembered in the save.
+func _hint(key: String, text: String) -> void:
+	var seen: Dictionary = save.get("hints", {})
+	if seen.has(key):
+		return
+	seen[key] = true
+	save["hints"] = seen
+	_show_toast(text, 3.2)
+
+
+## An empty slot dims itself (not its count, which turns red so the number still reads).
+func _show_potion_count(slot: Button, key: String) -> void:
+	var stock: int = save.bag.get(key, 0)
+	var count: Label = slot.get_node("%Count")
+	count.text = str(stock)
+	if stock > 0:
+		count.remove_theme_color_override("font_color")
+	else:
+		count.add_theme_color_override("font_color", EMPTY_COUNT)
+	slot.self_modulate = Color.WHITE if stock > 0 else EMPTY_TINT
 
 
 ## "紅水 N／時" plus blue potions when skills burn them.
@@ -2615,8 +2895,11 @@ func _show_toast(text: String, hold := 1.4) -> void:
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
 	_toast_tween = create_tween()
-	_toast_tween.tween_property(_toast, "offset_transform_scale", Vector2.ONE, 0.18).from(Vector2.ZERO) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _rig.reduced_motion:
+		_toast.offset_transform_scale = Vector2.ONE
+	else:
+		_toast_tween.tween_property(_toast, "offset_transform_scale", Vector2.ONE, 0.18).from(Vector2.ZERO) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_toast_tween.tween_interval(hold)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.2)
 	UiAnim.play_sfx(self, APPEAR_SFX, 1.0)

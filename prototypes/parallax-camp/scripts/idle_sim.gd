@@ -1109,6 +1109,11 @@ static func smelt_gear(s: Dictionary, index: int) -> Dictionary:
 	return y
 
 
+## How many spare pieces smelt_common_uncommon() would take right now.
+static func smeltable_count(s: Dictionary) -> int:
+	return s.gear.filter(func(g: Dictionary) -> bool: return not g.get("locked", false) and Rarity.is_auto_smelt_tier(g)).size()
+
+
 ## Bulk smelts all unlocked common/uncommon spare gear in the bag.
 static func smelt_common_uncommon(s: Dictionary) -> Dictionary:
 	var count := 0

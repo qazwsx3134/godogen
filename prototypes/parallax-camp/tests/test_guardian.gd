@@ -181,7 +181,7 @@ func _test_live_guardian() -> void:
 		"auto entry still exposes manual movement during the guardian")
 	var second_boss: Node2D = field._boss_mob
 	field._on_boss_defeated(second_boss)
-	_expect(not field._boss_control_active and field.auto and not field.get_node("%ManualControls").visible,
+	_expect(not field._boss_control_active and field.auto and field.get_node("%ManualControls").visible and field.get_node("%AutoButton").button_pressed,
 		"auto mode is restored after the guardian ends")
 	second_boss.queue_free()
 	field._boss_mob = null

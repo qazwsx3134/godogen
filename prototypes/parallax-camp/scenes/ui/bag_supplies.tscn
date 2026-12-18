@@ -6,20 +6,28 @@
 theme_override_constants/separation = 12
 
 [node name="Threshold" parent="." instance=ExtResource("1")]
-custom_minimum_size = Vector2(200, 48)
-text = "紅水門檻 35%"
+custom_minimum_size = Vector2(250, 56)
+text = "低於 35% 血自動喝紅水"
+tooltip_text = "點一下切換自動喝紅水的血量門檻。"
+
+[node name="AutoBlue" parent="." instance=ExtResource("1")]
+custom_minimum_size = Vector2(190, 56)
+theme_type_variation = &"ToggleButton"
+toggle_mode = true
+button_pressed = true
+text = "自動藍水：開"
+tooltip_text = "MP 不夠施放技能時，自動喝藍藥水。"
 
 [node name="Overflow" parent="." instance=ExtResource("1")]
-custom_minimum_size = Vector2(280, 48)
-text = "滿格半價賣素材：關"
-tooltip_text = "滿格時將溢出的素材以半價賣出。掉落裝備需要空位時，先賣出最便宜的一格素材。"
-
-[node name="Smelt" parent="." instance=ExtResource("1")]
-custom_minimum_size = Vector2(180, 48)
-text = "熔煉白綠"
-tooltip_text = "將背包內未鎖定的普通與精良裝備熔煉為強化星塵與楓幣。"
+custom_minimum_size = Vector2(250, 56)
+theme_type_variation = &"ToggleButton"
+toggle_mode = true
+text = "滿格自動賣素材：關"
+tooltip_text = "背包滿了時，把多出來的素材以半價賣掉。掉落裝備需要空位時，先賣最便宜的一格素材。"
 
 [node name="AutoSmelt" parent="." instance=ExtResource("1")]
-custom_minimum_size = Vector2(210, 48)
-text = "自動熔煉：關"
-tooltip_text = "開啟後，撿到弱於身上裝備的普通與精良裝備會自動熔煉為強化星塵與楓幣。"
+custom_minimum_size = Vector2(220, 56)
+theme_type_variation = &"ToggleButton"
+toggle_mode = true
+text = "自動熔煉白綠：關"
+tooltip_text = "撿到弱於身上裝備的白／綠裝備時，自動熔煉成星塵與楓幣。"

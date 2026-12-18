@@ -13,7 +13,7 @@ HuntField (Node2D)
 │     ├─ ＋GroundWave (Node2D)
 │     └─ ＋ImpactZone (Node2D)
 └─ Hud/Ui (Control)
-   ├─ ManualControls (Control)
+   ├─ ManualControls (Control)：搖桿與右下按鈕群，野外永遠顯示
    └─ FieldGuide (Control)
 ```
 

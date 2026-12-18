@@ -7,7 +7,10 @@ const FIELD := preload("res://scenes/hunt_field.tscn")
 const Sim = preload("res://scripts/idle_sim.gd")
 const Progression = preload("res://tools/progression.gd")
 const FontCheck = preload("res://addons/proto_kit/font_check.gd")
+const Journal = preload("res://scripts/sim/field_journal.gd")
+const Prefs = preload("res://scripts/prefs.gd")
 const SAVE := "user://test_hunt.json"
+const PREFS := "user://test_hunt_prefs.cfg"  # the field derives it from the save path
 const T0 := 2000000000.0
 const GROUND_Y := 214.0
 const PLATFORM_Y := 152.0
@@ -56,9 +59,11 @@ func _run() -> void:
 	if capture:
 		root.size = Vector2i(1440, 810)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	var missing := FontCheck.missing_characters(load("res://assets/fonts/NotoSansTC.otf"))
 	_expect(missing.is_empty(), "Noto Sans TC has every character the game writes (missing: %s)" % missing)
 	var f := await _test_start_and_trail()
+	await _test_handbook(f)
 	await _test_maps(f)
 	await _test_town(f)
 	await _test_manual_and_frames(f)
@@ -69,6 +74,7 @@ func _run() -> void:
 	await _test_map_pace()
 	await _drain_ui_audio()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	_finish("HUNT FIELD L2")
 
 
@@ -84,7 +90,9 @@ func _test_start_and_trail() -> Node2D:
 			guard_missing += c
 	_expect(guard_missing.is_empty() and guard_font == load("res://assets/fonts/NotoSansTC.otf"), "rotate-phone text renders in the CJK font")
 	_expect(f.save.map == "trail" and f.get_node("%Mobs").get_child_count() == 36, "a new save starts on the trail with dense packs (36 monsters)")
-	_expect(not f.get_node("%BagButton").visible and not f.has_node("%ShopButton"), "low-frequency controls stay off the HUD")
+	_expect(not f.get_node("%MenuItems").visible and not f.has_node("%ShopButton"), "low-frequency controls stay collapsed in the corner menu")
+	_test_hud_layout(f)
+	await _test_phone_and_inputs(f)
 	_expect(f.save.hp == Sim.max_hp(f.save) and f.save.mp == Sim.max_mp(f.save), "starts with full HP and MP")
 
 	await _physics(6.0)
@@ -127,9 +135,147 @@ func _test_start_and_trail() -> Node2D:
 	return f
 
 
+## The reference-style HUD: portrait + bars top-left, exp strip at the bottom, corner menu, stick left, skills and potions right.
+func _test_hud_layout(f: Node2D) -> void:
+	var view := f.get_viewport().get_visible_rect()
+	var hp: Control = f.get_node("%HpBar")
+	var menu: Control = f.get_node("%MenuButton")
+	var attack: Control = f.get_node("%AttackButton")
+	var stick: Control = f.get_node("%StickHint")
+	var strip: Control = f.get_node("%BaseExp")
+	_expect(hp.get_global_rect().position.x < view.size.x * 0.4 and hp.get_global_rect().position.y < view.size.y * 0.2, "HP and MP bars sit top-left")
+	_expect(menu.get_global_rect().end.x > view.size.x * 0.9 and menu.get_global_rect().position.y < view.size.y * 0.15, "the menu button sits top-right")
+	_expect(f.get_node("%HudJobExp").get_global_rect().end.y >= view.size.y - 1.0 and strip.get_global_rect().size.x >= view.size.x - 1.0, "the exp bars span the very bottom")
+	_expect(stick.get_global_rect().get_center().x < view.size.x * 0.25 and attack.get_global_rect().get_center().x > view.size.x * 0.75, "stick left, attack right")
+	for node in ["%Skill1", "%Skill2", "%Skill3", "%PotionSlot", "%BlueSlot", "%AutoButton", "%JumpButton"]:
+		var rect: Rect2 = f.get_node(node).get_global_rect()
+		_expect(rect.position.x > view.size.x * 0.6 and view.has_point(rect.position) and view.has_point(rect.end), node + " stays inside the right-hand cluster")
+		_expect(not rect.intersects(attack.get_global_rect()), node + " clears the attack button")
+	_expect(f.get_node("%LevelBadge").text == "Lv.%d" % f.save.lv and "Base Lv.%d" % f.save.lv in f.get_node("%ExpLabel").text, "level and exp are readable on the HUD")
+	var ids := ["%Skill1", "%Skill2", "%Skill3"]
+	for i in ids.size():
+		for j in range(i + 1, ids.size()):
+			var a: Rect2 = f.get_node(ids[i]).get_global_rect()
+			var b: Rect2 = f.get_node(ids[j]).get_global_rect()
+			_expect(a.get_center().distance_to(b.get_center()) >= a.size.x, "round skill slots %d and %d do not overlap" % [i + 1, j + 1])
+	var blue: Button = f.get_node("%BlueSlot")
+	f.save.bag.blue_potion = 0
+	f._refresh_hud()
+	_expect(blue.self_modulate != Color.WHITE and blue.get_node("%Count").has_theme_color_override("font_color"),
+		"an empty potion slot is dimmed and its count turns red")
+	f.save.bag.blue_potion = 3
+	f._refresh_hud()
+	_expect(blue.self_modulate == Color.WHITE and not blue.get_node("%Count").has_theme_color_override("font_color"),
+		"a stocked potion slot is bright")
+
+
+## Phone canvas, touch targets, the open menu row, low-HP bar and the Q / E / 1-3 keys.
+func _test_phone_and_inputs(f: Node2D) -> void:
+	_expect(f.ui_base(Vector2i(844, 390), 1.0) == f.UI_SIZE_PHONE and f.ui_base(Vector2i(1440, 810), 1.0) == f.UI_SIZE,
+		"phones lay out on the small canvas, desktops on the big one")
+	_expect(f.ui_base(Vector2i(844, 390), 1.2) == Vector2i(1080, 540), "the text-size setting shrinks the canvas")
+	var scale := minf(844.0 / f.UI_SIZE_PHONE.x, 390.0 / f.UI_SIZE_PHONE.y)
+	for node in ["%PotionSlot", "%BlueSlot", "%Skill1", "%Skill2", "%Skill3", "%JumpButton", "%AutoButton", "%MenuButton", "%AttackButton"]:
+		var size: Vector2 = f.get_node(node).size * scale
+		_expect(minf(size.x, size.y) >= 44.0, "%s is at least 44 pt on an 844x390 phone (%.1f)" % [node, minf(size.x, size.y)])
+	await _press(f.get_node("%MenuButton"))
+	await _frames(3)
+	var view := f.get_viewport().get_visible_rect()
+	var items: Control = f.get_node("%MenuItems")
+	for node in ["%MapButton", "%GuideButton", "%SkillButton", "%StatsButton", "%BagButton"]:
+		var size: Vector2 = f.get_node(node).size * scale
+		_expect(minf(size.x, size.y) >= 44.0, "%s is at least 44 pt on a phone (%.1f)" % [node, minf(size.x, size.y)])
+	_expect(view.encloses(f.get_node("%MenuButton").get_global_rect()) and items.get_global_rect().position.x > f.get_node("%HpBar").get_global_rect().end.x,
+		"the open menu row fits beside the status block")
+	await _press(f.get_node("%MenuButton"))
+	# HP under 40% (but over the auto-potion threshold) turns the bar red; full HP turns it green again.
+	f.save.hp = Sim.max_hp(f.save) * 0.38
+	await _physics(0.1)
+	_expect(f.get_node("%HpBar").theme_type_variation == &"HudHpBarLow", "HP under 40% turns the bar red")
+	f.save.hp = Sim.max_hp(f.save)
+	await _physics(0.1)
+	_expect(f.get_node("%HpBar").theme_type_variation == &"HudHpBar", "full HP gets the green bar back")
+	# Keys do what the slots do.
+	f.save.bag.potion = 5
+	f.save.bag.blue_potion = 5
+	f.save.hp = Sim.max_hp(f.save) * 0.5
+	f.save.mp = 0.0
+	await _key(KEY_Q)
+	_expect(f.save.bag.potion == 4 and f.save.hp > Sim.max_hp(f.save) * 0.5, "Q drinks a red potion")
+	await _key(KEY_E)
+	_expect(f.save.bag.blue_potion == 4 and f.save.mp > 0.0, "E drinks a blue potion")
+	await _key(KEY_1)
+	_expect(not f.get_node("%SkillOverlay").visible, "the skill keys do nothing before the first job")
+	f.save.hp = Sim.max_hp(f.save)
+
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = down
+		root.push_input(event, true)
+		await _frames(2)
+
+
+## The handbook: a boss on another floor is a way there; the last tab holds the player settings.
+func _test_handbook(f: Node2D) -> void:
+	f.save.lv = 1
+	await _open_from_menu(f, "%GuideButton")
+	await _physics(0.3)
+	var rows: VBoxContainer = f.get_node("%FieldGuide").get_node("%GuideRows")
+	var ridge: int = Journal.BOSSES.keys().find("ridge")
+	var go: Button = rows.get_child(ridge).get_node("%Action")
+	_expect(go.disabled and "Lv.%d 解鎖" % Sim.MAPS.ridge.min_lv in go.text, "a floor above your level says what unlocks it (%s)" % go.text)
+	_expect(f.get_node("%FieldGuide").get_node("%Boss").button_pressed and not f.get_node("%FieldGuide").get_node("%Help").button_pressed, "the open tab reads as pressed")
+	f.save.lv = Sim.MAPS.ridge.min_lv
+	f._fill_guide()
+	await _frames(3)
+	go = rows.get_child(ridge).get_node("%Action")
+	_expect(not go.disabled and "前往第 2 層" in go.text, "an unlocked floor offers to take you there (%s)" % go.text)
+	await _press(go)
+	await _physics(0.4)
+	_expect(f.save.map == "ridge" and not f.get_node("%FieldGuide").visible, "the boss row walks to its floor and closes the handbook")
+	f._go("trail")
+	await _physics(0.4)
+	# Settings page: three switches (kept apart from the save) and the five rules.
+	await _open_from_menu(f, "%GuideButton")
+	await _physics(0.3)
+	f._set_guide_tab("help")
+	await _frames(3)
+	_expect(rows.get_child_count() == 3 + f.HELP_LINES.size(), "the help tab lists three settings and the rules")
+	await _press(rows.get_child(0).get_node("%Action"))
+	await _frames(3)
+	_expect(Prefs.reduced_motion and f._rig.reduced_motion and rows.get_child(0).get_node("%Action").button_pressed, "reduced motion switches on from the handbook")
+	await _press(rows.get_child(1).get_node("%Action"))
+	_expect(Prefs.volume == Prefs.VOLUMES[1], "the volume steps down")
+	await _frames(3)
+	await _press(rows.get_child(2).get_node("%Action"))
+	_expect(Prefs.text_size == 1 and root.content_scale_size == f.ui_base(root.size, Prefs.ZOOMS[1]), "text size zooms the whole canvas")
+	var panel: Control = f.get_node("%FieldGuide/Center/Panel")
+	_expect(panel.scale.y * panel.get_combined_minimum_size().y <= f.get_viewport_rect().size.y + 0.5, "the open handbook still fits the zoomed canvas")
+	var cfg := ConfigFile.new()
+	_expect(cfg.load(PREFS) == OK and cfg.get_value("prefs", "text_size") == 1, "the choices are written to the prefs file")
+	f._set_guide_tab("boss")
+	await _press(f.get_node("%FieldGuide").get_node("%Close"))
+	await _physics(0.3)
+	Prefs.reduced_motion = false
+	Prefs.volume = 1.0
+	Prefs.text_size = 0
+	Prefs.apply_volume()
+	f._rig.reduced_motion = false
+	f._fit_ui_scale()
+	f.save.lv = 1
+
+
+func _open_from_menu(f: Node2D, node: String) -> void:
+	await _press(f.get_node("%MenuButton"))
+	await _press(f.get_node(node))
+
+
 func _test_maps(f: Node2D) -> void:
 	f.save.lv = 4
-	await _press(f.get_node("%MapButton"))
+	await _open_from_menu(f, "%MapButton")
 	await _physics(0.3)
 	var list: Container = f.get_node("%MapList")
 	_expect(f.get_node("%MapOverlay").visible and list.get_child_count() == Sim.MAPS.size(), "map list shows every map")
@@ -140,7 +286,7 @@ func _test_maps(f: Node2D) -> void:
 	await _physics(0.3)
 	f.save.lv = 5
 	f.save.xp = 0
-	await _press(f.get_node("%MapButton"))
+	await _open_from_menu(f, "%MapButton")
 	await _physics(0.3)
 	_expect(f.get_node("%MapOverlay/Panel").modulate.a > 0.95, "reopened map panel is opaque")
 	await _press(_row_action("MapList", ridge_index, f))
@@ -170,7 +316,7 @@ func _visit(f: Node2D, role: String) -> void:
 
 
 func _test_town(f: Node2D) -> void:
-	await _press(f.get_node("%MapButton"))
+	await _open_from_menu(f, "%MapButton")
 	await _physics(0.3)
 	await _press(_row_action("MapList", Sim.MAPS.keys().find("town"), f))
 	await _physics(0.4)
@@ -192,7 +338,9 @@ func _test_town(f: Node2D) -> void:
 		if Sim.ITEMS[key].kind == "etc":
 			worth += f.save.bag[key] * Sim.ITEMS[key].sell
 	await _press(_row_action("ShopList", 1, f))
-	_expect(not f.save.bag.has("red_shell") and f.save.meso == 5000 + worth, "sell row sells every material (%d, %d)" % [f.save.meso, worth])
+	_expect(f.save.bag.has("red_shell") and "再按一次" in _row_action("ShopList", 1, f).text, "the first tap on sell-all only arms it")
+	await _press(_row_action("ShopList", 1, f))
+	_expect(not f.save.bag.has("red_shell") and f.save.meso == 5000 + worth, "sell row sells every material on the second tap (%d, %d)" % [f.save.meso, worth])
 	f.save.meso = 5000
 	f._fill_shop()
 	await _frames(3)  # lay the new rows out before scrolling to one
@@ -212,6 +360,8 @@ func _test_town(f: Node2D) -> void:
 	await _frames(3)
 	await _press(_row_action("ShopList", 2, f, true))
 	_expect(f.save.restock.potion == 300 and "300" in f.get_node("%ShopList").get_child(2).get_node("%Title").text, "the target button steps the red target")
+	await _press(_row_action("ShopList", 0, f))
+	_expect(f.save.bag.potion != 300 and f.save.bag.has("blue_shell"), "the first tap on prep changes nothing")
 	await _press(_row_action("ShopList", 0, f))
 	_expect(f.save.bag.potion == 300 and f.save.bag.blue_potion == 100 and not f.save.bag.has("blue_shell"), "one-tap prep sells materials and restocks")
 	await _shot("hunt-shop.png")
@@ -247,7 +397,7 @@ func _test_town(f: Node2D) -> void:
 func _test_manual_and_frames(f: Node2D) -> void:
 	f.save.merge({"lv": 12, "mp": 60.0}, true)
 	f.save.hp = float(Sim.max_hp(f.save))
-	await _press(f.get_node("%MapButton"))
+	await _open_from_menu(f, "%MapButton")
 	await _physics(0.3)
 	await _press(_row_action("MapList", Sim.MAPS.keys().find("trail"), f))
 	await _physics(0.4)
@@ -257,7 +407,7 @@ func _test_manual_and_frames(f: Node2D) -> void:
 	_expect(not f.auto and f.get_node("%ManualControls").visible, "manual mode shows the stick, jump and attack")
 	var attack_button: Button = f.get_node("%AttackButton")
 	var bag_button: Button = f.get_node("%MenuButton")
-	_expect(attack_button.get_global_rect().end.y < bag_button.get_global_rect().position.y, "attack pad clears the navigation row")
+	_expect(attack_button.get_global_rect().end.y < f.get_node("%ExpLabel").get_global_rect().position.y and bag_button.get_global_rect().position.y < 40.0, "attack pad clears the exp strip and the menu sits in the top corner")
 	var kills: int = f.save.kills
 	await _physics(2.0)
 	_expect(f.save.kills == kills, "manual mode does not hunt by itself")
@@ -282,10 +432,28 @@ func _test_manual_and_frames(f: Node2D) -> void:
 		saw_hitstop = saw_hitstop or f._hitstop > 0
 	_expect(saw_weapon and saw_hitstop and (mob.hp < hp_before or not mob.alive), "the impact frame lands damage with the weapon out and a hitstop")
 	_expect(f._combo.move == null and not f.get_node("%Weapon").visible, "recovery ends the swing")
+	f.save.combo = ["", "", Sim.MAIN_SLOT]
+	f._refresh_hud()
+	_expect(f.get_node("%Skill3").visible and f.get_node("%Skill3").text == "強力\n攻擊" and f.get_node("%Skill1").text == "普攻", "skill slots mirror the combo chain")
+	await _press(f.get_node("%Skill3"))
+	await _physics(0.1)
+	_expect(f._cast_slot == 2 and f._cast_skill == "power_strike" and f._combo.move != null, "a skill slot casts its own step of the chain")
+	await _physics(1.0)
+	await _press(f.get_node("%Skill1"))
+	await _physics(0.3)
+	_expect(f.get_node("%SkillOverlay").visible, "a plain-attack slot opens the skill list to place a skill")
+	await _press(f.get_node("%SkillClose"))
+	await _physics(0.4)
 	await _shot("hunt-manual.png")
 	await _press(f.get_node("%AutoButton"))
 	await _physics(0.2)
-	_expect(f.auto and not f.get_node("%ManualControls").visible, "auto mode hides the manual controls")
+	_expect(f.auto and f.get_node("%ManualControls").visible, "auto mode keeps the stick and attack on screen")
+	f.get_node("%Stick").vector = Vector2(0.8, 0.0)
+	await _physics(0.1)
+	f.get_node("%Stick").vector = Vector2.ZERO
+	_expect(not f.auto and not f.get_node("%AutoButton").button_pressed, "pushing the stick takes over from auto-hunt")
+	await _press(f.get_node("%AutoButton"))
+	_expect(f.auto, "the auto button hands control back")
 
 	# Blue potions: out of MP for power strike, one is drunk automatically; the slot drinks one by hand.
 	f.save.combo = [Sim.MAIN_SLOT, Sim.MAIN_SLOT, Sim.MAIN_SLOT]
@@ -395,9 +563,25 @@ func _test_bag_stats_death(f: Node2D) -> void:
 	var locked: Button = f.get_node("%BagGrid").get_child(f.save.bag_slots)
 	_expect(locked.modulate.r < 0.5 and "%d / %d" % [Sim.slots_used(f.save), f.save.bag_slots] in f.get_node("%BagCap").text,
 		"bag shows used / total slots and locks the rest")
-	await _press(f.get_node("%AutoBlue"))
-	_expect(not f.save.auto_blue and "關" in f.get_node("%AutoBlue").text, "auto blue toggles off")
-	await _press(f.get_node("%AutoBlue"))
+	var auto_blue: Button = f.get_node("%BagSupplies/AutoBlue")
+	await _press(auto_blue)
+	_expect(not f.save.auto_blue and "關" in auto_blue.text and not auto_blue.button_pressed, "auto blue toggles off")
+	await _press(auto_blue)
+	_expect(f.save.auto_blue and auto_blue.button_pressed, "auto blue toggles back on")
+	_expect("低於 %d%% 血自動喝紅水" % f.save.potion_pct == f.get_node("%BagSupplies/Threshold").text, "the red potion threshold says what it does")
+	var smelt: Button = f.get_node("%SmeltButton")
+	f.save.gear.clear()
+	f.save.gear.append(Sim.new_gear("iron_sword"))
+	f.save.gear.append(Sim.new_gear("iron_sword"))
+	f.save.gear[1].locked = true
+	f._fill_bag()
+	_expect(not smelt.disabled and "×1" in smelt.text, "the smelt button counts what it would take (%s)" % smelt.text)
+	await _press(smelt)
+	_expect(f.save.gear.size() == 2 and "再按一次" in smelt.text, "the first tap on smelt only arms it")
+	await _press(smelt)
+	_expect(f.save.gear.size() == 1 and f.save.gear[0].locked and smelt.disabled, "the second tap smelts the unlocked piece and spares the locked one")
+	f.save.gear.clear()
+	f._fill_bag()
 
 	# Enhance: a 100% scroll on the worn weapon.
 	f.save.bag.erase("wscroll_10")
@@ -454,7 +638,10 @@ func _test_bag_stats_death(f: Node2D) -> void:
 		if m.alive:
 			mob = m
 			break
-	f._mob_hits_player(mob)
+	for attempt in 20:  # a dodge (DODGE/MISS roll) must not decide the test
+		f._mob_hits_player(mob)
+		if f.save.dead:
+			break
 	var dead: bool = f.save.dead
 	await _physics(0.3)
 	_expect(dead and f.get_node("%Player").downed and f.get_node("%DeathOverlay").visible, "a hit at 1 HP with no potions kills")

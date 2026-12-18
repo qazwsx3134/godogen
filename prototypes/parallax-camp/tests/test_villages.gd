@@ -28,9 +28,9 @@ func _run() -> void:
 		await _frames(2)
 		_expect(menu.get_global_rect().get_center().is_equal_approx(resting), "menu stays under the finger")
 		_expect(field.get_node("%BagButton").has_focus(), "keyboard menu starts on the bag")
-		_expect(field.get_node("%BagButton").visible and not field.get_node("%MapButton").visible, "secondary row replaces main row")
+		_expect(field.get_node("%MenuItems").visible and field.get_node("%BagButton").is_visible_in_tree(), "keyboard cancel opens the menu row")
 		root.push_input(back,true)
-		_expect(field.get_node("%MapButton").visible, "cancel restores navigation")
+		_expect(not field.get_node("%MenuItems").visible, "cancel collapses the menu")
 		var map := field.get_node("%MapSlot").get_child(0)
 		if ResourceLoader.exists("res://art/placeholder_har/land_1180b.webp"):
 			_expect(map.has_node("Landscape/Hills/Art"), id + " loads local scenery")

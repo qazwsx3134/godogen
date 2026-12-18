@@ -6,7 +6,7 @@
 
 [狩獵畫面](docs/previews/trail.png) · [角色狀態](docs/previews/profile.png) · [手冊](docs/previews/chronicle.png)
 
-左上角顯示 HP、MP。「選單 → 狀態」可查看等級、職業、兩條經驗與楓幣。編輯 `scenes/hunt_field.tscn` 中的 Top/Status/Vitals 和 StatsOverlay/Panel/Rows/Profile 即可調整兩處版面。
+HUD 版面參考手遊：左上是頭像（等級徽章）、職業與 HP／MP 條；右上角只有一顆選單鈕，展開後列出地圖、手冊、技能、狀態、背包，其下是樓層、守層者進度與楓幣；畫面最底是全寬的 Base／Job 經驗條；左下搖桿、右下大「攻擊」鈕，周圍依序是三個技能格、跳、自動，以及紅藍藥水。編輯 `scenes/hunt_field.tscn` 的 `Hud/Ui/Safe/Column/Top/Status`（頭像與條）、`Top/TopRight`（選單與地圖資訊）、`ExpStrip`（經驗條）、`ManualControls/Cluster`（右下按鈕座標）；顏色與圓鈕樣式在 `scenes/fantasy_theme.tres` 的 `HudRound`、`HudAttack`、`HudHpBar`、`HudMpBar`、`HudExpBar`、`HudJobBar`。「選單 → 狀態」仍可看完整數值。
 
 五張野外地圖各有一位守層者。在該層擊殺怪物充能至 100，從「手冊 → 區域首領」召喚。首次擊敗會點亮遠景中對應的鐘樓。村民與「手冊 → 營地委託」記錄尚未完成的最早章節，五層完成後可讀到結局。World/BellCity 的視差與位置可在場景調整，故事與遠景繪製在 `scripts/field/bell_city.gd`。已存的首領勝場直接計入。首勝也會在營地委託頁留下商隊線索，依樓層順序排列。跨層敘事設計參考 [SAO 100 Floors 的長線規劃](https://github.com/waterdolphinkiller/sao-100-floors/blob/main/lore/CROSS_FLOOR_THREADS.md)，本作使用原創商隊故事。
 
@@ -22,7 +22,7 @@
 
 ## 村莊與野外
 
-「地圖」可前往弓箭手村，Lv.3 開放魔法森林村。點角色或名牌開啟對話，向米露、夏梨買賣或找艾文、洛恩轉職。村裡常駐「地圖」和「選單」，在選單切換自動與手動，或查看手冊、技能、狀態和背包。野外可直接切換戰鬥模式及喝藥。Esc 可返回或開合選單。按鈕順序在 `scenes/hunt_field.tscn` 的 Safe/Column/Bottom 調整。村外蝸牛小徑、高台草原、菇菇深林、枯木遺跡分別在 Lv.1、5、10、15 開放。星光坡保留夜景。
+「地圖」可前往弓箭手村，Lv.3 開放魔法森林村。點角色或名牌開啟對話，向米露、夏梨買賣或找艾文、洛恩轉職。村裡只留搖桿、跳和右上選單（地圖、手冊、技能、狀態、背包都在選單裡）。野外右下可直接切換自動、施放技能及喝藥。Esc 可返回或開合選單。選單項目順序在 `scenes/hunt_field.tscn` 的 `Top/TopRight/MenuRow/MenuItems` 調整。村外蝸牛小徑、高台草原、菇菇深林、枯木遺跡分別在 Lv.1、5、10、15 開放。星光坡保留夜景。
 
 本機執行 `python3 tools/extract_landscapes.py` 再跑 `godot --headless --import`，從專案 HAR 提取 12 張景觀和 2 張攻擊特效 WebP 到 gitignored 的 `art/placeholder_har/`。僅作本機參考，缺圖時使用既有景觀。地圖為自訂編排，玩家與 NPC 使用 HAR 分件，製作方法見[角色管線與檢查圖](docs/CHARACTER_PIPELINE.md)。編輯 `scenes/maps/town.tscn`、`summit.tscn` 的 Npcs 及 Start，`landscape.tscn` 的 Peaks、Hills 控制視差。用 `godot --headless --max-fps 60 -s tests/test_villages.gd` 驗證切圖及名牌互動。
 
@@ -31,7 +31,7 @@
 F5 進**狩獵場**。目前版本完成 M3，存檔格式為 v8。
 
 - 兩座村莊（含 `TownFire` 營火動態暖光）加上五張狩獵場，每張地圖邊界設有 `Waystone` 傳送碑；可從「地圖」選單或邊界石碑前往，等級不足的地圖會鎖住。
-- 旅人隨時可切換「自動中 ↔ 手動」：自動時走向最近的怪，必要時二段跳上平台或往下穿過平台攻擊；手動時支援搖桿／鍵盤跑跳、穿平台、空中揮刀與跳躍閃避怪物重擊（跳躲顯示 `MISS`）。
+- 旅人隨時可切換「自動 ↔ 手動」：自動時走向最近的怪，必要時二段跳上平台或往下穿過平台攻擊；搖桿、攻擊、跳或技能格一碰就切成手動（提示「手動操作中」），按「自動」鈕再交還給掛機。手動時支援搖桿／鍵盤跑跳、穿平台、空中揮刀與跳躍閃避怪物重擊（跳躲顯示 `MISS`）。
 - **普攻三連段**可在「技能」視窗編排。連按攻擊會預存下一次輸入，取消視窗一開就接下一段。自動掛機沿用排好的順序。MP 不足時該段改用普攻，有藍藥水時會按下一段的需求準備。
 - 劍以 CastEffect/Front 的世界座標、角度和縮放判定刀光與怪物受擊圓的交集，刀弧內側留空。箭與法球沿飛行路徑判定，遇到實牆或地面會被擋下。多段爆發的後續衝擊停留在法球撞擊的位置。
 - 打倒怪物後，楓幣、素材、藥水、卷軸與裝備會以**拋物線實體噴落地面（`loot_drop.tscn`，稀有掉落帶光柱），靠近才磁吸飛入角色**；同時累積**區域首領充能、怪物圖鑑與營地委託進度**（點「手冊」開啟三分頁 `FieldGuide`，充能滿可召喚區域首領、達成條件可領委託獎勵）。
@@ -53,8 +53,9 @@ F5 進**狩獵場**。目前版本完成 M3，存檔格式為 v8。
 
 | 操作（手機點按，桌機用滑鼠） | 效果 |
 |---|---|
-| 左下紅、藍藥水格 | 手動喝一瓶（數字為剩餘瓶數） |
-| 自動中／手動 | 手動時左側是浮動搖桿，右側有「跳」「攻擊」。鍵盤 A／D 移動、Space 跳、J 或 Ctrl 攻擊、Shift 空中衝刺、S 或 ↓ 穿平台 |
+| 右下紅、藍藥水（圓鈕） | 手動喝一瓶（數字為剩餘瓶數；沒藥時變灰） |
+| 右下三個技能格 | 對應連段第 1～3 段：點一下切成手動並施放該段技能；顯示「普攻」的灰格是還沒放技能，點一下開技能頁分配 |
+| 自動（圓鈕，亮金框＝掛機中） | 搖桿與攻擊鈕一直在畫面上；左側是浮動搖桿（沒按時顯示靜止提示環），右側有「跳」「攻擊」。鍵盤 A／D 移動、Space 跳、J 或 Ctrl 攻擊、Shift 空中衝刺、S 或 ↓ 穿平台 |
 | 地圖 | 地圖選單：解鎖等級、怪物、以目前配置估算的每小時經驗與藥水（亦可在地圖左右邊界點 `Waystone` 傳送碑過圖） |
 | 手冊 | 開啟 `FieldGuide` 三分頁：區域首領（擊殺小怪充能滿可召喚首領討伐）、怪物圖鑑（累積擊殺解鎖永久 +HP）、營地委託（達標領楓幣與藥水獎勵） |
 | F1（開發版） | 開啟 `DevPanel` 開發者調試面板（+5 級、+50,000 楓幣、首領充能全滿、模擬 1 小時離線結算、測試噴寶） |
@@ -73,8 +74,9 @@ HuntField（根，hunt_field.gd；執行時 canvas_items 1440×810、aspect=expa
 ├─ Sfx
 ├─ Hud → Ui（fantasy_theme）
 │    Numbers（傷害數字）、Tags（NPC 名牌）、ComboCount（連擊）
-│    Safe → 生命與魔力（HP、MP）／地圖面板／提示／藥水格與底部按鈕
-│    ManualControls（搖桿、跳、攻擊）
+│    Safe → Top：Status（頭像、等級徽章、職業、HP、MP）／TopRight（MenuRow 選單鈕與 MenuItems、地圖資訊）；提示
+│    ExpStrip（最底的 Base／Job 經驗條）
+│    ManualControls → Stick、StickHint、Cluster（攻擊、技能 1～3、跳、自動、紅藍藥水）
 │    Death／Bag／Stats／Map／Skill／Shop／Job／Report Overlay（各有 Dim＋Panel，Rows 依序出場；
 │    Map／Skill／Shop 的清單每列是 list_row.tscn）
 └─ OrientationGuard
@@ -98,7 +100,7 @@ scenes/maps/<id>.tscn：Ground、Platforms、Walls、Start、Spawns、Npcs（城
 | 怪物、受擊、死亡動畫 | **本機 placeholder**：HAR 裡的楓之谷素材（13 種怪），放在 `art/placeholder_har/`，整個目錄 gitignore；含這些圖的截圖 `captures/hunt-*.png` 也不提交。沒有這些圖時（例如網頁版），怪物顯示成綠色方塊。畫風已定為非像素，正式美術待做 |
 | 城鎮 NPC | HAR 紙娃娃與營地道具圖 `art/final/props/`（本專案自有） |
 | UI 面板、按鈕、道具格 | 取自 `prototypes/godot-ui`：Kenney Fantasy UI Borders（CC0，`assets/kenney/`）、`fantasy_theme.tres`、`fantasy_button.tscn`、`fantasy_slot.tscn`、`scripts/juicy_button.gd` |
-| UI 音效 | Kenney UI Audio／Interface Sounds／Impact Sounds（CC0，`assets/sfx/`） |
+| UI 音效 | Kenney UI Audio／Interface Sounds／Impact Sounds（CC0，`assets/sfx/`）；按鈕 hover 的 `hover.ogg` 是 Interface Sounds `drop_003` |
 | 道具圖 | MorbidEmber Pixel RPG Starter Pack v1.1（MIT，含獵弓，`assets/items/`）。法杖採本專案的 `field_staff.svg` |
 | 字型 | Noto Sans CJK TC Medium（OFL，原檔 `art_src/fonts/`，授權 `assets/fonts/Noto-LICENSE`）＋ 傷害跳字粗體 **Lilita One**（SIL OFL 1.1，`assets/fonts/LilitaOne-Regular.ttf`，授權 `assets/fonts/LilitaOne-OFL.txt`）。遊戲中文子集 `assets/fonts/NotoSansTC.otf`（3.6 MB，已開 MSDF）；新增文字後重裁：`uv run --with fonttools python3 ../godot-kit/tools/subset_font.py --project . --source art_src/fonts/NotoSansCJKtc-Medium.otf --out assets/fonts/NotoSansTC.otf`，L2 測試會檢查缺字 |
 | 戰鬥音效 | `sfx.gd` 用 kit `synth.gd` 合成的佔位音 |

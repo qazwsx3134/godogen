@@ -1,5 +1,19 @@
 # parallax-camp 進度
 
+## 2026-12-18（五）｜master｜HUD 改版：照手遊參考圖重排（未 commit）
+
+- **已完成**：依 `docs/ref/ui-reference.jpg` 重排狩獵場 HUD。
+  - 左上：圓形頭像＋等級徽章、職業名、斜切 HP（綠）與 MP（藍）條；經驗條移到畫面最底（Base 金色＋Job 紫色，上方一行 `Base Lv.N x%　Job Lv.M y%`）。
+  - 右上：只留一顆選單鈕，展開成地圖／手冊／技能／狀態／背包；其下顯示樓層、守層者進度與楓幣（解掉先前「等級、楓幣不在 HUD」的問題）。
+  - 左下：搖桿永遠顯示靜止提示環（按下後仍是浮動搖桿）。右下：大攻擊鈕，周圍是三個連段技能格、跳、自動，以及紅藍藥水；沒藥或沒放技能時變灰。
+  - 行為：搖桿、攻擊、跳或技能格會把自動掛機切成手動（提示一行字），「自動」鈕交還；村莊只留搖桿與跳。技能格點一下依序施放該段（連段中會排隊），灰色「普攻」格點一下開技能頁。
+  - 新增 `assets/ui/` 三個 SVG 圖示；`fantasy_theme.tres` 加 `HudRound`／`HudAttack`／`HudHpBar`／`HudMpBar`／`HudExpBar`／`HudJobBar`／`HudBadge`／`HudPortrait`。
+  - 測試跟著改：`test_hunt_field.gd` 新增 `_test_hud_layout`（位置、不重疊、空藥水變灰）與搖桿接管；`test_villages.gd`、`test_guardian.gd` 改成新的選單與永遠顯示的控制。
+- **驗證（WSL Godot 4.7，L2）**：`test_hunt_field.gd`、`test_villages.gd`、`test_guardian.gd`、`test_attack_paths.gd`、`test_pickup_stride.gd`、`test_field_art.gd`、`test_shelf_routes.gd`（81/81）全數 PASS；`headless --import` 0 error；新字串逐字查過裁切字型，0 缺字。Xvfb 實繪 1440×810 與 844×390 各 5 張（新手、劍士、選單展開、手動施放、村莊）在 `.claude/tasks/impeccable/shots/parallax-camp-hud/`。
+- **順手修的兩件事**：搖桿區永遠顯示後會吃掉左側 NPC 的點擊，`Tags` 移到 `ManualControls` 之上；`test_hunt_field.gd` 的「1 HP 被打死」會被閃避擲骰影響，改成最多重打 20 次。
+- **未驗證**：真機觸控手感、手機實體尺寸。`tools/build_hunt.gd` 仍會產生舊版 HUD，不要用它重建場景。
+- **已知限制**：頭像用 `art/hd/traveler.png`（與狀態面板相同），和場上白髮角色不同；手機橫向 UI 縮放仍是 0.48（先前 critique F1，未處理）；技能格尚無圖示，只顯示名稱。
+
 ## 2026-12-18（五）｜master｜18 種三職高質感 2D 技能特效庫（00GameDevs Shader ＋ PixelFX 多層粒子）與試映室（未 commit）
 
 - **已完成**：
