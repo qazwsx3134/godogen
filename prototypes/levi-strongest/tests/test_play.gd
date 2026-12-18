@@ -24,7 +24,7 @@ func _init() -> void:
 	preload("res://scripts/profile.gd").save_path = "user://test_play_profile.json"
 	preload("res://scripts/main.gd").autostart = false
 	preload("res://scripts/main.gd").view_3d = false
-	for path in ["user://test_play_talents.json", "user://test_play_armory.json"]:
+	for path: String in ["user://test_play_talents.json", "user://test_play_armory.json"]:
 		DirAccess.remove_absolute(path)
 	_run.call_deferred()
 
@@ -48,8 +48,8 @@ func _run() -> void:
 	await _test_launch_feel()
 	main.queue_free()
 	await _frames(3)
-	for path in ["user://test_play_talents.json", "user://test_play_armory.json", "user://test_play_profile.json"]:
-		for suffix in ["", ".bak"]:
+	for path: String in ["user://test_play_talents.json", "user://test_play_armory.json", "user://test_play_profile.json"]:
+		for suffix: String in ["", ".bak"]:
 			DirAccess.remove_absolute(path + suffix)
 	_finish("PLAY")
 
@@ -93,7 +93,7 @@ func _place(spots: Array, hp := -1.0) -> Array:
 	main.wave.clear_all()
 	main.wave.pending.append(&"normal")
 	var placed: Array = []
-	for at in spots:
+	for at: Vector2 in spots:
 		var t: Node2D = main.wave.spawn_at(&"normal", at)
 		if hp >= 0.0:
 			t.hp = hp
@@ -102,12 +102,12 @@ func _place(spots: Array, hp := -1.0) -> Array:
 
 
 func _ticks(n: int) -> void:
-	for i in n:
+	for i: Variant in n:
 		await physics_frame
 
 
 func _until_settled(limit := 1200) -> bool:
-	for i in limit:
+	for i: Variant in limit:
 		await physics_frame
 		if levi.state == levi.State.READY:
 			return true
@@ -117,7 +117,7 @@ func _until_settled(limit := 1200) -> bool:
 func _test_relay_clock() -> void:
 	var window := preload("res://scripts/relay_window.gd").new()
 	var events: Array[int] = []
-	window.expired.connect(func(id: int): events.append(id))
+	window.expired.connect(func(id: int) -> void: events.append(id))
 	window.begin(7, Vector2.UP)
 	window.killed(1, 7)
 	window.killed(2, 7)
@@ -148,9 +148,9 @@ func _test_lethal_nape_turn() -> void:
 	var target: Node2D = _place([SPAWN + Vector2.UP * 180], 1.0)[0]
 	target.facing = Vector2.UP
 	var changes: Array[bool] = []
-	levi.relay.window_changed.connect(func(open: bool): changes.append(open))
+	levi.relay.window_changed.connect(func(open: bool) -> void: changes.append(open))
 	levi.launch(Vector2.UP * levi.cfg.max_launch_speed)
-	await _until(func(): return kills == 1, "lethal nape strike")
+	await _until(func() -> bool: return kills == 1, "lethal nape strike")
 	_expect(changes == [true] and trails.size() == 2, "lethal nape grants one window and a crossing slash")
 	_expect(main.clock.focus_left == main.clock.focus_seconds and main.clock.hit_stop_left > 0.0,
 		"hit stop precedes the slow interval")
@@ -168,7 +168,7 @@ func _test_lethal_nape_turn() -> void:
 func _test_forest_relay() -> void:
 	var director := preload("res://scripts/main.gd")
 	director.chapter = 1
-	for manual in [false, true]:
+	for manual: Variant in [false, true]:
 		director.view_3d = manual
 		await _fresh()
 		if manual:
@@ -179,13 +179,13 @@ func _test_forest_relay() -> void:
 		var cut: Array[int] = []
 		var awarded: Array[float] = []
 		var totals: Array[int] = []
-		levi.enemy_killed.connect(func(id: int, _shot: int, _at: Vector2): cut.append(id))
-		levi.relay.extended.connect(func(seconds: float): awarded.append(seconds))
-		levi.shot_finished.connect(func(_id: int, count: int, _why: StringName): totals.append(count))
+		levi.enemy_killed.connect(func(id: int, _shot: int, _at: Vector2) -> void: cut.append(id))
+		levi.relay.extended.connect(func(seconds: float) -> void: awarded.append(seconds))
+		levi.shot_finished.connect(func(_id: int, count: int, _why: StringName) -> void: totals.append(count))
 		levi.launch(Vector2.UP * levi.cfg.max_launch_speed)
-		await _until(func(): return cut.size() == 1, "first automatic kill")
+		await _until(func() -> bool: return cut.size() == 1, "first automatic kill")
 		_expect(levi.relay.window_left > 0.0 and main.clock.focus_left > 0.0, "first kill opens free slow turn")
-		await _until(func(): return cut.size() == 2, "forest opens a turn after two automatic kills")
+		await _until(func() -> bool: return cut.size() == 2, "forest opens a turn after two automatic kills")
 		_expect(cut.size() == 2 and main.feedback.relay_active, "opening pair gives a visible cue")
 		if manual and is_instance_valid(third):
 			var view: Node3D = main.get_node("View3D")
@@ -199,10 +199,10 @@ func _test_forest_relay() -> void:
 			var end := start - levi.position.direction_to(third.position) * 145.0
 			_move(end)
 			_mouse(end, false)
-			await _until(func(): return cut.has(third_id), "manual turn reaches the offset target")
+			await _until(func() -> bool: return cut.has(third_id), "manual turn reaches the offset target")
 			_expect(awarded.size() == 1 and levi.best_combo >= 3 and levi.relay.window_left > 0.0, "manual turn extends chain and third kill reopens the window")
 		else:
-			await _until(func(): return levi.relay.window_left <= 0.0, "turn window passes")
+			await _until(func() -> bool: return levi.relay.window_left <= 0.0, "turn window passes")
 			_expect(awarded.is_empty() and not cut.has(third_id) and levi.state == levi.State.FLYING, "missing the turn leaves flight active")
 			levi.relay.advance(3.0)
 			_expect(levi.combo == 0 and levi.shot_kills >= 2, "timeout only resets the streak")
@@ -340,11 +340,11 @@ func _test_ten_shots() -> void:
 	var all_inside := true
 	var all_settled := true
 	var max_speed := 0.0
-	for i in 10:
+	for i: int in 10:
 		var dir := Vector2.UP.rotated(TAU * i / 10.0 + 0.3)
 		levi.launch(dir * levi.cfg.max_launch_speed)
 		var start_shot: int = levi.shot_id
-		for f in 1200:
+		for f: int in 1200:
 			await physics_frame
 			all_inside = all_inside and inner.has_point(levi.global_position)
 			max_speed = maxf(max_speed, levi.velocity.length())
@@ -374,7 +374,7 @@ func _test_preview_matches_flight() -> void:
 	_expect(contacts.size() >= 2 and predicted.size() > 4, "preview samples the swing between two impacts")
 	if contacts.size() >= 2:
 		var miss := INF
-		for point in predicted:
+		for point: Variant in predicted:
 			miss = minf(miss, point.distance_to(contacts[1]))
 		_expect(miss < 1.5, "predicted rebound after the swing matches real flight within 1.5 px, miss %f" % miss)
 
@@ -445,7 +445,7 @@ func _test_hook_assist() -> void:
 	_expect(levi.pursuit_target(start, Vector2.UP) == null, "no pursuit U-turn when every target is behind")
 	bodies[0].position = start + Vector2(40, -300)
 	levi.launch(Vector2.UP * 900)
-	await _until(func(): return not hit_damage.is_empty(), "assisted flight contacts the intended torso", 2.0)
+	await _until(func() -> bool: return not hit_damage.is_empty(), "assisted flight contacts the intended torso", 2.0)
 	_expect(bodies[0].hp < 9999.0, "assist converts a near miss to a hit")
 	levi.force_stop()
 
@@ -456,18 +456,18 @@ func _test_torso_relay() -> void:
 	var far := SPAWN + Vector2.UP * 290
 	var bodies := _place([far, near], 9999.0)
 	var fired: Array[Vector2] = []
-	levi.hook_fired.connect(func(point: Vector2): fired.append(point))
+	levi.hook_fired.connect(func(point: Vector2) -> void: fired.append(point))
 	levi.launch(Vector2.UP * 850)
 	_expect(levi.titan_anchor == bodies[1] and fired[0] == near, "nearest torso wins over the scenery without a talent")
 	bodies[1].global_position.x += 3
 	await _ticks(2)
 	_expect(levi.anchor == bodies[1].global_position, "anchor follows the moving torso")
-	await _until(func(): return levi.velocity.x > 0.05, "moving torso pulls the flight sideways", 0.4)
-	await _until(func(): return main.feedback._latched, "cable bites on contact", 0.15)
+	await _until(func() -> bool: return levi.velocity.x > 0.05, "moving torso pulls the flight sideways", 0.4)
+	await _until(func() -> bool: return main.feedback._latched, "cable bites on contact", 0.15)
 	_expect(main.feedback._cables[0].width > 3.0, "tension glint")
-	await _until(func(): return fired.size() >= 2, "relay after passing first torso", 1.0)
+	await _until(func() -> bool: return fired.size() >= 2, "relay after passing first torso", 1.0)
 	_expect(levi.titan_anchor == bodies[0] and levi.hook_wait < 0, "next torso catches without slowing for another launch")
-	await _until(func(): return fired.size() >= 3, "second torso relays to surroundings", 1.0)
+	await _until(func() -> bool: return fired.size() >= 3, "second torso relays to surroundings", 1.0)
 	main.feedback.reduced_motion = true
 	await _ticks(2)
 	_expect(main.feedback._cables[0].width == 3.0 and main.feedback.shake.shake_scale == 0.0, "steady cable and camera")
@@ -496,7 +496,7 @@ func _test_kills() -> void:
 		"stacked numbers overlap and the newer one draws on top")
 	var n: Node2D = numbers[2]
 	var peak := 0.0
-	for i in 21:
+	for i: int in 21:
 		peak = maxf(peak, n.pop_scale(n.pop_time * i / 20.0))
 	_expect(n.pop_scale(0.0) < 0.3 and peak > 1.15 and is_equal_approx(n.pop_scale(n.pop_time), 1.0),
 		"a digit pops from small, overshoots (%.2f), then settles at full size" % peak)
@@ -509,10 +509,10 @@ func _test_kills() -> void:
 	var line := _place([SPAWN + Vector2(0, -120), SPAWN + Vector2(0, -220), SPAWN + Vector2(0, -320)], 1.0)
 	levi.launch(Vector2(0, -levi.cfg.max_launch_speed))
 	await _until_settled()
-	var dead: int = line.filter(func(t) -> bool: return not is_instance_valid(t) or t.dead).size()  # dead ones free themselves
+	var dead: int = line.filter(func(t: Variant) -> bool: return not is_instance_valid(t) or t.dead).size()  # dead ones free themselves
 	_expect(levi.shot_kills == 3 and kills == 3 and dead == 3 and levi.run_kills == 3, "one shot pierces three titans (shot %d, kills %d, dead %d, run %d)" % [levi.shot_kills, kills, dead, levi.run_kills])
 	_expect(levi.best_combo == 3, "best combo tracked")
-	_expect(trails.size() == 3 and trails.all(func(t) -> bool: return not is_instance_valid(t) or t.heavy), "each kill leaves a heavy afterimage")
+	_expect(trails.size() == 3 and trails.all(func(t: Variant) -> bool: return not is_instance_valid(t) or t.heavy), "each kill leaves a heavy afterimage")
 	_expect(kill_trauma > 0.0, "kills shake the screen")
 	_expect(popups.has("2 連斬！") and popups.has("3 連斬！"), "combo text pops up at each chained kill (%s)" % [popups])
 
@@ -545,7 +545,7 @@ func _test_wall_shields() -> void:
 ## Two trees 40 px apart: shot straight across, Levi would ping between them (tree boosts keep his speed) until the
 ## 12 s cap. The pinball guard ends the shot in the pocket instead; with the guard off he is still bouncing.
 func _test_pinball_guard() -> void:
-	for guard in [false, true]:
+	for guard: Variant in [false, true]:
 		await _fresh(false)
 		levi.cfg = levi.cfg.duplicate()
 		if not guard:

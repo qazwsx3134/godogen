@@ -1,0 +1,10 @@
+# Generated Godot pack (regenerate with prototypes/godot-kit/tools/ios/build_pck.sh)
+Resources/main.pck
+
+# Xcode / SwiftPM build outputs
+*.xcodeproj/
+*.xcworkspace/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/

@@ -41,11 +41,11 @@ func _draw() -> void:
 	var center := -direction * radius * 0.85
 	# The cut line left behind: a thin bright arc over the part already swept.
 	var cut := PackedVector2Array()
-	for j in 17:
+	for j: int in 17:
 		var a := lerpf(-sweep / 2.0, head, float(j) / 16.0) * side
 		cut.append(center + direction.rotated(a) * radius)
 	draw_polyline(cut, Color(core_color if not dull else dull_color, 0.85 * fade), 2.0 + 1.5 * fade, true)
-	for i in range(count, -1, -1):
+	for i: int in range(count, -1, -1):
 		var a := head - step * i
 		if a < -sweep / 2.0 - 0.01:
 			continue
@@ -60,7 +60,7 @@ func _blade(center: Vector2, at: float, width: float, color: Color) -> void:
 	var outer := PackedVector2Array()
 	var inner := PackedVector2Array()
 	var steps := 8
-	for j in steps + 1:
+	for j: int in steps + 1:
 		var t := float(j) / steps
 		var a := (at - blade_length * (1.0 - t)) * side
 		var d := direction.rotated(a)

@@ -65,31 +65,31 @@ func _bake(key: String, folder: String, height: float, body: Material, roof: Mat
 		var mesh: ArrayMesh = part[0]
 		var xform: Transform3D = fit * part[1]
 		var turn := xform.basis.orthonormalized()
-		for s in mesh.get_surface_count():
+		for s: Variant in mesh.get_surface_count():
 			var mat := mesh.surface_get_material(s) as StandardMaterial3D
 			var to := 1 if mat.resource_name.begins_with("RoofTiles") else 0
 			used[to] = true
 			var a := mesh.surface_get_arrays(s)
 			var order: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array(range(a[0].size()))
 			var tone := mat.albedo_color.lightened(0.28) if mat.resource_name in ["Plaster", "Beige"] else mat.albedo_color
-			for i in order:
+			for i: Variant in order:
 				tools[to].set_color(tone)
 				tools[to].set_normal((turn * a[Mesh.ARRAY_NORMAL][i]).normalized())
 				tools[to].add_vertex(xform * a[Mesh.ARRAY_VERTEX][i])
 	source.free()
 	var out := ImporterMesh.new()
-	for to in 2:
+	for to: int in 2:
 		if used[to]:
 			tools[to].index()
 			out.add_surface(Mesh.PRIMITIVE_TRIANGLES, tools[to].commit_to_arrays(), [], {}, body if to == 0 else roof)
 	out.generate_lods(60.0, 25.0, [])
 	var baked := ArrayMesh.new()
-	for s in out.get_surface_count():
+	for s: Variant in out.get_surface_count():
 		# The importer rates the error of these loose planks and tiles in metres, so it would never swap them. Nobody
 		# misses a plank 45 m away: swap there, and again at 110 m.
 		var lods := {}
 		var full: int = out.get_surface_arrays(s)[Mesh.ARRAY_INDEX].size()
-		for i in out.get_surface_lod_count(s):
+		for i: Variant in out.get_surface_lod_count(s):
 			var indices := out.get_surface_lod_indices(s, i)
 			if lods.is_empty() and indices.size() < full * 0.5:
 				lods[0.07] = indices
@@ -104,6 +104,6 @@ func _bake(key: String, folder: String, height: float, body: Material, roof: Mat
 	prop.mesh = load(path)
 	SB.save_scene(prop, PROPS + key.to_lower() + ".tscn", {"overwrite": true})
 	var tris := 0
-	for s in baked.get_surface_count():
+	for s: Variant in baked.get_surface_count():
 		tris += baked.surface_get_array_index_len(s) / 3
 	print("%-13s %s m, %d tris, %d KB" % [key, baked.get_aabb().size.snappedf(0.1), tris, FileAccess.get_file_as_bytes(path).size() / 1024])

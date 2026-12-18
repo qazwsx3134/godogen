@@ -20,24 +20,24 @@ var shown_track := ""
 
 func _ready() -> void:
 	history.max_steps = 120
-	for label in Keys.JOINTS.values():
+	for label: Variant in Keys.JOINTS.values():
 		%Joint.add_item(label)
-	%Joint.item_selected.connect(func(i: int):
+	%Joint.item_selected.connect(func(i: int) -> void:
 		joint = Keys.JOINTS.keys()[i]
 		_refresh())
 	%PoseToggle.toggled.connect(_toggle)
-	for axis in 3:
+	for axis: int in 3:
 		axes[axis].value_changed.connect(_change.bind(axis))
 		numbers[axis].value_changed.connect(_change.bind(axis))
 		axes[axis].drag_started.connect(_start_drag)
 		axes[axis].drag_ended.connect(_end_drag)
-	%AddKey.pressed.connect(func(): _record(_current(), _value()))
-	%ZeroKey.pressed.connect(func(): _record(_current(), Vector3.ZERO))
-	%RemoveKey.pressed.connect(func(): _record(_current(), null))
+	%AddKey.pressed.connect(func() -> void: _record(_current(), _value()))
+	%ZeroKey.pressed.connect(func() -> void: _record(_current(), Vector3.ZERO))
+	%RemoveKey.pressed.connect(func() -> void: _record(_current(), null))
 	%UndoKey.pressed.connect(history.undo)
 	%RedoKey.pressed.connect(history.redo)
 	%SaveKeys.pressed.connect(save)
-	%KeyList.item_selected.connect(func(i: int):
+	%KeyList.item_selected.connect(func(i: int) -> void:
 		_jump(clip, joint, %KeyList.get_item_metadata(i)))
 	history.version_changed.connect(_status)
 
@@ -87,7 +87,7 @@ func _current() -> Variant:
 func _shown() -> Dictionary:
 	if not keys.is_posed(clip) or stamp in keys.key_times(clip):
 		return {}
-	var arms = page._model.skeleton.find_children("*", "SkeletonModifier3D", true, false)[0]
+	var arms: Variant = page._model.skeleton.find_children("*", "SkeletonModifier3D", true, false)[0]
 	return arms.held_offsets(clip, stamp)
 
 
@@ -111,7 +111,7 @@ func _refresh() -> void:
 	var unit := "cm" if joint == "Offset" else "°"
 	var value := _value()
 	%PoseTime.text = "%s   %.3f s   %s" % [page.NAMES[clip], stamp / 1000.0, "◆ 已設幀" if _current() != null else "◇ 插值"]
-	for axis in 3:
+	for axis: int in 3:
 		axes[axis].set_value_no_signal(value[axis])
 		numbers[axis].suffix = unit
 		numbers[axis].set_value_no_signal(value[axis])
@@ -200,7 +200,7 @@ func _write(action: String, bone: String, ms: int, value: Variant) -> void:
 func _jump(action: String, bone: String, ms: int) -> void:
 	page.set_playing(false)
 	if action != clip or Hero.AIR_KEYS.has(page._current) and stamp != ms:
-		for i in page.clips.size():
+		for i: int in page.clips.size():
 			if page.clips[i].key == action:
 				page.select_clip(i)
 				break

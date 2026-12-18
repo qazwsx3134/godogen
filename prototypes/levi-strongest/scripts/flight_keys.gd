@@ -23,24 +23,24 @@ func read_file() -> Error:
 		if path != PATH:
 			return OK
 		source = DEFAULT
-	var decoded = JSON.parse_string(FileAccess.get_file_as_string(source))
+	var decoded: Variant = JSON.parse_string(FileAccess.get_file_as_string(source))
 	if not decoded is Dictionary:
 		return ERR_FILE_CORRUPT
 	var parsed := {}
-	for clip in decoded:
+	for clip: Variant in decoded:
 		if not LENGTHS.has(clip) or not decoded[clip] is Dictionary:
 			return ERR_FILE_CORRUPT
 		parsed[clip] = {}
-		for bone in decoded[clip]:
-			var values = decoded[clip][bone]
+		for bone: Variant in decoded[clip]:
+			var values: Variant = decoded[clip][bone]
 			if not JOINTS.has(bone) or not values is Dictionary:
 				return ERR_FILE_CORRUPT
 			var curve := {}
-			for stamp in values:
-				var xyz = values[stamp]
+			for stamp: Variant in values:
+				var xyz: Variant = values[stamp]
 				if not stamp.is_valid_int() or int(stamp) < 0 or int(stamp) > LENGTHS[clip] or not xyz is Array or xyz.size() != 3:
 					return ERR_FILE_CORRUPT
-				for component in xyz:
+				for component: Variant in xyz:
 					if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or absf(component) > 180:
 						return ERR_FILE_CORRUPT
 				curve[int(stamp)] = Vector3(xyz[0], xyz[1], xyz[2])
@@ -52,11 +52,11 @@ func read_file() -> Error:
 
 func save_file() -> Error:
 	var data := {}
-	for clip in tracks:
+	for clip: Variant in tracks:
 		data[clip] = {}
-		for bone in tracks[clip]:
+		for bone: Variant in tracks[clip]:
 			data[clip][bone] = {}
-			for stamp in tracks[clip][bone]:
+			for stamp: Variant in tracks[clip][bone]:
 				var v: Vector3 = tracks[clip][bone][stamp]
 				data[clip][bone][str(stamp)] = [v.x, v.y, v.z]
 	var temp := path + ".tmp"
@@ -94,7 +94,7 @@ func edit(clip: String, bone: String, stamp: int, value: Variant) -> void:
 
 func _index_launch() -> void:
 	_launch_times.clear()
-	for curve in tracks.get("fly", {}).values():
+	for curve: Variant in tracks.get("fly", {}).values():
 		for key: int in curve:
 			if not _launch_times.has(key):
 				_launch_times.append(key)

@@ -273,7 +273,7 @@ func _apply_mount_state() -> void:
 
 
 func _apply_shader_params() -> void:
-	for node in [_hair_front_part, _hair_back_part]:
+	for node: Node2D in [_hair_front_part, _hair_back_part]:
 		if node.material is ShaderMaterial:
 			(node.material as ShaderMaterial).set_shader_parameter(&"hue_shift", hair_hue_shift)
 
@@ -304,7 +304,7 @@ func _draw() -> void:
 	draw_line(Vector2(-40, 0), Vector2(40, 0), Color(0.3, 1.0, 0.5, 0.8), 1.5)
 	_draw_cross(Vector2.ZERO, Color(0.2, 1.0, 0.4), 5.0)
 	# Draw key bone/socket anchors
-	for pair in [
+	for pair: Array in [
 		[_hips, Color(1.0, 0.85, 0.2)],
 		[_head_bone, Color(0.3, 0.8, 1.0)],
 		[_weapon_socket, Color(1.0, 0.35, 0.35)],

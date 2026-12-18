@@ -86,7 +86,7 @@ func _build() -> void:
 		rays.append([Vector2(0, 100), _m(lane[1])])
 	keep.append_array([[Vector2(0, 100), 15.0], [Vector2(0, -57.5), 17.5], [Vector2(0, -112.5), 10.5]])
 	var left := 999
-	for s in MAX_SEEDS:
+	for s: int in MAX_SEEDS:
 		rng.seed = SEED + s
 		_place()
 		left = _relax()
@@ -95,7 +95,7 @@ func _build() -> void:
 			break
 	if left > 0:
 		push_error("no seed settles: loosen ROWS")
-		for line in _problems():
+		for line: Variant in _problems():
 			print("  ", line)
 		quit(1)
 		return
@@ -127,7 +127,7 @@ func _place() -> void:
 			group.append({"half": Vector2(box.size.x, box.size.z) * 0.5 * size, "scale": size, "model": model})
 			total += box.size.x * size - 0.5
 		var s: float = row.from.distance_to(row.to) * 0.5 - total * 0.5  # centred on the line
-		for item in group:
+		for item: Variant in group:
 			var half: Vector2 = item.half
 			var setback := rng.randf_range(0.0, 2.4)
 			var reach := half.y - setback * 0.4 if row.get("back", false) else half.y + setback
@@ -154,7 +154,7 @@ func _between(a: PackedVector2Array, b: PackedVector2Array) -> Array:
 		var deep := -INF
 		var axis := Vector2.ZERO
 		for pair: Array in [[a, b, 1.0], [b, a, -1.0]]:
-			for i in 4:
+			for i: int in 4:
 				var n: Vector2 = (pair[0][(i + 1) % 4] - pair[0][i]).orthogonal().normalized()
 				if n.dot(pair[0][(i + 2) % 4] - pair[0][i]) > 0.0:
 					n = -n
@@ -167,8 +167,8 @@ func _between(a: PackedVector2Array, b: PackedVector2Array) -> Array:
 		if deep <= 0.0:
 			return [deep, axis, a[0]]
 	var best := INF
-	for i in a.size():
-		for j in b.size():
+	for i: int in a.size():
+		for j: int in b.size():
 			var q := Geometry2D.get_closest_points_between_segments(a[i], a[(i + 1) % a.size()], b[j], b[(j + 1) % b.size()])
 			var d := q[0].distance_to(q[1])
 			if d < best:
@@ -200,7 +200,7 @@ func _fix(gap: float, house_pair: bool) -> float:
 
 
 func _relax() -> int:
-	for step in 300:
+	for step: int in 300:
 		var moved := _step(0.5)
 		if moved == 0:
 			return _problems().size()
@@ -212,8 +212,8 @@ func _step(rate: float) -> int:
 	var push: Array[Vector2] = []
 	push.resize(items.size())
 	var count := 0
-	for i in items.size():
-		for j in i:
+	for i: int in items.size():
+		for j: Variant in i:
 			if items[i].at.distance_to(items[j].at) > 36.0:
 				continue
 			var r := _between(shapes[j], shapes[i])
@@ -240,14 +240,14 @@ func _step(rate: float) -> int:
 			if short > 0.0:
 				count += 1
 				push[i] += r[1] * (short + 0.2)
-	for i in items.size():
+	for i: int in items.size():
 		items[i].at += push[i].limit_length(3.0)
 	return count
 
 
 ## Another house stands in the middle of the gap between i and j, so nobody flies through it.
 func _filled(at: Vector2, shapes: Array, i: int, j: int) -> bool:
-	for k in shapes.size():
+	for k: int in shapes.size():
 		if k != i and k != j and shapes[k].size() == 4 and Geometry2D.is_point_in_polygon(at, shapes[k]):
 			return true
 	return false
@@ -258,7 +258,7 @@ func _walls(shape: PackedVector2Array, radius: float) -> Array:
 	var out := []
 	for n: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		var far := -INF
-		for v in shape:
+		for v: Variant in shape:
 			far = maxf(far, v.dot(n))
 		out.append([absf(n.x) * HALF.x + absf(n.y) * HALF.y - far - radius, n])
 	return out
@@ -267,8 +267,8 @@ func _walls(shape: PackedVector2Array, radius: float) -> Array:
 func _problems() -> Array[String]:
 	var bad: Array[String] = []
 	var shapes := items.map(_shape)
-	for i in items.size():
-		for j in i:
+	for i: int in items.size():
+		for j: Variant in i:
 			var r := _between(shapes[j], shapes[i])
 			var gap: float = r[0] - _size(items[i]) - _size(items[j])
 			if gap > 0.05 and gap < GAP and not _filled(r[2], shapes, i, j) or gap < -2.2:
@@ -289,16 +289,16 @@ func _problems() -> Array[String]:
 ## either side fit in the range.
 func _paint_streets() -> void:
 	var image := Image.create_empty(540, 960, false, Image.FORMAT_L8)
-	for y in 960:
-		for x in 540:
+	for y: int in 960:
+		for x: int in 540:
 			var p := Vector2(x + 0.5, y + 0.5) / 4.0 - HALF
 			var d := INF
 			for street: Array in STREET_LINES:
-				for i in street[1].size() - 1:
+				for i: int in street[1].size() - 1:
 					d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, street[1][i], street[1][i + 1])) - street[0])
 			for square: Array in SQUARES:
 				d = minf(d, p.distance_to(square[0]) - square[1])
-			for house in items:  # an apron around every house: streets run up to the doorsteps
+			for house: Variant in items:  # an apron around every house: streets run up to the doorsteps
 				if d > -0.5 and not house.half is float and house.at.distance_to(p) < 18.0:
 					var q: Vector2 = ((p - house.at).rotated(house.turn)).abs() - house.half
 					d = minf(d, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() - 2.2)
@@ -321,7 +321,7 @@ func _save() -> void:
 	var props := SB.add(root, Node3D.new(), "Props") as Node3D
 	var counts := {}
 	var bag: Array = []
-	for i in items.size():
+	for i: int in items.size():
 		var item := items[i]
 		var anchor := Marker3D.new()
 		anchor.position = Vector3(item.at.x, 0, item.at.y)
@@ -349,7 +349,7 @@ func _save() -> void:
 
 func _wall_side(parent: Node, side: String, count: int, centre: Vector3, turn: float, length: float, gate := "") -> void:
 	var along := Vector3.RIGHT.rotated(Vector3.UP, turn)
-	for i in count:
+	for i: int in count:
 		var k := i - (count - 1) * 0.5
 		if gate and is_zero_approx(k):
 			_add(parent, WALL + gate + ".tscn", side + "Gate", centre, turn)
@@ -370,7 +370,7 @@ func _add(parent: Node, path: String, node_name: String, at: Vector3, turn: floa
 ## Loose goods against the house fronts and stalls around the plaza: low, no collision, out of the flight lines.
 func _dress(props: Node) -> void:
 	var n := 0
-	for item in items:
+	for item: Variant in items:
 		if item.half is float or rng.randf() < 0.35:
 			continue
 		var side := -1.0 if rng.randf() < 0.5 else 1.0

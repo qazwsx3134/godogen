@@ -42,7 +42,7 @@ var _t := 0.0
 func setup(run: Node2D) -> void:
 	main = run
 	Look.bodies_2d = false
-	for b in main.bumpers.get_children():
+	for b: Node2D in main.bumpers.get_children():
 		var c := Sprite2D.new()
 		c.texture = COLUMN
 		c.centered = false
@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	_t += delta  # ponytail: wall-clock animation; hit stop freezes the simulation but not the run cycle
-	for i in _columns.size():  # a bumped column flashes and squashes
+	for i: int in _columns.size():  # a bumped column flashes and squashes
 		var b: Node2D = main.bumpers.get_child(i)
 		(_columns[i].material as ShaderMaterial).set_shader_parameter(&"flash", b._flash * 0.6)
 		_columns[i].scale = Vector2(1.0 + 0.15 * b._flash, 1.0 - 0.12 * b._flash) * column_scale
@@ -138,7 +138,7 @@ func _sync_levi() -> void:
 
 func _sync_titans() -> void:
 	var seen := {}
-	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
+	for t: Variant in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
 		if not is_instance_valid(t) or t.is_boss_part():
 			continue
 		var key: int = t.get_instance_id()
@@ -154,7 +154,7 @@ func _sync_titans() -> void:
 			col = 11 + clampi(int((1.0 - t.act_left / t.windup_time()) * 10.0), 0, 9)
 		var alpha: float = t._death / t.DEATH_TIME if t.dead else 1.0 - t._spawn / t.SPAWN_TIME * 0.6
 		_pose(s, _dir_for(s, t.facing), col, t._flash, t._punch, alpha)
-	for key in _titans.keys():
+	for key: int in _titans.keys():
 		if not seen.has(key):
 			_titans[key].queue_free()
 			_titans.erase(key)
@@ -172,7 +172,7 @@ func _sync_boss() -> void:
 	if _boss == null:
 		return
 	var flash := 0.0
-	for part in boss.parts + ([boss.nape] if boss.nape else []):
+	for part: Variant in boss.parts + ([boss.nape] if boss.nape else []):
 		if is_instance_valid(part):
 			flash = maxf(flash, part._flash)
 	_boss.position = boss.global_position
@@ -185,7 +185,7 @@ func _sync_boss() -> void:
 ## Above the sprites: titan HP bars and "!", boss weak points.
 func _draw_overlay() -> void:
 	var font := ThemeDB.fallback_font
-	for t in main.wave.titans:
+	for t: Variant in main.wave.titans:
 		if not is_instance_valid(t) or t.dead:
 			continue
 		if t.is_boss_part():

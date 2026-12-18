@@ -73,8 +73,8 @@ func setup(config: CombatConfig, combat_clock: Node, levi: CharacterBody2D, wave
 	player.bounced.connect(_on_bounced)
 	player.pursued.connect(_on_pursued)
 	player.hook_fired.connect(_fire.unbind(1))
-	player.aim_started.connect(func(): sfx.play(&"aim"))
-	player.body_bumped.connect(func(): sfx.play(&"body_bump"))
+	player.aim_started.connect(func() -> void: sfx.play(&"aim"))
+	player.body_bumped.connect(func() -> void: sfx.play(&"body_bump"))
 	player.blocked.connect(_on_blocked)
 	player.blade_swapped.connect(func(left: int) -> void:
 		popup(player.global_position + Vector2(0, -30), "換刀（剩 %d）" % left if left > 0 else "最後一把刀", Color(0.85, 0.92, 1.0), 22)
@@ -86,10 +86,10 @@ func setup(config: CombatConfig, combat_clock: Node, levi: CharacterBody2D, wave
 	player.shot_finished.connect(_on_landed)
 	player.air_turned.connect(_on_air_turned)
 	wave.spawned.connect(func(t: Node2D) -> void:
-		t.fell.connect(func(): sfx.play(&"fall", 0.15))
-		t.windup.connect(func(): sfx.play(&"warn", 0.22))
-		t.footstep.connect(func(): sfx.play(&"step", 0.17))
-		t.dart_started.connect(func(): sfx.play(&"dart", 0.25))
+		t.fell.connect(func() -> void: sfx.play(&"fall", 0.15))
+		t.windup.connect(func() -> void: sfx.play(&"warn", 0.22))
+		t.footstep.connect(func() -> void: sfx.play(&"step", 0.17))
+		t.dart_started.connect(func() -> void: sfx.play(&"dart", 0.25))
 		hits.burst(t.position, &"smoke", 8, 40.0))
 
 
@@ -100,7 +100,7 @@ func _process(delta: float) -> void:
 	if not clock.paused:
 		_update_cables(delta)
 	var now := Time.get_ticks_msec() / 1000.0
-	for c in _cracks:
+	for c: Variant in _cracks:
 		c.modulate.a = clampf(CRACK_LIFE - (now - c.get_meta(&"born", -INF)), 0.0, 1.0)
 
 
@@ -144,7 +144,7 @@ func _reset_tension() -> void:
 
 func clear_cables() -> void:
 	_reset_tension()
-	for cable in _cables:
+	for cable: Variant in _cables:
 		cable.clear_points()
 		cable.modulate.a = 0.0
 
@@ -157,7 +157,7 @@ func _update_cables(delta: float) -> void:
 	if _cables.is_empty():
 		if not on:
 			return
-		for i in 2:
+		for i: int in 2:
 			var c := Line2D.new()
 			c.width = 3.0
 			c.antialiased = true
@@ -167,7 +167,7 @@ func _update_cables(delta: float) -> void:
 			_cables.append(c)
 	if not on:
 		_reset_tension()
-		for c in _cables:
+		for c: Variant in _cables:
 			c.modulate.a = maxf(c.modulate.a - delta * 6.0, 0.0)
 		return
 	var b: Vector2 = target.global_position if target else player.anchor
@@ -184,7 +184,7 @@ func _update_cables(delta: float) -> void:
 	var glint := 0.0 if reduced_motion else _tension * _tension
 	var a: Vector2 = player.global_position
 	var side := (b - a).normalized().orthogonal() * Look.PX_PER_M * 0.5
-	for i in 2:
+	for i: int in 2:
 		var tip := b + side * (i * 2 - 1)
 		var from := a + side * (i * 2 - 1) * 0.48
 		if project.is_valid():
@@ -403,7 +403,7 @@ func picked(kind: StringName, at: Vector2) -> void:
 
 
 func picked_gear(item: Dictionary, at: Vector2) -> void:
-	var Armory = preload("res://scripts/armory.gd")
+	var Armory := preload("res://scripts/armory.gd")
 	popup(at + Vector2(0, -24), "+" + Armory.label(item.id, item.rarity), Armory.RARITY_COLORS[item.rarity], 24 + 4 * item.rarity, 40.0)
 	sfx.play(&"gear", 0.04)
 

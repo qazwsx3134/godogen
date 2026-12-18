@@ -73,7 +73,7 @@ func _draw() -> void:
 	var size := _size()
 	var widths: Array[float] = []
 	var total := overlap
-	for ch in text:
+	for ch: Variant in text:
 		var w := font.get_char_size(ch.unicode_at(0), size).x
 		widths.append(w)
 		total += w - overlap
@@ -81,7 +81,7 @@ func _draw() -> void:
 	var baseline := size * 0.35
 	if critical:
 		_draw_slash_mark(Vector2(0.0, -size * 0.05), (total * 0.65 + 14.0) * pop_scale(_age))
-	for i in text.length():
+	for i: int in text.length():
 		var w: float = widths[i]
 		var t := _age - i * pop_delay
 		if t < 0.0:

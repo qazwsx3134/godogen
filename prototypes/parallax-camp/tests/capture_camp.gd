@@ -96,7 +96,7 @@ func _check_forest_coverage(player: CharacterBody2D) -> bool:
 	sky.hide()
 	print("Sky coverage at upper limit: %d / %d top-edge pixels" % [sky_top, bounds.size.x])
 	continuous = continuous and sky_top >= bounds.size.x * 0.98
-	for layer_name in ["Near", "Closest"]:
+	for layer_name: String in ["Near", "Closest"]:
 		var layer := _camp.get_node(layer_name) as Parallax2D
 		layer.show()
 		var sprite := layer.get_node("Art") as Sprite2D

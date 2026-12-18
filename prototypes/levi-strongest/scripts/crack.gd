@@ -15,7 +15,7 @@ static func texture() -> Texture2D:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
 		var c := Vector2(SIZE, SIZE) / 2.0
-		for i in 7:
+		for i: int in 7:
 			_branch(img, rng, c, TAU * i / 7.0 + rng.randf_range(-0.3, 0.3), rng.randf_range(26.0, 44.0), 2)
 		_line(img, c - Vector2(3, 0), c + Vector2(3, 0), 4)  # impact pit
 		_texture = ImageTexture.create_from_image(img)
@@ -25,7 +25,7 @@ static func texture() -> Texture2D:
 static func _branch(img: Image, rng: RandomNumberGenerator, from: Vector2, angle: float, length: float, width: int) -> void:
 	var p := from
 	var steps := int(length / 4.0)
-	for s in steps:
+	for s: Variant in steps:
 		angle += rng.randf_range(-0.5, 0.5)
 		var q := p + Vector2.from_angle(angle) * 4.0
 		_line(img, p, q, width if s < steps / 2 else 1)
@@ -36,10 +36,10 @@ static func _branch(img: Image, rng: RandomNumberGenerator, from: Vector2, angle
 
 static func _line(img: Image, a: Vector2, b: Vector2, width: int) -> void:
 	var n := int(a.distance_to(b)) + 1
-	for i in n + 1:
+	for i: int in n + 1:
 		var p := a.lerp(b, float(i) / n)
-		for ox in width:
-			for oy in width:
+		for ox: Variant in width:
+			for oy: Variant in width:
 				_put(img, int(p.x) + ox, int(p.y) + oy, DARK)
 				if img.get_pixel(clampi(int(p.x) + ox, 0, SIZE - 1), clampi(int(p.y) + oy + 1, 0, SIZE - 1)).a == 0.0:
 					_put(img, int(p.x) + ox, int(p.y) + oy + 1, LIGHT)

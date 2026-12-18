@@ -36,7 +36,7 @@ static func book(s: Dictionary) -> Dictionary:
 static func record(s: Dictionary, counts: Dictionary, dew: int) -> void:
 	var b := book(s)
 	var total := 0
-	for id in counts:
+	for id: Variant in counts:
 		var kills: int = counts[id]
 		if kills <= 0:
 			continue
@@ -61,7 +61,7 @@ static func record(s: Dictionary, counts: Dictionary, dew: int) -> void:
 
 static func bonus_hp(s: Dictionary) -> int:
 	var count := 0
-	for rank in s.get("journal", {}).get("cards", {}).values():
+	for rank: Variant in s.get("journal", {}).get("cards", {}).values():
 		count += int(rank)
 	return floori(count / 3.0) * 2
 

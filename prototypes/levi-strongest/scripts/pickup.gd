@@ -50,7 +50,7 @@ func _draw() -> void:
 		draw_rect(Rect2(bob + Vector2(-3, -11), Vector2(6, 3)), Color(0.3, 0.35, 0.4))
 		draw_rect(Rect2(bob + Vector2(-5, -1), Vector2(10, 2)), Color(0.85, 0.95, 1.0))
 	else:
-		for x in [-3.0, 3.0]:
+		for x: float in [-3.0, 3.0]:
 			draw_colored_polygon(PackedVector2Array([bob + Vector2(x - 1.5, 9), bob + Vector2(x + 1.5, 9),
 				bob + Vector2(x + 1.5, -6), bob + Vector2(x, -10), bob + Vector2(x - 1.5, -6)]), Color(0.9, 0.95, 1.0))
 		draw_rect(Rect2(bob + Vector2(-6, 6), Vector2(12, 3)), Color(0.35, 0.3, 0.25))

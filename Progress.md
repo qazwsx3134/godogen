@@ -10,6 +10,7 @@
 
 | commit | 日期 | 做了什麼 |
 |---|---|---|
+| 本次提交（以 `git log -1 -- ios/LeviHost` 查核） | 2026-12-17 | feat(ios-host): 新增 Swift × Godot 4.7 iOS 宿主框架規格（`docs/ios-swift-framework/SPEC.md`）、`godot-kit` iOS `.pck` 匯出腳本與 `NativeHost` 橋接、以及 `levi-strongest` 的 `LeviHost` SwiftUI PoC（含 Game Center / StoreKit 2 / Keychain / `GKSavedGame`、`mobile` 渲染器分流與 `LESSONS.md` 更新）；Godot 單元與規則測試、PCK 匯出與 Swift 6 Services 型別檢查通過，Xcode 實機建置待驗 |
 | 本次提交（以 `git log -1` 查核） | 2026-12-14 | 收錄多專案最新進度：`cozy-isle`、`parallax-camp`、`levi-strongest`、`godot-ui`、`godot-assets`（flora／quaternius）、`design/ux` 與 `AGENTS.md`（遊戲畫面按鈕規範）；本次為整理提交，測試未重跑 |
 | `2cf5df6e` | 2026-12-11 | feat: add cozy-isle prototype and project documentation |
 | `28fdee90` | 2026-12-08 | feat: add levi-strongest prototype with scripts, scenes, shaders, and assets |
@@ -21,6 +22,7 @@
 | 專案 | 現況（一句） | 進度 | 歷史 |
 |---|---|---|---|
 | ember-depths 百層浮城（原創） | 12-18 原創世界觀取代同人資料；橫向 1280×720＋38° 低視角；無職業：三種武器各有技能與熟練度，拿著武器升級點亮該區天賦星圖；詞綴／碎晶重鑄；L1＋L2 PASS，未 commit，待實玩 | [PROGRESS](prototypes/ember-depths/PROGRESS.md) | — |
+| iOS Swift 宿主框架（LeviHost PoC） | 12-17 完成 Spec（單一遊戲上架、Local-first + Apple 原生服務）、`godot-kit` `.pck` 匯出與 `NativeHost` 橋接、以及 `levi-strongest` SwiftUI 宿主骨架；待 Xcode 連網拉取 `SwiftGodotKit` 與實機驗證 | [PROGRESS](ios/LeviHost/PROGRESS.md) | — |
 | cozy-isle 微縮浮空島 | 12-11 完成首版完整可玩循環（平滑有機高度場地形＋清澈水塘、12→16→20 隨機擴島、升／降／水塘雕刻即時連動建築、Kenney Retro Fantasy+Urban 積木組裝共 9 款建築、Q 彈收合抽屜 UI、`/game-feel` 落地塵土＋Trauma 微震、Mobile 像素細描邊後製與本機存檔）；匯入 0 error、`test_island_poc.gd` 全 16 項 L2 PASS，待實玩檢驗核心 Loop 後決定 M2-C 正式美術或真機效能 | [PROGRESS](prototypes/cozy-isle/PROGRESS.md) | — |
 | godot-ui 共用介面 | 12-09 商業級 UI 階段 1 地基完成、未提交：字型、單一 Theme、焦點框、kit `Modal`／`InputHint`／動畫 profile，兩個測試 ALL PASS；ABCD 風格參考圖在 `art_src/ref-20261209/` 等作者選方向，下一步是階段 2 動效與階段 3 美術 | [PROGRESS](prototypes/godot-ui/PROGRESS.md) | — |
 | godot-assets 共用素材庫 | 新增四套 Kenney UI、圖樣和開發貼圖，附包內授權與素材索引 | [PROGRESS](prototypes/godot-assets/PROGRESS.md) | — |

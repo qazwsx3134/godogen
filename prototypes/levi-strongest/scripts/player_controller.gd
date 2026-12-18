@@ -399,7 +399,7 @@ func _torso_ahead(pos: Vector2, v: Vector2, rebound := false) -> Node2D:
 	var best: Node2D = null
 	var best_score := INF
 	var cone := cos(deg_to_rad(cfg.rebound_assist_angle_deg if rebound else cfg.hook_assist_angle_deg))
-	for titan in titans:
+	for titan: Variant in titans:
 		if not is_instance_valid(titan) or titan.dead or titan.is_queued_for_deletion():
 			continue
 		var offset: Vector2 = titan.global_position - pos
@@ -439,9 +439,9 @@ func _find_anchor(pos: Vector2, v: Vector2) -> Vector2:
 		return Vector2.INF
 	var dir := v.normalized()
 	var from := Transform2D(0.0, pos)
-	for step in range(ceili(cfg.rope_side_angle_deg / 6.0) + 1):
+	for step: int in range(ceili(cfg.rope_side_angle_deg / 6.0) + 1):
 		var angle := deg_to_rad(minf(step * 6.0, cfg.rope_side_angle_deg))
-		for side in range(1 if step == 0 else 2):
+		for side: int in range(1 if step == 0 else 2):
 			var ray := dir.rotated(angle if side == 0 else -angle)
 			if not test_move(from, ray * cfg.rope_max_length, _probe):
 				continue
@@ -518,7 +518,7 @@ func _fly(dt: float) -> void:
 			anchored = false
 			titan_anchor = null
 			_next_hook_check = flight_time + 0.12
-	for i in cfg.max_impacts_per_tick:
+	for i: Variant in cfg.max_impacts_per_tick:
 		_update_armor_exceptions()
 		var from := global_position
 		var hit := move_and_collide(motion)
@@ -556,9 +556,9 @@ func _trapped() -> bool:
 	if _impacts.size() < cfg.trap_bounces:
 		return false
 	var centre := Vector2.ZERO
-	for p in _impacts:
+	for p: Variant in _impacts:
 		centre += Vector2(p.x, p.y) / _impacts.size()
-	for p in _impacts:
+	for p: Variant in _impacts:
 		if centre.distance_to(Vector2(p.x, p.y)) > cfg.trap_radius:
 			return false
 	return true
@@ -601,7 +601,7 @@ func _collide(hit: KinematicCollision2D) -> void:
 ## Armored titans are solid only while Levi cannot cut them: when he is fast enough or comes from the side or back,
 ## the body lets him through and the swept slash damages it like any other titan.
 func _update_armor_exceptions() -> void:
-	for titan in titans:
+	for titan: Node2D in titans:
 		if titan.kind != &"armored" or titan.dead:
 			continue
 		if can_cut_armor(titan):
@@ -621,7 +621,7 @@ func can_cut_armor(titan: Node2D) -> bool:
 ## Abnormal titans are hit by contact (they are bumpers); armored ones only while they can be cut.
 func _resolve_hits(p0: Vector2, p1: Vector2) -> void:
 	var hits: Array = []
-	for titan in titans:
+	for titan: Node2D in titans:
 		if titan.dead or titan.kind == &"abnormal":
 			continue
 		if titan.kind == &"armored" and not can_cut_armor(titan):
@@ -632,7 +632,7 @@ func _resolve_hits(p0: Vector2, p1: Vector2) -> void:
 		if t >= 0.0:
 			hits.append([t, titan.id, titan])
 	hits.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-	for h in hits:
+	for h: Array in hits:
 		var titan: Node2D = h[2]
 		var killed := _hit_titan(titan, p0.lerp(p1, h[0]))
 		# Basic slash pays speed for each normal titan it cuts through; the spin keeps full speed.
@@ -728,7 +728,7 @@ func pursuit_target(from: Vector2, forward: Vector2) -> Node2D:
 	var best_d := INF
 	var space := get_world_2d().direct_space_state
 	var cone := cos(deg_to_rad(cfg.pursuit_half_angle_deg))
-	for titan in titans:
+	for titan: Variant in titans:
 		if not is_instance_valid(titan) or titan.dead or titan.is_queued_for_deletion() or titan.kind == &"abnormal":
 			continue
 		var to: Vector2 = titan.global_position - from
@@ -810,7 +810,7 @@ func predict(v: Vector2) -> PackedVector2Array:
 				points.append(pos)
 			if swing.point == Vector2.INF:
 				retry = elapsed + 0.12
-		for i in cfg.max_impacts_per_tick:
+		for i: Variant in cfg.max_impacts_per_tick:
 			var from := Transform2D(0.0, pos)
 			if not test_move(from, motion, _probe):
 				pos += motion
@@ -871,9 +871,9 @@ func _draw_body() -> void:
 func _draw_whirl() -> void:
 	var r := attack_reach()
 	draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0.7, 0.9, 1.0, 0.25), 2.0)
-	for i in 3:
+	for i: int in 3:
 		var a := _spin_angle + TAU * i / 3.0
-		for k in 4:
+		for k: int in 4:
 			var tail := a - k * 0.35
 			draw_arc(Vector2.ZERO, r - k * 1.5, tail - 0.9, tail, 10, Color(0.88, 0.97, 1.0, 0.9 - k * 0.2), 4.0 - k * 0.7)
 
@@ -883,7 +883,7 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, cfg.input_hit_radius if cfg else 40.0, 0.0, TAU, 40, Color(1, 1, 1, 0.18), 1.5)
 	if _trail.size() > 1:
 		var local := PackedVector2Array()
-		for p in _trail:
+		for p: Variant in _trail:
 			local.append(to_local(p))
 		if spinning():
 			draw_polyline(local, Color(0.6, 0.9, 1.0, 0.7), 8.0, true)
@@ -910,7 +910,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([tip + dir * 10.0, tip + dir.orthogonal() * 7.0, tip - dir.orthogonal() * 7.0]), color)
 	# Dotted path through up to two predicted rebounds.
 	var walked := 0.0
-	for i in range(1, preview.size()):
+	for i: int in range(1, preview.size()):
 		var p0 := to_local(preview[i - 1])
 		var p1 := to_local(preview[i])
 		var seg := p1 - p0

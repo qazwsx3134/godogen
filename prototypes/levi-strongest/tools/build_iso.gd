@@ -49,7 +49,7 @@ func _tileset() -> TileSet:
 	var src := TileSetAtlasSource.new()
 	src.texture = load(ISO + "floor.png")
 	src.texture_region_size = TILE
-	for i in 5:
+	for i: int in 5:
 		src.create_tile(Vector2i(i, 0))
 	ts.add_source(src, 0)
 	ResourceSaver.save(ts, path)
@@ -78,8 +78,8 @@ func _iso_view(tileset: TileSet) -> Node:
 	floor.z_index = -10
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for y in 11:
-		for x in 5:
+	for y: int in 11:
+		for x: int in 5:
 			var tile := 0 if rng.randf() < 0.8 else 1  # dirt, sometimes with loose slabs
 			if x == 2 or (y >= 3 and y <= 6 and x >= 1 and x <= 3):  # stone road to the gate, square in the middle
 				tile = [2, 2, 3, 4][rng.randi() % 4]
@@ -90,7 +90,7 @@ func _iso_view(tileset: TileSet) -> Node:
 	sprites.y_sort_enabled = true
 	sprites.z_index = 1
 	SB.add(root, SB.unique(sprites), "Sprites")
-	for k in range(-2, 3):  # top wall, the gate (the stage exit) in the middle
+	for k: int in range(-2, 3):  # top wall, the gate (the stage exit) in the middle
 		_sprite(sprites, "Gate" if k == 0 else "WallTop%d" % (k + 3), "stoneWallGateOpen_S" if k == 0 else "stoneWall_S",
 			Vector2(270 + k * 128, TOP_BASE))
 	var n := 0
@@ -100,7 +100,7 @@ func _iso_view(tileset: TileSet) -> Node:
 		_sprite(sprites, "WallLeft%d" % n, "stoneWall_E", Vector2(8, y))
 		_sprite(sprites, "WallRight%d" % n, "stoneWall_W", Vector2(532, y))
 		y += TILE.y * S
-	for i in PROPS.size():
+	for i: int in PROPS.size():
 		_sprite(sprites, "%s%d" % [String(PROPS[i][0]).capitalize().replace(" ", ""), i + 1], PROPS[i][0], PROPS[i][1])
 
 	var overlay := Node2D.new()
@@ -119,7 +119,7 @@ func _add_to_main() -> void:
 		return
 	var view := SB.unique(SB.instance("res://scenes/iso_view.tscn"))
 	SB.put(main, view, "IsoView", main.get_node("Levi").get_index() + 1)
-	for fx in ["Fx", "HitFx"]:  # hit sparks and slash trails over the sprites
+	for fx: String in ["Fx", "HitFx"]:  # hit sparks and slash trails over the sprites
 		(main.get_node(fx) as Node2D).z_index = 2
 	var refs: Array = opened.refs.duplicate()
 	refs.append("res://scenes/iso_view.tscn")

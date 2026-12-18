@@ -21,6 +21,7 @@
 - **WSL 在 `/mnt/d` 上的 Godot 專案跑腳本，一堆 `Unable to open file: res://.godot/imported/...ctex`**（2026-11-12，debt-commission）→ 匯入快取不全（Windows 編輯器與 WSL 共用 `.godot`）。在這種狀態下用腳本 `ResourceSaver.save` 存 `.tscn` 可能掉貼圖參照；`rsync` 一份到 Linux 暫存區，`--headless --editor --quit` 匯入後在複本跑，存好的 `.tscn` 先 `diff` 再拷回。
 - **沙盒內 Godot 測試啟動時 `user://logs` 無法寫入而崩潰**（2026-11-15，walker-tps）→ 在 Linux 為每個測試進程指定可寫且獨立的 `XDG_DATA_HOME`／`XDG_CONFIG_HOME`；編輯器匯入仍需依沙盒規則處理網路與權限。（[walker-tps PROGRESS](walker-tps/PROGRESS.md)）
 - **macOS 沙盒內跑 headless Godot 報 `Could not create directory: 'user://logs'` 直接 SIGSEGV（exit 134）**（2026-12-10，parallax-camp）→ 執行前加 `HOME=/tmp/godot_home` 並補 `</dev/null`，在標準沙盒內即可免提權跑完 `--editor --import` 與 L1/L2 測試。（[parallax-camp PROGRESS](parallax-camp/PROGRESS.md)）
+- **headless `--import` 之後 `git diff` 多出幾十個沒動過的 `.import`**（2026-12-17，levi-strongest）→ 圖片搬過資料夾（例如 `art_src/gen/` → `art_src/gen/rejected/`）卻沒重新匯入，`.import` 裡的 `source_file` 還指著舊路徑，匯入時被改寫成新路徑，新圖也會多出 `.import`。這是匯入的副作用，不是本次工作的改動，回報時要分開列出；遊戲不讀的原圖資料夾放一個 `.gdignore`，Godot 就不會匯入。
 
 ## Git
 
@@ -66,10 +67,11 @@
 - **headless 測試與工具腳本用 `assert()` 會被 `test_repo_rules.py` 擋下，且失敗時卡在 debugger 到逾時**（2026-12-10，parallax-camp）→ 改用 `_expect(cond, msg)` 累計失敗數並呼叫 `push_error()` + `quit(1)`。
 - **重擊預兆隔離測試偶發失敗（約 5%～15%）：怪物隨機走離射程或玩家 DEX 閃避**（2026-12-10，parallax-camp）→ 隔離測重擊前搖時，先暫時設 `mob.wander_speed = 0.0` 與 `save.dex = 0`，測完還原。
 - **併發執行多個 Godot headless 測試，24h 結算耗時從 `15ms` 飆到 `91ms` 誤報效能失敗**（2026-12-10，parallax-camp）→ 含牆鐘效能門檻的測試（如 `test_idle_sim.gd < 50ms`）不可與其他 Godot 測試併發跑。
+- **想知道某個 GDScript warning 改成 Error 會壞多少，headless 跑測試卻一條 warning 都沒印**（2026-12-17，levi-strongest／parallax-camp）→ 暫時把要量的項目在 `project.godot` 設成 `2`，寫一支 `extends SceneTree` 的掃描腳本放進 `res://`，用 `-s` 執行：遞迴 `load()` 每個 `.gd`（跳過 `addons/`，預設的 `directory_rules` 本來就不檢查它），再數 log 裡的 `Parse Error: … (Warning treated as error.)` 行。掃描腳本本身也受同一組規則檢查，所有宣告都要標型別。量完還原設定、刪掉腳本。另外先跑一次 `--import`，否則「資源還沒匯入」的錯誤會連帶讓腳本失敗，算不準。
 
 ## Scene、UI 與 Godot API
 
-- **外部改 `.tscn` 時使用者的 Godot 編輯器開著同一個專案**，編輯器存檔會蓋回去 → 改前 `ps aux | grep -i godot`；開著就先講，請使用者重新載入。（[CLAUDE.md](../CLAUDE.md) 2026-10-14）
+- **外部改 `.tscn` 或 `project.godot` 時使用者的 Godot 編輯器開著同一個專案**，編輯器存檔會蓋回去（×2）→ 改前 `ps aux | grep -i godot`；開著就先講，請使用者用「Project → Reload Current Project」重新載入。（[CLAUDE.md](../CLAUDE.md) 2026-10-14；2026-12-17 parallax-camp 改 warning 設定時再遇到）
 - **headless 工具存 `ShaderMaterial`，沒設的 uniform 被存成 `null`** → 全部明確設值，或存完刪掉 `= null` 那幾行。（[testing-and-balance](godot-kit/skills/godot-prototype-to-itch/references/testing-and-balance.md#切場景與載入畫面title--loading--main踩過的坑)、[horde-25d](horde-25d/README.md)）
 - **剛加進 Container 的 node 讀到舊位置**（Container 在幀尾才排版）→ 等 `RenderingServer.frame_pre_draw` 或下一幀再讀 `get_global_rect()`。（[GODOT_BEST_PRACTICES](godot-kit/GODOT_BEST_PRACTICES.md) #3）
 - **Container 重新排版會重設子節點的 `scale`／`rotation`** → 動畫放在純 `Control` 外層底下的子節點。（[testing-and-balance](godot-kit/skills/godot-prototype-to-itch/references/testing-and-balance.md#切場景與載入畫面title--loading--main踩過的坑)） (×2：2026-11-04 debt-commission，HUD 數字一改字就重排，跳動的 tween 讀到被重設的 1、從 1 補到 1 等於沒跳 → `tween_property(...).from(放大值)`；測試要在同一幀讀)
@@ -142,6 +144,7 @@
 - **Godot `FontVariation` 用 Variable Font（如 `NotoSansTC-Variable.ttf`）作 fallback 存進 `theme.tres` 後，中文筆畫仍偏細**（2026-12-16，levi-strongest）→ 除了設 `variation_opentype = {"wght": 700}`，同步補 `variation_embolden = 0.45`（或直接用靜態粗體 `.ttf`），並以真視窗截圖目視驗收字重。
 - **重構 HUD／傷害數字外觀時順手改了動畫曲線參數，害既有 L2 測試失敗**（2026-12-16，levi-strongest）→ 視覺換皮只動字體、色票、StyleBox 與繪製外觀，保留動畫曲線（如 `damage_number.gd` 的 `pop_time`/`pop_overshoot`）與 `@export` 契約；改完立刻跑 L2 測試並用真視窗截圖目視驗收。
 - **改造遊戲 UI 時只換靜態 Theme，忘了套用 `godot-ui` 的 `JuicyButton`／`AutoTween` 互動慣例，且把 `ScrollContainer` 鎖在局部小區塊**（2026-12-16，levi-strongest）→ 所有可點按鈕改掛或繼承 `JuicyButton`（以 `offset_transform_*` visual-only 提供 hover/press 彈性與音效，不讓 Container 重排）；行動端清單頁（如裝備＋背包）將整頁包進同一個 `ScrollContainer` 一起捲動，而非只讓最底層格子在窄縫裡捲。
+- **把 `debug/gdscript/warnings/untyped_declaration` 設成 Error，大半腳本編譯失敗、遊戲跑不起來**（2026-12-17，levi-strongest 19/48 支、parallax-camp 21/33 支，合計 252 處）→ 最常見的是 `for x in <沒標型別的 Array／Dictionary>` 的迴圈變數（字面值陣列也算；`Array[T]`、`range()` 不會報），其次是 `func():` lambda 沒寫 `-> void`／`-> bool`、`var x = X.new()`、`@onready var x = %Node`。修法：型別明確的直接標（字面值、常數表、節點、`for i: int in arr.size()`）；`X.new()` 改用 `:=`；資料來自 JSON 或存檔的 Dictionary、或陣列裡可能有已 free 的物件，就標 `: Variant`。已 free 的物件指派給有型別的變數會直接報錯，原本先檢查 `is_instance_valid` 的迴圈會被改壞。`unsafe_property_access`／`unsafe_method_access`／`unsafe_call_argument` 在這兩個原型各命中 1000 次以上（未標型別的 Dictionary 用 `.欄位` 存取也算），開成 Warn 會淹沒其他警告，所以維持 Ignore，只另外開 `unsafe_cast`、`missing_await`（Warn）。
 
 - **用細射線（`intersect_ray`）找「角色會撞到哪裡」，擦邊時對不上**（2026-12-11，levi-strongest 勾索）：射線是角色中心的一條線，角色本身有半徑；擦過樹幹時射線穿過去、身體卻撞上 → 用角色自己的形狀掃（`CharacterBody2D.test_move(global_transform, motion, collision)`，跟拖曳預覽同一套），接觸點就是真正的撞擊點。
 - **反彈遊戲的建築用圓形碰撞，角落與兩端能直接飛過去**（2026-12-14，levi-strongest 瑪利亞之牆）：房屋 10.7×16.4 m，碰撞圓直徑只有 12 m；原本的開場路線其實是擦過旅館角落才成立 → 建築用 `RectangleShape2D` 蓋住模型整個佔地（一樓是空的也一樣），尺寸從模型 AABB 量（`tools/maria_collision.gd`），測試檢查每棟模型佔地都在碰撞矩形內。
@@ -163,6 +166,10 @@
 - **網頁版 90 MB、gzip 只省 4%**（2026-11-14，debt-commission）：pck 裡的圖、ogg、壓過的字型本來就是壓縮格式，傳輸壓縮只對 `index.wasm` 有效（38→10 MB）→ 匯出前瘦身內容：kit 的 `tools/web/slim_web.py` 在 `.cache/web-slim` 副本上做字型子集、Lossy WebP、縮開機圖／icon、重壓音樂，原始檔不動；debt-commission 降到 37 MB。（[debt-commission web-slimming](debt-commission/production/release/web-slimming.md)）
 - **從別的原型複製 `NotoSansTC.ttf` 來用，網頁版有些字變方塊**（2026-11-30，parallax-camp）→ 那是對方專案裁過的子集（2 MB 的 TC 字型多半是子集）。原檔放 `art_src/fonts/`（完整 Noto Sans CJK TC），用 `subset_font.py` 依本專案裁，並在測試裡跑 `font_check.gd`。
 - **網頁版直拿時 kit 的「請把手機轉成橫向」是方塊字，在主場景 `_ready` 設 `ThemeDB.fallback_font` 也沒用**（2026-11-30，parallax-camp）→ 子節點比父節點先 ready，標籤已快取預設字型（網頁沒有系統字型）。在 `_enter_tree` 設後備字型，或直接對該標籤 `add_theme_font_override`；文字和 kit 預設相同時不會存進 `.tscn`，字形檢查（跳過 addons/）掃不到，要另外驗。
+- **`godot --headless --path <proj> --export-pack <preset> <相對路徑>` 報 `Can't open file for writing`**（2026-12-17，levi-strongest／ios-swift-framework）→ Godot 會把輸出相對路徑解成 `<proj>/<相對路徑>` 而非呼叫端 cwd；匯出腳本（如 `godot-kit/tools/ios/build_pck.sh`）必須先 `mkdir -p` 並把 `--out` 轉成絕對路徑再交給 Godot。另：`--export-pack` 單獨產出 `.pck` 不需要安裝完整 iOS export template，但 `.pck` 版本必須與 `libgodot.xcframework` 的 Godot minor version（4.7）完全一致。
+- **沙箱內跑 macOS `Godot --headless` 或 `swiftc -typecheck` 因寫入 `$HOME/Library` 或 `/var/folders/.../ModuleCache` 崩潰／權限被拒**（2026-12-17，levi-strongest／LeviHost）→ Godot 加 `HOME=/tmp/godot_sandbox_home`，`swiftc` 直接呼叫 `/Applications/Xcode.app/.../swiftc` 並加 `-module-cache-path /tmp/swift_mod_cache`（避開 `/var/db/xcode_select_link` 與系統快取目錄）。
+- **Swift 6 嚴格並行檢查下，`@MainActor` 類別的 `static let` 當成 `init` 預設參數會報隔離錯誤**（2026-12-17，LeviHost）→ 純常數資料（如商品 SKU 清單 `defaultProductIds`）加上 `nonisolated static let`，即可在 `swiftc -swift-version 6` 零警告通過。
+- **iOS `SwiftGodotKit`／`LibGodot` 原生部署可把行動端渲染器切成 `mobile`（Metal），同時保留 Web 試玩**（2026-12-17，levi-strongest）→ 在 `project.godot` 分開寫 `renderer/rendering_method.mobile="mobile"` 與 `renderer/rendering_method.web="gl_compatibility"`；注意 `LibGodot` 同行程內不可摧毀後重建 `GodotInstance`（須單例常駐＋軟重置 SceneTree），且公開上 App Store 須將 `.pck` 隨 App 打包以符合 Guideline 2.5.2。（[iOS Swift 框架 Spec](../docs/ios-swift-framework/SPEC.md)）
 
 ## 效能
 

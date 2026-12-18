@@ -71,7 +71,7 @@ func _key_poses(rig: Skeleton3D, clip: StringName, t: float) -> void:
 	var before := stamps[0] - stamps[1] if at > 0 else -span
 	var after := stamps[3] - stamps[1] if at < times.size() - 2 else span * 2.0
 	var legs_keyed := _legs_keyed(clip)
-	for i in rig.get_bone_count():
+	for i: Variant in rig.get_bone_count():
 		if legs_keyed or not _is_leg(rig.get_bone_name(i)):
 			rig.set_bone_pose_rotation(i, poses[1][i].spherical_cubic_interpolate_in_time(
 				poses[2][i], poses[0][i], poses[3][i], weight, span, before, after))
@@ -88,21 +88,21 @@ func _is_leg(bone: String) -> bool:
 
 func _rotations(rig: Skeleton3D) -> Array[Quaternion]:
 	var out: Array[Quaternion] = []
-	for i in rig.get_bone_count():
+	for i: Variant in rig.get_bone_count():
 		out.append(rig.get_bone_pose_rotation(i).normalized())
 	return out
 
 
 func _whole(rig: Skeleton3D) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	for i in rig.get_bone_count():
+	for i: Variant in rig.get_bone_count():
 		out.append(rig.get_bone_pose(i))
 	return out
 
 
 # Whole transforms: every global-pose write leaves a trace of scale that would build up over the passes.
 func _restore(rig: Skeleton3D, rest: Array[Transform3D]) -> void:
-	for i in rest.size():
+	for i: int in rest.size():
 		rig.set_bone_pose(i, rest[i])
 
 
@@ -247,7 +247,7 @@ func _shape(rig: Skeleton3D, clip: StringName, t: float) -> void:
 	if clip == &"fly" and progress < 0.4:
 		# Keep the lowest toe on the floor through the push. Release it at full extension.
 		var low := INF
-		for side in ["Left", "Right"]:
+		for side: Variant in ["Left", "Right"]:
 			var toe := rig.find_bone("mixamorig_" + side + "Toe_End")
 			var point := rig.global_transform * rig.get_bone_global_pose(toe).origin
 			low = minf(low, point.y - actor.global_position.y)
@@ -269,7 +269,7 @@ func _sway(rig: Skeleton3D, seconds: float, local: Basis, forward: Vector3, left
 	body.basis = Basis((local * forward).normalized(), deg_to_rad(5.5 * sway)) * body.basis
 	body.basis = Basis((local * left).normalized(), deg_to_rad(3.0 * lift)) * body.basis
 	rig.set_bone_global_pose(hips, body)
-	for side in ["Left", "Right"]:
+	for side: Variant in ["Left", "Right"]:
 		var index := rig.find_bone("mixamorig_" + side + "UpLeg")
 		var leg := rig.get_bone_global_pose(index)
 		var lag := (0.8 * sway - 0.25 * lift) * (1.0 if side == "Left" else -1.0)
@@ -291,7 +291,7 @@ func _blend_flight(rig: Skeleton3D, clip: StringName, clock: float) -> void:
 	var blend := smoothstep(0.0, duration, clock - _blend_start)
 	_last_pose.resize(rig.get_bone_count())
 	var mixing := not _start_pose.is_empty() and blend < 1.0
-	for i in rig.get_bone_count():
+	for i: Variant in rig.get_bone_count():
 		var q := rig.get_bone_pose_rotation(i)
 		if mixing:
 			q = _start_pose[i].slerp(q, blend)
@@ -316,7 +316,7 @@ func _aim(rig: Skeleton3D, prefix: String, segment: String, child: String, direc
 func _close_grip(rig: Skeleton3D, side: String) -> void:
 	var prefix := "mixamorig_" + side + "Hand"
 	var palm := rig.get_bone_global_pose(rig.find_bone(prefix)).basis
-	for joint in 3:
+	for joint: int in 3:
 		var bone := rig.find_bone(prefix + "Index" + str(joint + 1))
 		var pose := rig.get_bone_global_pose(bone)
 		var angle := deg_to_rad(55.0 + 53.0 * joint)

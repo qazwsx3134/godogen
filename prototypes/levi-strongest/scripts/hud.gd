@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 
 
 func hide_overlays() -> void:
-	for panel in [pause_panel, results_panel, choice_panel, revive_panel, banner]:
+	for panel: Control in [pause_panel, results_panel, choice_panel, revive_panel, banner]:
 		panel.hide()
 
 
@@ -124,7 +124,7 @@ func set_paused(paused: bool, best_combo := 0, skills: Array[String] = []) -> vo
 func show_choices(header: String, cards: Array) -> void:
 	%ChoiceHeader.text = header
 	banner.hide()
-	for c in %Cards.get_children():
+	for c: Variant in %Cards.get_children():
 		c.queue_free()
 	for card: Dictionary in cards:
 		var node := CardScene.instantiate()

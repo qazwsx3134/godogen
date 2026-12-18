@@ -8,8 +8,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _select(page, key: String) -> void:
-	for i in page.clips.size():
+func _select(page: Variant, key: String) -> void:
+	for i: int in page.clips.size():
 		if page.clips[i].key == key:
 			page.select_clip(i)
 			return
@@ -22,7 +22,7 @@ func _run() -> void:
 	_expect(authored.read_file() == OK, "load authored poses")
 	_expect(authored.sample("fly", "LeftUpLeg", 324) == Vector3(-11, 3.5, 3.5), "jump key preserved")
 	_expect(authored.sample("fly", "Hips", 1402) == Vector3(-7, -22, 34.5), "last key preserved")
-	for bone in authored.tracks.fly:
+	for bone: Variant in authored.tracks.fly:
 		_expect(authored.sample("fly", bone, 1450) == authored.sample("fly", bone, 1402), "hold final pose " + bone)
 	var file := "user://test_flight_poses_%s.json" % OS.get_process_id()
 	var keys := Keys.new()
@@ -32,10 +32,10 @@ func _run() -> void:
 	_expect(keys.sample("fly", "Spine1", 1450) == Vector3.ZERO, "neutral at launch end")
 	_expect(keys.save_file() == OK, "create test profile")
 	if Hero.available():
-		var page = load("res://scenes/model_preview.tscn").instantiate()
+		var page: Variant = load("res://scenes/model_preview.tscn").instantiate()
 		root.add_child(page)
 		await _frames(2)
-		var ui = page.get_node("%PoseEditor")
+		var ui: Variant = page.get_node("%PoseEditor")
 		ui.keys.path = file
 		ui.keys.tracks.clear()
 		ui.get_node("%PoseToggle").button_pressed = true
@@ -72,7 +72,7 @@ func _run() -> void:
 		hero._process(0.3)
 		var rig := hero.skeleton
 		var joint := rig.find_bone("mixamorig_Spine1")
-		var modifier = rig.find_children("*", "SkeletonModifier3D", true, false)[0]
+		var modifier: Variant = rig.find_children("*", "SkeletonModifier3D", true, false)[0]
 		var data := hero.pose_keys.tracks
 		hero.pose_keys.tracks = {}
 		hero.anim.seek(0.0, true)
@@ -107,7 +107,7 @@ func _run() -> void:
 	_finish("POSE EDITOR")
 
 
-func _pose(page, seconds: float) -> Array:
+func _pose(page: Variant, seconds: float) -> Array:
 	page.seek(seconds)
 	var rig: Skeleton3D = page._model.skeleton
 	rig.find_children("*", "SkeletonModifier3D", true, false)[0]._process_modification()
@@ -120,7 +120,7 @@ func _widest(a: Array, b: Array) -> float:
 
 
 ## A slash keyed at both ends runs through whole poses: exact on the keys, no snap between them.
-func _check_posed_slash(page, ui) -> void:
+func _check_posed_slash(page: Variant, ui: Variant) -> void:
 	var keys: Keys = ui.keys
 	_select(page, "slash_left")
 	keys.edit("slash_left", "LeftArm", 0, Vector3(-120, 33, -31))
@@ -133,7 +133,7 @@ func _check_posed_slash(page, ui) -> void:
 	_expect(_widest(start, _pose(page, 0.0)) < 0.1 and _widest(middle, _pose(page, 0.201)) < 0.5, "keys keep the author's poses")
 	var last := _pose(page, 0.0)
 	var fastest := 0.0
-	for ms in range(10, 520, 10):
+	for ms: int in range(10, 520, 10):
 		var now := _pose(page, ms / 1000.0)
 		fastest = maxf(fastest, _widest(last, now))
 		last = now

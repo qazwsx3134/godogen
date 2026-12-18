@@ -321,7 +321,7 @@ func _screen(parent: Node, node_name: String, color: Color) -> ColorRect:
 	var frame := PanelContainer.new()
 	SB.add(center, frame, "Frame")
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: String in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 22)
 	SB.add(frame, pad, "Pad")
 	var box := VBoxContainer.new()
@@ -379,7 +379,7 @@ func _talent_node() -> Node:
 	box.add_theme_constant_override("separation", 0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	SB.add(row, box, "Box")
-	for r in [["Name", "天賦", 18, Color(1, 0.9, 0.5)], ["Rank", "○○", 14, Color(0.7, 0.95, 1.0)], ["Desc", "說明", 12, Color(0.95, 0.95, 0.9)]]:
+	for r: Array in [["Name", "天賦", 18, Color(1, 0.9, 0.5)], ["Rank", "○○", 14, Color(0.7, 0.95, 1.0)], ["Desc", "說明", 12, Color(0.95, 0.95, 0.9)]]:
 		var l := _label(r[1], r[2])
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_color_override("font_color", r[3])
@@ -398,7 +398,7 @@ func _talent_tree() -> Node:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
+	for side: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 16)
 	SB.add(root, margin, "Margin")
 	var box := VBoxContainer.new()
@@ -468,7 +468,7 @@ func _inventory() -> Node:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
+	for side: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
 	SB.add(root, margin, "Margin")
 	var box := VBoxContainer.new()
@@ -483,7 +483,7 @@ func _inventory() -> Node:
 	top.add_theme_constant_override("separation", 8)
 	SB.add(box, top, "Top")
 	var cols := {}
-	for col in ["Left", "Right"]:
+	for col: String in ["Left", "Right"]:
 		var c := VBoxContainer.new()
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		c.add_theme_constant_override("separation", 12)
@@ -500,7 +500,7 @@ func _inventory() -> Node:
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	SB.add(hero, SB.unique(preview), "Preview")
 	SB.add(top, cols["Right"], "Right")
-	for pair in [["Head", "Left"], ["Body", "Left"], ["Weapon", "Right"], ["Feet", "Right"]]:
+	for pair: Array in [["Head", "Left"], ["Body", "Left"], ["Weapon", "Right"], ["Feet", "Right"]]:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(104, 112)
 		b.expand_icon = true
@@ -586,14 +586,14 @@ func _main() -> Node:
 
 	var bumpers := Node2D.new()
 	SB.add(root, SB.unique(bumpers), "Bumpers")
-	for i in BUMPERS.size():
+	for i: int in BUMPERS.size():
 		var b := SB.instance("res://scenes/bumper.tscn") as Node2D
 		b.position = BUMPERS[i]
 		SB.add(bumpers, b, "Tree%d" % (i + 1))
 
 	var slots := Node2D.new()
 	SB.add(root, SB.unique(slots), "SpawnSlots")
-	for i in TITANS.size():
+	for i: int in TITANS.size():
 		var slot := Marker2D.new()
 		slot.position = TITANS[i]
 		SB.add(slots, slot, "Slot%d" % (i + 1))
@@ -659,7 +659,7 @@ func _choice_card() -> Node:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	SB.add(box, SB.unique(icon), "Icon")
-	for row in [["Name", "技能", 24, Color(1, 0.9, 0.5)], ["Desc", "說明", 16, Color.WHITE]]:
+	for row: Array in [["Name", "技能", 24, Color(1, 0.9, 0.5)], ["Desc", "說明", 16, Color.WHITE]]:
 		var l := _label(row[1], row[2])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -707,7 +707,7 @@ func _hub() -> Node:
 	var top := MarginContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_bottom = 84
-	for side in ["left", "right", "top"]:
+	for side: String in ["left", "right", "top"]:
 		top.add_theme_constant_override("margin_" + side, 12)
 	SB.add(root, top, "TopBar")
 	var row := HBoxContainer.new()
@@ -751,7 +751,7 @@ func _hub() -> Node:
 	pages.offset_top = 90
 	pages.offset_bottom = -108
 	SB.add(root, pages, "Pages")
-	for pair in [["ShopPage", "商店"], ["SettingsPage", "設定"]]:
+	for pair: Array in [["ShopPage", "商店"], ["SettingsPage", "設定"]]:
 		var page := CenterContainer.new()
 		page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		SB.add(pages, SB.unique(page), pair[0])
@@ -837,7 +837,7 @@ func _hub() -> Node:
 	bar.offset_top = -104
 	bar.add_theme_constant_override("separation", 0)
 	SB.add(root, bar, "BottomBar")
-	for t in [["ShopTab", "商店", "shop"], ["GearTab", "裝備", "equipment"], ["ChapterTab", "戰役", "battle"], ["TalentTab", "天賦", "talents"], ["SettingsTab", "設定", "settings"]]:
+	for t: Array in [["ShopTab", "商店", "shop"], ["GearTab", "裝備", "equipment"], ["ChapterTab", "戰役", "battle"], ["TalentTab", "天賦", "talents"], ["SettingsTab", "設定", "settings"]]:
 		var b := Button.new()
 		b.text = t[1]
 		b.theme_type_variation = &"TabButton"
@@ -1005,7 +1005,7 @@ func _view3d() -> Node:
 	var side_x := W / 2.0 + PIECE / 2.0
 	var z := -D / 2.0 + PIECE / 2.0
 	while z < D / 2.0:  # side walls, a banner on the inner face every fourth block
-		for sx in [-1.0, 1.0]:
+		for sx: float in [-1.0, 1.0]:
 			n += 1
 			_prop(walls, "Wall%d" % n, MINI_D + "wall", Vector3(sx * side_x, 0, z), 0.0, PIECE)
 			if n % 8 < 2:
@@ -1019,24 +1019,24 @@ func _view3d() -> Node:
 		_prop(walls, "GateOpening" if mid else "Wall%d" % n, MINI_D + ("wall-opening" if mid else "wall"), Vector3(x, 0, top_z), 0.0, PIECE)
 		x += PIECE
 	_prop(walls, "Gate", MINI_D + "gate", Vector3(0, 0, top_z), 0.0, PIECE)
-	for cx in [-PIECE, PIECE]:
+	for cx: float in [-PIECE, PIECE]:
 		_prop(walls, "GateColumn%d" % (2 if cx > 0 else 1), MINI_D + "column", Vector3(cx * 0.62, 0, top_z + 0.95), 0.0, PIECE)
 
 	# Flat dressing on the playfield (walked through, never blocks): grass and dirt patches, small plants.
 	var ground_deco := Node3D.new()
 	SB.add(root, ground_deco, "GroundDeco")
-	for i in GROUND_DECO.size():
+	for i: int in GROUND_DECO.size():
 		var d: Array = GROUND_DECO[i]
 		_prop(ground_deco, "%s%d" % [d[0].capitalize().replace(" ", ""), i + 1], MINI_F + d[0], d[1], d[2], d[3])
 
 	# Outside the walls (seen above the top wall and at the screen edges): a camp and a farm.
 	var outside_deco := Node3D.new()
 	SB.add(root, outside_deco, "OutsideDeco")
-	for i in OUTSIDE_DECO.size():
+	for i: int in OUTSIDE_DECO.size():
 		var d: Array = OUTSIDE_DECO[i]
 		_prop(outside_deco, "%s%d" % [d[0].capitalize().replace(" ", ""), i + 1], MINI_F + d[0], d[1], d[2], d[3])
 	var board: PackedScene = load("res://scenes/billboard.tscn")
-	for i in ISO_PROPS.size():
+	for i: int in ISO_PROPS.size():
 		var d: Array = ISO_PROPS[i]
 		var b := board.instantiate() as Node3D
 		b.set("texture", load("res://assets/art/iso/%s.png" % d[0]))

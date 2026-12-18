@@ -18,7 +18,7 @@ static func chance(p: float) -> RefCounted:
 	if p <= 0.0 or p >= 1.0:
 		return new({p >= 1.0: 1})
 	var size := 1000
-	for n in range(1, 1001):
+	for n: int in range(1, 1001):
 		var k := roundi(p * n)
 		if k >= 1 and k < n and absf(float(k) / n - p) <= p * 0.02:
 			size = n
@@ -30,7 +30,7 @@ static func chance(p: float) -> RefCounted:
 ## Weights as decimals (e.g. [0.75, 0.2, 0.045, 0.005]) to a bag of indices with whole-number tokens.
 static func weighted(weights: Array, scale := 1000) -> RefCounted:
 	var c := {}
-	for i in weights.size():
+	for i: int in weights.size():
 		var tokens := roundi(float(weights[i]) * scale)
 		if tokens > 0:
 			c[i] = tokens
@@ -40,7 +40,7 @@ static func weighted(weights: Array, scale := 1000) -> RefCounted:
 func draw(rng: RandomNumberGenerator) -> Variant:
 	if _left.is_empty():
 		for outcome: Variant in counts:
-			for t in int(counts[outcome]):
+			for t: Variant in int(counts[outcome]):
 				_left.append(outcome)
 	var i := rng.randi_range(0, _left.size() - 1)
 	var picked: Variant = _left[i]

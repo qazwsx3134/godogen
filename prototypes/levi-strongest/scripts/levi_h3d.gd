@@ -122,12 +122,12 @@ func _ready() -> void:
 # Keep the source rising arc and crouch. Blend away the backflip and overhead
 # arm rotations before the rig modifier adds forward lean and the two arm arcs.
 func _stabilize_air_pose(clip: Animation, upright: Animation, launch: bool) -> void:
-	for track in clip.get_track_count():
+	for track: Variant in clip.get_track_count():
 		if launch and clip.track_get_type(track) == Animation.TYPE_POSITION_3D and str(clip.track_get_path(track)) == HIPS:
 			# Match the crouch and glide endpoints, with take-off close to full leg extension.
 			var start := clip.position_track_interpolate(track, 0.0)
 			var end := clip.position_track_interpolate(track, clip.length)
-			for key in clip.track_get_key_count(track):
+			for key: Variant in clip.track_get_key_count(track):
 				var t := clip.track_get_key_time(track, key) / clip.length
 				var rise := -0.14 * smoothstep(0.0, 0.18, t)
 				rise += 0.41 * smoothstep(0.18, 0.39, t)
@@ -142,7 +142,7 @@ func _stabilize_air_pose(clip: Animation, upright: Animation, launch: bool) -> v
 		if index < 0:
 			continue
 		var neutral := upright.rotation_track_interpolate(index, 0.0)
-		for key in clip.track_get_key_count(track):
+		for key: Variant in clip.track_get_key_count(track):
 			var weight := smoothstep(0.0, 0.22, clip.track_get_key_time(track, key)) if launch else 1.0
 			var original: Quaternion = clip.track_get_key_value(track, key)
 			clip.track_set_key_value(track, key, original.slerp(neutral, weight))
@@ -163,12 +163,12 @@ static func cut(src: Animation, from: float, to: float) -> Animation:
 	var span := to - from
 	a.length = maxf(span, 1.0 / FPS)
 	var frames := int(round(span * FPS))
-	for i in src.get_track_count():
+	for i: Variant in src.get_track_count():
 		var type := src.track_get_type(i)
 		var j := a.add_track(type)
 		a.track_set_path(j, src.track_get_path(i))
 		var hips := str(src.track_get_path(i)) == HIPS
-		for k in frames + 1:
+		for k: int in frames + 1:
 			var t := minf(k / FPS, span)
 			match type:
 				Animation.TYPE_POSITION_3D:

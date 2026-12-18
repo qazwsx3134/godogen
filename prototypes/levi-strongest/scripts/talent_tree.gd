@@ -43,7 +43,7 @@ func open(tree: RefCounted, header: String, close_text := "關閉") -> void:
 
 func _build() -> void:
 	var branches: Array = []
-	for i in Talents.BRANCHES.size():
+	for i: int in Talents.BRANCHES.size():
 		var b: Dictionary = Talents.BRANCHES[i]
 		var meta: Dictionary = BRANCH_META[i % BRANCH_META.size()]
 		branches.append({

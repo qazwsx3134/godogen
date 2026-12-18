@@ -34,7 +34,7 @@ func _apply_state_style(state_key: String) -> void:
 			"locked": _make_box(Color(0.06, 0.08, 0.07, 0.85), Color(0.20, 0.24, 0.22, 0.7), 1, 1),
 		}
 	var box: StyleBoxFlat = _state_styles[state_key]
-	for s in ["normal", "disabled", "hover", "pressed"]:
+	for s: Variant in ["normal", "disabled", "hover", "pressed"]:
 		add_theme_stylebox_override(s, box)
 	BezelFrame.attach(self, box.border_color, state_key == "owned", 8.0)
 

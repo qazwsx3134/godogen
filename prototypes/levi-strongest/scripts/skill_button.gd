@@ -37,7 +37,7 @@ func _draw() -> void:
 	var c := size / 2.0
 	# Chamfered octagonal steel plate.
 	var oct := PackedVector2Array()
-	for i in 8:
+	for i: int in 8:
 		var ang := TAU * float(i) / 8.0 + PI / 8.0
 		oct.append(c + Vector2.from_angle(ang) * radius)
 	draw_colored_polygon(oct, plate_color)
@@ -46,7 +46,7 @@ func _draw() -> void:
 	draw_polyline(oct_outline, ready_color if usable or active > 0.0 else rim_color, 2.0, true)
 
 	# Cardinal reticle ticks.
-	for i in 4:
+	for i: int in 4:
 		var dir := Vector2.from_angle(i * PI * 0.5)
 		draw_line(c + dir * (radius - 6.0), c + dir * (radius - 1.0), rim_color, 1.5, true)
 

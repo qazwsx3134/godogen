@@ -31,7 +31,7 @@ func _ready() -> void:
 	_register(&"levi", "里維", "")
 	for kind: StringName in GIANTS:
 		_register(kind, GIANTS[kind], View.PREVIEW_MODELS[kind])
-	for i in CHIEFS.size():
+	for i: int in CHIEFS.size():
 		_register(&"boss", CHIEFS[i], View.CHAPTER_MODELS[i])
 	super._ready()
 	%SfxToggle.toggled.connect(func(_on: bool) -> void: _show_panels(true))
@@ -106,7 +106,7 @@ func _register(kind: StringName, label: String, key: String) -> void:
 			label += "（替代模型）"
 	elif actor is Hero:
 		actor.set_look(Vector2.DOWN, 0.0)
-		for beat_key in Hero.AIR_KEYS:
+		for beat_key: Variant in Hero.AIR_KEYS:
 			var beat: Animation = actor.anim.get_animation("glide").duplicate()
 			beat.length = 1.4
 			actor.anim.get_animation_library("").add_animation(beat_key, beat)
@@ -162,7 +162,7 @@ func select_model(row: int) -> void:
 	if clips.is_empty():
 		return
 	var preferred := "glide" if _model is Hero else "giant/strike"
-	for i in clips.size():
+	for i: int in clips.size():
 		if clips[i].key == preferred:
 			select_clip(i)
 			break

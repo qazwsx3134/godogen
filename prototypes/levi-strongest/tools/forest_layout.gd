@@ -34,7 +34,7 @@ func _build() -> void:
 	rng.seed = SEED
 	var opened := SB.open_scene(PATH)
 	var root: Node3D = opened.root
-	for child in root.get_children():
+	for child: Variant in root.get_children():
 		if child.name.begins_with("Anchor") or child.name.begins_with("Tree_") or child.name.begins_with("rocks-") \
 				or child.name.begins_with("Rock_"):
 			root.remove_child(child)
@@ -42,7 +42,7 @@ func _build() -> void:
 	var inner := Rect2(-HALF + Vector2.ONE * TRUNK_MARGIN, (HALF - Vector2.ONE * TRUNK_MARGIN) * 2.0)
 	var trunks := poisson(inner, TRUNK_GAP, rng, _clear_of_play)
 	trunks.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y if absf(a.y - b.y) > 0.01 else a.x < b.x)
-	for i in trunks.size():
+	for i: int in trunks.size():
 		var anchor := Marker3D.new()
 		anchor.position = Vector3(snappedf(trunks[i].x, 0.01), 0.0, snappedf(trunks[i].y, 0.01))
 		SB.add(root, anchor, "Anchor%d" % (i + 1))
@@ -50,7 +50,7 @@ func _build() -> void:
 	var ring := poisson(outer, RING_GAP, rng, _in_ring)
 	var trees := 0
 	var rocks := 0
-	for p in ring:
+	for p: Variant in ring:
 		var node: Node3D
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
 		if rng.randf() < ROCK_SHARE:
@@ -65,7 +65,7 @@ func _build() -> void:
 			node.transform = Transform3D(turn.scaled(Vector3(w, rng.randf_range(12.0, 21.0), w)), Vector3(p.x, 0, p.y))
 			SB.add(root, node, "Tree_%d" % trees)
 	var refs: Array = opened.refs
-	for path in TREES:
+	for path: Variant in TREES:
 		if not refs.has(path):
 			refs.append(path)
 	print("trunks %d, ring trees %d, rocks %d" % [trunks.size(), trees, rocks])
@@ -88,8 +88,8 @@ static func poisson(rect: Rect2, gap: float, rng: RandomNumberGenerator, accept:
 		if not rect.has_point(p) or not accept.call(p):
 			return false
 		var c := Vector2i((p - rect.position) / cell)
-		for y in range(maxi(c.y - 2, 0), mini(c.y + 3, rows)):
-			for x in range(maxi(c.x - 2, 0), mini(c.x + 3, cols)):
+		for y: int in range(maxi(c.y - 2, 0), mini(c.y + 3, rows)):
+			for x: int in range(maxi(c.x - 2, 0), mini(c.x + 3, cols)):
 				var other := grid[y * cols + x]
 				if other >= 0 and points[other].distance_to(p) < gap:
 					return false
@@ -110,7 +110,7 @@ static func poisson(rect: Rect2, gap: float, rng: RandomNumberGenerator, accept:
 		var slot := rng.randi_range(0, active.size() - 1)
 		var from := points[active[slot]]
 		var found := false
-		for t in tries:
+		for t: Variant in tries:
 			var p := from + Vector2.from_angle(rng.randf() * TAU) * gap * sqrt(rng.randf_range(1.0, 4.0))
 			if fits.call(p):
 				place.call(p)

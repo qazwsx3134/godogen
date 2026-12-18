@@ -95,7 +95,7 @@ static func _weapon(c: CanvasItem, at: Vector2, f: Vector2, look: Dictionary, fl
 			for k: float in [-1.0, 1.0]:
 				var d := f.rotated(spread * k)
 				var pts := PackedVector2Array()
-				for j in 7:
+				for j: int in 7:
 					var t := float(j) / 6.0
 					pts.append(at + d * (8.0 + 12.0 * t) * s + d.orthogonal() * (1.5 if j % 2 == 0 else -1.5) * s)
 				c.draw_polyline(pts, BLADE, 1.6 * s)

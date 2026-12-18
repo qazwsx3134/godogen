@@ -141,7 +141,7 @@ func setup(run: Node2D) -> void:
 		tree_height = 42.0
 		$GroundDeco.hide()
 	var bumpers: Array = main.bumpers.get_children()
-	for i in bumpers.size():
+	for i: int in bumpers.size():
 		if bumpers[i].get_meta(&"building_obstacle", false):
 			# The paired house scene is already the 3D landmark; keep only its gameplay footprint here.
 			_trees.append(null)
@@ -174,11 +174,11 @@ func setup(run: Node2D) -> void:
 		_levi.sway_strength = flight_sway_strength
 		%Actors.add_child(_levi)
 		main.player.shot_started.connect(_levi.begin_stride)
-		main.player.hook_fired.connect(func(anchor: Vector2):
+		main.player.hook_fired.connect(func(anchor: Vector2) -> void:
 			# launch() emits shot_started and the first hook at the same instant.
 			if main.player.flight_time > 0.0:
 				_levi.cast_stride(anchor))
-		main.player.pursued.connect(func(_from: Vector2, to: Vector2): _levi.cast_stride(to))
+		main.player.pursued.connect(func(_from: Vector2, to: Vector2) -> void: _levi.cast_stride(to))
 	else:
 		_levi = _actor(&"levi")
 	_base_fov = camera.fov
@@ -247,18 +247,18 @@ func set_top_down(on: bool) -> void:
 	$Environment.environment.fog_enabled = not on  # 250 m of haze would grey out the whole arena
 	if has_node("GiantForest"):
 		for branch: MeshInstance3D in $GiantForest.find_children("*", "MeshInstance3D", true, false):
-			for surface in branch.mesh.get_surface_count():
+			for surface: Variant in branch.mesh.get_surface_count():
 				if branch.mesh.surface_get_material(surface) == LEAVES:
 					branch.set_surface_override_material(surface, NO_LEAVES if on else null)
 		var distant_canopies := $GiantForest.get_node_or_null("DistantCanopies") as MultiMeshInstance3D
 		if distant_canopies:
 			distant_canopies.visible = not on
-	for t in _trees.size():  # from above the crowns would cover half the arena and the titans under it
+	for t: int in _trees.size():  # from above the crowns would cover half the arena and the titans under it
 		if _trees[t] == null:
 			continue
 		for mi: MeshInstance3D in _tree_meshes[t]:
 			mi.material_overlay = null if on else _tree_flash[t]  # the hit flash would still paint the hidden crown
-			for i in mi.mesh.get_surface_count():
+			for i: Variant in mi.mesh.get_surface_count():
 				if mi.mesh.surface_get_material(i) == LEAVES:
 					mi.set_surface_override_material(i, NO_LEAVES if on else null)
 	if on:
@@ -300,7 +300,7 @@ func _process(delta: float) -> void:
 	var shake: Vector2 = main.get_node("%Camera").offset / (Look.PX_PER_M if top_down else 90.0)
 	camera.h_offset = shake.x
 	camera.v_offset = -shake.y
-	for i in _trees.size():  # a bumped tree flashes and squashes
+	for i: int in _trees.size():  # a bumped tree flashes and squashes
 		if _trees[i] == null:
 			continue
 		var b: Node2D = main.bumpers.get_child(i)
@@ -314,7 +314,7 @@ func _process(delta: float) -> void:
 	_sync_pickups()
 	_sync_boss(rate)
 	var now := Time.get_ticks_msec() / 1000.0
-	for c in _cracks:
+	for c: Variant in _cracks:
 		c.modulate.a = clampf(crack_life - (now - c.get_meta(&"born", -INF)), 0.0, 1.0)
 	overlay.queue_redraw()
 
@@ -483,7 +483,7 @@ func _update_camera(delta: float) -> void:
 func _fade_trees(delta: float) -> void:
 	var eye := Vector2(camera.global_position.x, camera.global_position.z)
 	var to_levi := Vector2(_levi.position.x, _levi.position.z) - eye
-	for i in _trees.size():
+	for i: int in _trees.size():
 		if _trees[i] == null:
 			continue
 		var at := Vector2(_trees[i].position.x, _trees[i].position.z) - eye
@@ -499,7 +499,7 @@ func _fade_trees(delta: float) -> void:
 func _sync_titans(rate: float) -> void:
 	var seen := {}
 	# Dead bodies leave the targeting list immediately but remain in the scene through impact.
-	for t in main.wave.container.get_children():
+	for t: Node in main.wave.container.get_children():
 		if not is_instance_valid(t) or t.is_boss_part():
 			continue
 		var key: int = t.get_instance_id()
@@ -535,7 +535,7 @@ func _sync_titans(rate: float) -> void:
 		if t.kind == &"abnormal":
 			var lean: float = 0.0 if t.dead else t.dash_lean
 			a.model.rotation.z = 0.21 * lean
-	for key in _titans.keys():
+	for key: int in _titans.keys():
 		if not seen.has(key):
 			_titans[key].queue_free()
 			_titans.erase(key)
@@ -557,7 +557,7 @@ func _sync_pickups() -> void:
 		_pickups[key].position = to3(p.position, lift)
 		_pickups[key].scale = Vector3.ONE * lerpf(4.0, 1.0, smoothstep(0.78, 1.0, p.progress))
 		_pickups[key].rotation.y = p._t * 2.0
-	for key in _pickups.keys():
+	for key: int in _pickups.keys():
 		if not seen.has(key):
 			_pickups[key].queue_free()
 			_pickups.erase(key)
@@ -575,7 +575,7 @@ func _sync_boss(rate: float) -> void:
 	if _boss == null:
 		return
 	var flash := 0.0
-	for part in boss.parts + ([boss.nape] if boss.nape else []):
+	for part: Variant in boss.parts + ([boss.nape] if boss.nape else []):
 		if is_instance_valid(part):
 			flash = maxf(flash, part._flash)
 	_boss.position = to3(boss.global_position + Vector2(0, -10))
@@ -597,19 +597,19 @@ func _draw_whirlwind() -> void:
 	if not p.spinning():
 		return
 	var r: float = p.attack_reach()
-	for ring in 3:
+	for ring: int in 3:
 		var h := 0.35 + ring * 0.5
 		var rr := r * (0.9 + ring * 0.3)
 		var phase: float = p._spin_angle * (1.0 + ring * 0.1) + ring * 1.1
 		var loop := PackedVector2Array()
-		for i in 25:
+		for i: int in 25:
 			loop.append(world_to_screen(p.global_position + Vector2.from_angle(TAU * i / 24.0) * rr, h))
 		overlay.draw_polyline(loop, Color(0.75, 0.92, 1.0, 0.3), 3.0)
-		for blade in 2:
-			for k in 3:
+		for blade: int in 2:
+			for k: int in 3:
 				var a0 := phase + PI * blade - k * 0.3
 				var arc := PackedVector2Array()
-				for i in 7:
+				for i: int in 7:
 					arc.append(world_to_screen(p.global_position + Vector2.from_angle(a0 - 1.2 * i / 6.0) * rr, h))
 				overlay.draw_polyline(arc, Color(0.92, 0.98, 1.0, 0.95 - 0.28 * k), 6.0 - 1.5 * k)
 
@@ -622,7 +622,7 @@ func _draw_overlay() -> void:
 		overlay.draw_arc(at, 22.0, 0.0, TAU, 32, Color(1, 1, 1, 0.9), 2.5)
 		overlay.draw_line(at + _facing.normalized() * 22.0, at + _facing.normalized() * 32.0, Color(1, 1, 1, 0.9), 2.5)
 	var font := ThemeDB.fallback_font
-	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
+	for t: Variant in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
 		if not is_instance_valid(t) or t.dead:
 			continue
 		var lift: float = t.visual_height

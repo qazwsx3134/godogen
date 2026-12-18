@@ -15,7 +15,7 @@ const FIT := {
 func _initialize() -> void:
 	var old := load("res://assets/models/levi_h3d/levi.fbx").instantiate() as Node
 	var ual := load("res://assets/models/ual/UAL2_Standard.glb").instantiate() as Node
-	for key in FIT.keys() + ["levi-gust"]:
+	for key: Variant in FIT.keys() + ["levi-gust"]:
 		var hero: bool = key == "levi-gust"
 		var source := (load(DIR + key + ".glb") as PackedScene).instantiate()
 		var mesh: ArrayMesh = source.find_children("*", "MeshInstance3D", true, false)[0].mesh
@@ -32,14 +32,14 @@ func _initialize() -> void:
 		arrays[Mesh.ARRAY_VERTEX] = xf * arrays[Mesh.ARRAY_VERTEX]
 		var result := ArrayMesh.new()
 		result.blend_shape_mode = mesh.blend_shape_mode
-		for i in shapes.size():
+		for i: int in shapes.size():
 			result.add_blend_shape(mesh.get_blend_shape_name(i))
 			shapes[i][0] = xf * shapes[i][0]
 		if hero:
 			_transfer(arrays, rig.mesh.surface_get_arrays(0))
 			var anim: Animation = source.find_children("*", "AnimationPlayer", true, false)[0].get_animation("Cape_Gust").duplicate()
 			anim.loop_mode = Animation.LOOP_LINEAR
-			for t in anim.get_track_count():
+			for t: Variant in anim.get_track_count():
 				anim.track_set_path(t, NodePath(".:" + str(anim.track_get_path(t).get_subname(0))))
 			_save(anim, "cape")
 		else:
@@ -72,7 +72,7 @@ func _save(res: Resource, key: String) -> void:
 func _transfer(a: Array, old: Array) -> void:
 	var grid := {}
 	var points: PackedVector3Array = old[0]
-	for i in points.size():
+	for i: int in points.size():
 		var cell := Vector3i((points[i] * 5000.0).floor())
 		if not grid.has(cell):
 			grid[cell] = []
@@ -84,17 +84,17 @@ func _transfer(a: Array, old: Array) -> void:
 		var cell := Vector3i((v * 5000.0).floor())
 		var best := -1
 		var distance := INF
-		for x in range(-1, 2):
-			for y in range(-1, 2):
-				for z in range(-1, 2):
-					for i in grid.get(cell + Vector3i(x,y,z), []):
+		for x: int in range(-1, 2):
+			for y: int in range(-1, 2):
+				for z: int in range(-1, 2):
+					for i: Variant in grid.get(cell + Vector3i(x,y,z), []):
 						var d := v.distance_squared_to(points[i])
 						if d < distance:
 							distance = d
 							best = i
 		assert(best >= 0, "Rest poses no longer match")
 		worst = maxf(worst, sqrt(distance))
-		for k in 8:
+		for k: int in 8:
 			bones.append(old[Mesh.ARRAY_BONES][best * 8 + k])
 			weights.append(old[Mesh.ARRAY_WEIGHTS][best * 8 + k])
 	print("Largest weight transfer distance in metres: ", worst * 100.0)
@@ -106,12 +106,12 @@ func _transfer(a: Array, old: Array) -> void:
 func _bind_giant(a: Array, skin: Skin, fit: Array, key: String) -> void:
 	var bound := skin.duplicate() as Skin
 	var ids := {}
-	for i in skin.get_bind_count():
+	for i: Variant in skin.get_bind_count():
 		ids[str(skin.get_bind_name(i))] = i
 	var shoulder := Vector2(fit[0], fit[1] * 2.0)
 	var hand := Vector2(fit[2], fit[3] * 2.0)
 	var limb := hand - shoulder
-	for sign_x in [-1, 1]:
+	for sign_x: Variant in [-1, 1]:
 		var suffix := "_l" if sign_x > 0 else "_r"
 		var pivot := Vector3(sign_x * shoulder.x, shoulder.y, 0) * 0.915
 		var rot := Basis(Vector3.BACK, -sign_x * limb.angle())
@@ -122,7 +122,7 @@ func _bind_giant(a: Array, skin: Skin, fit: Array, key: String) -> void:
 		var stretch := Basis.from_scale(Vector3(reach, 1.0, 1.0)) * rot
 		var shoulder_rest := Vector3(0.192 * sign_x, 1.441, -0.065)
 		var correction := Transform3D(stretch, shoulder_rest - stretch * pivot)
-		for bone in ["upperarm", "lowerarm"]:
+		for bone: Variant in ["upperarm", "lowerarm"]:
 			var idx: int = ids[bone + suffix]
 			var bind := correction
 			if bone == "lowerarm":

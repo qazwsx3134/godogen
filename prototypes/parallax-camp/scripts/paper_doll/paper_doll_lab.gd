@@ -67,7 +67,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_size(Vector2i(1280, 720))
 
-	for mode_name in ["並列對比 (WZ283 + 白模)", "僅 WZ283 楓之谷實圖", "僅 Skeleton2D 白模"]:
+	for mode_name: String in ["並列對比 (WZ283 + 白模)", "僅 WZ283 楓之谷實圖", "僅 Skeleton2D 白模"]:
 		_view_mode_opt.add_item(mode_name)
 	_view_mode_opt.item_selected.connect(_on_view_mode)
 
@@ -108,12 +108,12 @@ func _setup_wz_controls() -> void:
 	if not _wz.available:
 		_wz_pose_opt.add_item("(未偵測到 art/wz283_local/)")
 		_wz_pose_opt.disabled = true
-		for opt in [_wz_hair_opt, _wz_face_opt, _wz_hat_opt, _wz_overall_opt, _wz_weapon_opt]:
+		for opt: OptionButton in [_wz_hair_opt, _wz_face_opt, _wz_hat_opt, _wz_overall_opt, _wz_weapon_opt]:
 			opt.add_item("(無本地圖)")
 			opt.disabled = true
 		return
 
-	for p in _wz.poses:
+	for p: String in _wz.poses:
 		_wz_pose_opt.add_item(p)
 	var stand_idx: int = _wz.poses.find("stand1/0")
 	if stand_idx >= 0:
@@ -136,7 +136,7 @@ func _fill_wz_cat(cat: String, opt: OptionButton, allow_none: bool) -> void:
 		opt.add_item("無 (None)")
 		ids.append(0)
 	var items: Array = _wz.categories.get(cat, [])
-	for it in items:
+	for it: Variant in items:
 		var iid := int(it.id)
 		var vslot := String(it.get("vslot", ""))
 		var label := "%d (%s)" % [iid, vslot] if vslot != "" else str(iid)

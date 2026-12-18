@@ -24,6 +24,6 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(-half.x, -half.y), Vector2(12, size.y)), Color(0.45, 0.35, 0.25))
 	draw_rect(Rect2(Vector2(half.x - 12, -half.y), Vector2(12, size.y)), Color(0.45, 0.35, 0.25))
 	draw_rect(Rect2(-half, Vector2(size.x, 10)), Color(0.55, 0.42, 0.3))
-	for i in 3:  # arrows pointing up into the gate
+	for i: int in 3:  # arrows pointing up into the gate
 		var y := half.y - 8.0 - fmod(_t * 30.0 + i * 18.0, 54.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, y - 8), Vector2(-9, y + 4), Vector2(9, y + 4)]), Color(1, 0.95, 0.7, 0.7))

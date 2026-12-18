@@ -31,17 +31,17 @@ func _mesh() -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var offsets := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for i in plants_per_cell:
+	for i: Variant in plants_per_cell:
 		var angle := float(i) * 2.39996323
 		var offset := Vector2.from_angle(angle) * sqrt(float(i) / plants_per_cell)
 		var turn := Basis(Vector3.UP, angle)
-		for v in template:
+		for v: Variant in template:
 			vertices.append(turn * v)
 			offsets.append(offset)
-		for face in 3:
+		for face: int in 3:
 			var u := 0.5 if face == 2 else 0.0
 			uv.append_array([Vector2(u,1),Vector2(u+0.5,1),Vector2(u+0.5,0),Vector2(u,0)])
-			for k in [0,1,2,0,2,3]:
+			for k: Variant in [0,1,2,0,2,3]:
 				indices.append(12 * i + 4 * face + k)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -58,11 +58,11 @@ func _build_textures() -> void:
 	# Left half of each layer is the stem, right half is the flower head.
 	var layers: Array[Image] = []
 	var table := Image.create(2, SPECIES.size(), false, Image.FORMAT_RGBAF)
-	for kind in SPECIES.size():
+	for kind: int in SPECIES.size():
 		var img := Image.create(64,32,false,Image.FORMAT_RGBA8)
 		var grass := kind == 3
-		for y in 32:
-			for x in 32:
+		for y: int in 32:
+			for x: int in 32:
 				var p := (Vector2(x,y) - Vector2(15.5,15.5)) / 16.0
 				var h := 0.5 - 0.5 * p.y
 				var blade := absf(absf(p.x) - h * 0.78) < (1.0-h)*0.28

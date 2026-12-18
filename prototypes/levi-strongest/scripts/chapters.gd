@@ -66,10 +66,10 @@ static func stage(chapter: int, stage_no: int) -> WaveDefinition:
 	if chapter in [1, 2] and not is_boss(chapter, stage_no):
 		var lanes := FOREST if chapter == 1 else STREETS
 		var order: Array = APPROACHES[stage_no - 1]
-		for lane in order:
-			for depth in 4:
+		for lane: Variant in order:
+			for depth: int in 4:
 				w.formation.append(lanes[lane][depth])
-		for lane in order:
+		for lane: Variant in order:
 			w.formation.append(lanes[lane][4])
 		if chapter == 1 and stage_no == 1:
 			# The third cut requires a right turn around the centre trunk.

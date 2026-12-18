@@ -32,7 +32,7 @@ func _initialize() -> void:
 	t.default_font = font
 	t.default_font_size = 20
 
-	for type in ["Label", "Button"]:
+	for type: String in ["Label", "Button"]:
 		t.set_color("font_color", type, PARCHMENT)
 		t.set_color("font_outline_color", type, SHADOW)
 		t.set_constant("outline_size", type, 1)

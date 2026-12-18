@@ -218,7 +218,7 @@ func _test_jobs_and_skills() -> void:
 	s.lv = 30
 	s.skill_auto = true
 	var two := Sim.job_options(s)
-	_expect(two.size() == 2 and two.all(func(o): return o.ok), "Lv.30 warrior chooses fighter or page")
+	_expect(two.size() == 2 and two.all(func(o: Variant) -> bool: return o.ok), "Lv.30 warrior chooses fighter or page")
 	_expect(Sim.advance(s, "fighter") and "rage" in Sim.job_skills(s) and "power_guard" not in Sim.job_skills(s), "fighter line opens fighter skills only")
 	_expect(s.main == "twin_slash", "advancing to tier 2 auto-upgrades main attack skill")
 
@@ -233,7 +233,7 @@ func _test_jobs_and_skills() -> void:
 func _test_ranged_and_cleave() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 19
-	for job in ["mage", "archer", "warrior"]:
+	for job: String in ["mage", "archer", "warrior"]:
 		var s := Sim.new_save(19, 0)
 		s.lv = 10
 		s.str = 35
@@ -344,8 +344,8 @@ func _test_shop_and_town() -> void:
 	var r := Sim.settle(s, 3600.0, 3600.0)
 	_expect(r.kills == 0 and s.hp == Sim.max_hp(s) and s.mp == Sim.max_mp(s), "time in town earns nothing and refills HP/MP")
 	_expect(Sim.kill_rate(s, "town").rate == 0.0, "town has no monsters")
-	for id in Sim.MAPS:
-		for mob in Sim.MAPS[id].mobs:
+	for id: String in Sim.MAPS:
+		for mob: String in Sim.MAPS[id].mobs:
 			_expect(Sim.MOBS.has(mob), "%s spawns a known monster %s" % [id, mob])
 
 
@@ -483,7 +483,7 @@ func _builds() -> Array:
 	fighter.skills.twin_slash = 4
 	fighter.combo = ["power_strike", "", "twin_slash"]
 	out.append(["starfall fighter", fighter])
-	for b in out:
+	for b: Array in out:
 		var s: Dictionary = b[1]
 		s.bag.potion = 100000
 		s.hp = float(Sim.max_hp(s))
@@ -492,14 +492,14 @@ func _builds() -> Array:
 
 
 func _wear(s: Dictionary, keys: Array) -> void:
-	for key in keys:
+	for key: Variant in keys:
 		s.equip[Sim.ITEMS[key].kind] = Sim.new_gear(key)
 
 
 ## Closed form vs. a monster-by-monster simulation with the live rules (damage rolls, skills and MP, buffs,
 ## monster hits, regen, auto potions): the server shortcut must not drift. Several seeds: potions are noisy.
 func _test_closed_form_matches_per_kill() -> void:
-	for build in _builds():
+	for build: Array in _builds():
 		var label: String = build[0]
 		var base: Dictionary = build[1]
 		var closed := base.duplicate(true)
@@ -508,10 +508,10 @@ func _test_closed_form_matches_per_kill() -> void:
 		var sum := {"kills": 0.0, "xp": 0.0, "potions": 0.0, "blues": 0.0, "lv": 0.0, "skill": 0.0}
 		var seeds := [3, 11, 29, 41, 53, 67]
 		var anyone_died := false
-		for seed in seeds:
+		for seed: int in seeds:
 			var one := _per_kill_hour(base, seed)
 			anyone_died = anyone_died or one.dead
-			for key in sum:
+			for key: Variant in sum:
 				sum[key] += one[key] / float(seeds.size())
 		var kill_gap: float = absf(rep.kills - sum.kills) / sum.kills
 		var xp_gap: float = absf(rep.xp - sum.xp) / sum.xp
@@ -575,8 +575,8 @@ func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
 	var slot := 0
 	var bag := []
 	var spawns: Dictionary = Sim.MAPS[map_id].mobs
-	for id in spawns:
-		for i in spawns[id]:
+	for id: String in spawns:
+		for i: int in spawns[id]:
 			bag.append(id)
 	while true:
 		var id: String = bag[rng.randi() % bag.size()]
@@ -596,7 +596,7 @@ func _per_kill_hour(base: Dictionary, seed: int) -> Dictionary:
 			slot = (slot + 1) % Combo.STEP_COUNT
 			swings += 1
 			skilled += 1 if a.skill != "" else 0
-			for h in a.hits:
+			for h: Variant in a.hits:
 				hp -= h.dmg
 			phase += interval / Sim.MOBS[id].atk
 			while phase >= 1.0:

@@ -53,7 +53,7 @@ func _initialize() -> void:
 
 	_begin()
 	_gatehouse(BREACH)
-	for i in 16:  # what the kick left of the gate, heaped against the foot and inside the tunnel
+	for i: int in 16:  # what the kick left of the gate, heaped against the foot and inside the tunnel
 		var s := rng.randf_range(0.7, 2.3)
 		var side := -1.0 if i % 2 else 1.0
 		_block(Vector3(side * rng.randf_range(3.2, 8.8), s * 0.3, rng.randf_range(-6.0, 0.4)), Vector3(s, s * 0.8, s * rng.randf_range(0.7, 1.3)),
@@ -66,7 +66,7 @@ func _initialize() -> void:
 	door.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wall := st
 	st = door
-	for i in 7:
+	for i: int in 7:
 		_block(Vector3(-4.8 + i * 1.6, 8.8, -1.6), Vector3(1.5, 17.6, 0.5), Vector3.ZERO)
 	for y: float in [2.5, 7.0, 11.5]:
 		_block(Vector3(0, y, -1.2), Vector3(11.0, 0.7, 0.5), Vector3.ZERO)
@@ -133,7 +133,7 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> void:
 
 
 func _extrude_profile(x0: float, x1: float) -> void:
-	for i in PROFILE.size() - 1:
+	for i: int in PROFILE.size() - 1:
 		var p := PROFILE[i]
 		var q := PROFILE[i + 1]
 		var d := q - p
@@ -157,11 +157,11 @@ func _gatehouse(hole: Array[Vector2]) -> void:
 	var outline := PackedVector2Array([Vector2(-13.5, 0), Vector2(-13.5, 54), Vector2(13.5, 54), Vector2(13.5, 0)])
 	outline.append_array(PackedVector2Array(hole))
 	var tris := Geometry2D.triangulate_polygon(outline)
-	for i in range(0, tris.size(), 3):
+	for i: int in range(0, tris.size(), 3):
 		for z: float in [front, THICK]:
 			_tri(Vector3(outline[tris[i]].x, outline[tris[i]].y, z), Vector3(outline[tris[i + 1]].x, outline[tris[i + 1]].y, z),
 				Vector3(outline[tris[i + 2]].x, outline[tris[i + 2]].y, z), Vector3(0, 0, signf(z)))
-	for i in outline.size():
+	for i: int in outline.size():
 		var p := outline[i]
 		var q := outline[(i + 1) % outline.size()]
 		if p.y == 0.0 and q.y == 0.0:
@@ -197,7 +197,7 @@ func _merge(mesh: Mesh, at: Transform3D) -> void:
 ## A faceted shield in low relief.
 func _crest(points: Array[Vector2]) -> void:
 	var tip := Vector3(0, 34.9, 1.7)
-	for i in points.size():
+	for i: int in points.size():
 		var p := points[i]
 		var q := points[(i + 1) % points.size()]
 		_tri(Vector3(p.x, p.y + 34.7, 0.6), Vector3(q.x, q.y + 34.7, 0.6), tip, Vector3(p.x + q.x, p.y + q.y, 3.0))
@@ -206,7 +206,7 @@ func _crest(points: Array[Vector2]) -> void:
 func _block(at: Vector3, size: Vector3, turn: Vector3) -> void:
 	var b := Basis.from_euler(turn)
 	var h := size * 0.5
-	for axis in 3:
+	for axis: int in 3:
 		for s: float in [-1.0, 1.0]:
 			var n := Vector3.ZERO
 			n[axis] = s

@@ -94,7 +94,7 @@ func _ready() -> void:
 		var bumper_count := arena.get_children().filter(func(n: Node) -> bool: return n is Marker3D and n.name.begins_with("Anchor")).size()
 		while bumpers.get_child_count() < bumper_count:
 			bumpers.add_child(BumperScene.instantiate())
-		for i in bumpers.get_child_count():
+		for i: int in bumpers.get_child_count():
 			var anchor: Marker3D = arena.get_node_or_null("Anchor%d" % (i + 1)) as Marker3D
 			if anchor:
 				var anchor_position: Vector3 = arena.to_global(anchor.position)
@@ -115,7 +115,7 @@ func _ready() -> void:
 	wave.field = playfield
 	wave.container = %Titans
 	wave.bumpers = bumpers.get_children()
-	for slot in %SpawnSlots.get_children():
+	for slot: Variant in %SpawnSlots.get_children():
 		wave.slots.append(slot.global_position)
 	wave.spawned.connect(func(t: Node2D) -> void: t.attack_struck.connect(_on_titan_attack))
 	player.setup(config, clock, wave.titans, playfield, build)
@@ -229,7 +229,7 @@ func _physics_process(delta: float) -> void:
 	var dt: float = clock.tick(delta)
 	run_time += dt
 	invulnerable_left = maxf(invulnerable_left - dt, 0.0)
-	for bumper in bumpers.get_children():
+	for bumper: Variant in bumpers.get_children():
 		bumper.tick(dt)
 	wave.tick(dt, player.global_position)
 	if boss:
@@ -238,7 +238,7 @@ func _physics_process(delta: float) -> void:
 	_evaluate()
 	if state == Run.STAGE_ACTIVE:
 		var reach := config.pickup_radius + config.body_radius
-		for p in pickups.get_children():
+		for p: Variant in pickups.get_children():
 			if p.kind == &"gear" or p.is_queued_for_deletion() or p._t < p.grace:
 				continue
 			if p.position.distance_to(player.global_position) <= reach:
@@ -294,7 +294,7 @@ func begin_run() -> void:
 func _start_stage(number: int) -> void:
 	stage = number
 	gate.hide()
-	for p in pickups.get_children():
+	for p: Variant in pickups.get_children():
 		p.queue_free()
 	if boss:
 		boss.queue_free()
@@ -311,7 +311,7 @@ func _start_stage(number: int) -> void:
 		%Titans.get_parent().move_child(boss, %Titans.get_index())  # drawn under its weak points
 		boss.setup(config, wave)
 		boss.attack_struck.connect(_on_boss_attack)
-		boss.windup.connect(func(): feedback.sfx.play(&"boss_warn"))
+		boss.windup.connect(func() -> void: feedback.sfx.play(&"boss_warn"))
 		boss.phase_changed.connect(func(_phase: int) -> void:
 			feedback.sfx.play(&"boss_phase")
 			feedback.big_moment(boss.global_position)
@@ -353,7 +353,7 @@ func _begin_sweep() -> void:
 	_sweep_time = 0.0
 	_chime_left = 0.0
 	var count := 0
-	for p in pickups.get_children():
+	for p: Variant in pickups.get_children():
 		if p.is_queued_for_deletion():
 			continue
 		p.start = p.position
@@ -380,7 +380,7 @@ func _tick_sweep(delta: float) -> void:
 		return
 	_sweep_time += delta
 	var in_flight := false
-	for p in pickups.get_children():
+	for p: Variant in pickups.get_children():
 		if p.is_queued_for_deletion():
 			continue
 		if p.pull(_sweep_time, player.global_position):

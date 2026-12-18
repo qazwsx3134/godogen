@@ -23,10 +23,10 @@ func _expect(cond: bool, msg: String) -> void:
 
 
 func _test_bake_real_maps() -> void:
-	for map_id in ["trail", "ridge", "mushwood", "ruins", "starfall"]:
+	for map_id: String in ["trail", "ridge", "mushwood", "ruins", "starfall"]:
 		var scene: PackedScene = load("res://scenes/maps/%s.tscn" % map_id)
 		var inst: Node2D = scene.instantiate()
-		var g = PlatformGraphScript.bake_from_map(inst)
+		var g := PlatformGraphScript.bake_from_map(inst)
 		_expect(g.nodes.size() >= 2, "%s should have ground + platforms, got %d" % [map_id, g.nodes.size()])
 		var ground_node: Dictionary = g.nodes[0]
 		_expect(not ground_node.one_way, "%s ground must not be one_way" % map_id)
@@ -45,7 +45,7 @@ func _test_three_tier_pathfinding() -> void:
 		Rect2(160, 150, 240, 8),    # id 1: tier 1
 		Rect2(280, 80, 220, 8),     # id 2: tier 2
 	]
-	var g = PlatformGraphScript.from_rects(rects, 220.0, 96.0, 132.0)
+	var g := PlatformGraphScript.from_rects(rects, 220.0, 96.0, 132.0)
 	var up: Array = g.find_path(Vector2(60, 220), Vector2(400, 80))
 	_expect(up.size() == 2, "Expected 2-hop climb ground->tier1->tier2, got %s" % str(up))
 	_expect(up.size() == 2 and up[0].type == "jump_up" and up[0].to_id == 1, "First hop must be to tier 1")

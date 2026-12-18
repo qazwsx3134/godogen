@@ -28,7 +28,7 @@ func _draw() -> void:
 	var w := heart_size
 	var slant := 5.0
 	var y0 := 3.0
-	for i in maximum:
+	for i: int in maximum:
 		var x0 := i * (w + spacing) + slant
 		var poly := PackedVector2Array([
 			Vector2(x0, y0),

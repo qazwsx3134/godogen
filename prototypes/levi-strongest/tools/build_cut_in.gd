@@ -39,7 +39,7 @@ func _initialize() -> void:
 	mat.shader = load("res://shaders/speed_lines.gdshader")
 	back.material = mat
 	SB.add(strip, back, "Back")
-	for edge in [["EdgeTop", 0.0, 0.0, 6.0], ["EdgeBottom", 1.0, -6.0, 0.0]]:
+	for edge: Variant in [["EdgeTop", 0.0, 0.0, 6.0], ["EdgeBottom", 1.0, -6.0, 0.0]]:
 		var line := ColorRect.new()
 		line.anchor_top = edge[1]
 		line.anchor_bottom = edge[1]

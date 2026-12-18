@@ -7,13 +7,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var page = load("res://scenes/model_preview.tscn").instantiate()
+	var page: Variant = load("res://scenes/model_preview.tscn").instantiate()
 	root.add_child(page)
 	await _frames(2)
 	root.size = Vector2i(1600, 850)
 	page._widen(root)
 	await _frames(2)
-	var view = page.get_node("%ViewContainer")
+	var view: Variant = page.get_node("%ViewContainer")
 	var width: float = view.size.x
 	_expect(width > 900 and page.size.x > page.size.y, "landscape preview")
 	var tab := InputEventKey.new()
@@ -27,7 +27,7 @@ func _run() -> void:
 	_expect(is_equal_approx(view.size.x, width), "Tab restores the side panels")
 	await _check_sounds(page)
 	_expect(page.sources.size() == 7, "all combat models listed")
-	for i in page.sources.size():
+	for i: int in page.sources.size():
 		page.select_model(i)
 		_expect(page.chain.is_empty() and not page.chain_mode, "switching clears the previous sequence")
 		_expect(page._root.get_child_count() == 1, "only selected model visible")
@@ -36,7 +36,7 @@ func _run() -> void:
 			# Neutral rig constraints are independent of editable user poses.
 			page._model.pose_keys.tracks.clear()
 		if page._model is Hero and page._model.cape:
-			var wind = page._model.cape
+			var wind: Variant = page._model.cape
 			wind.seek(0.0, true)
 			page.set_playing(true)
 			page._process(0.36)
@@ -44,7 +44,7 @@ func _run() -> void:
 		page.set_playing(false)
 		if page.GIANTS.has(page.sources[i].kind):
 			var clip: String = page._player.current_animation
-			for slot in 3:
+			for slot: int in 3:
 				var keypress := InputEventKey.new()
 				keypress.keycode = KEY_1 + slot
 				keypress.pressed = true
@@ -55,7 +55,7 @@ func _run() -> void:
 				var icy: bool = page._model._flash_mat.shader == preload("res://shaders/ice_shell.gdshader")
 				_expect(icy == (page.sources[i].kind == &"armored"), "ice follows type across skins")
 				_expect(page._player.current_animation == clip, "skin switch keeps motion")
-		for j in page.clips.size():
+		for j: int in page.clips.size():
 			page.select_clip(j)
 			var key: String = page.clips[j].key
 			var midpoint: float = page.total_length() * 0.5
@@ -73,7 +73,7 @@ func _run() -> void:
 				_expect(is_equal_approx(page._model.cape.current_animation_position, midpoint), "cape scrub")
 		if page._model is Hero:
 			_check_stride_transition(page._model)
-			for hand in ["right", "left", "right"]:
+			for hand: Variant in ["right", "left", "right"]:
 				page._model.slash()
 				_expect(page._player.current_animation == "slash_" + hand, "alternate hand on hit")
 		page.add_to_chain(page.clips.front().key)
@@ -88,9 +88,9 @@ func _run() -> void:
 	_finish("MODEL PREVIEW")
 
 
-func _check_sounds(page) -> void:
-	var library = page.get_node("%SfxLibrary")
-	var sfx = library.get_node("%Sfx")
+func _check_sounds(page: Variant) -> void:
+	var library: Variant = page.get_node("%SfxLibrary")
+	var sfx: Variant = library.get_node("%Sfx")
 	var list: ItemList = library.get_node("%Sounds")
 	var key := InputEventKey.new()
 	key.pressed = true
@@ -101,7 +101,7 @@ func _check_sounds(page) -> void:
 	var heard: Array[StringName] = []
 	var log_play := func(event: StringName) -> void: heard.append(event)
 	sfx.played.connect(log_play)
-	for row in list.item_count:
+	for row: Variant in list.item_count:
 		if list.is_item_selectable(row):
 			list.item_selected.emit(row)
 			_expect(sfx._jet.playing == (list.get_item_metadata(row) == &"jet"), "only the jet row loops")
@@ -121,29 +121,29 @@ func _joint(rig: Skeleton3D, bone: String) -> Vector3:
 	return rig.get_bone_global_pose(rig.find_bone(bone)).origin
 
 
-func _check_fall(page, direct: bool) -> void:
+func _check_fall(page: Variant, direct: bool) -> void:
 	var rig: Skeleton3D = page._skeleton
 	var knee := rig.find_bone("calf_l")
 	page.seek(0.0)
 	var start := rig.get_bone_pose_rotation(knee)
-	for phase in [0.35, 0.55, 0.75, 0.95]:
+	for phase: Variant in [0.35, 0.55, 0.75, 0.95]:
 		page.seek(page.total_length() * phase)
 		var head := _joint(rig, "Head")
 		if direct:
 			_expect(start.angle_to(rig.get_bone_pose_rotation(knee)) < 0.01, "no knee buckle")
-			for hand in ["hand_l", "hand_r"]:
+			for hand: Variant in ["hand_l", "hand_r"]:
 				_expect(_joint(rig, hand).z < head.z, "hands stay behind head through direct fall")
 		if phase > 0.9:
 			_expect(head.z > 1.2 and head.y < 0.3, "falls forward to ground")
 
 
-func _check_air(page, key: String) -> void:
+func _check_air(page: Variant, key: String) -> void:
 	var rig: Skeleton3D = page._model.skeleton
-	var modifier = rig.find_children("*", "SkeletonModifier3D", true, false)[0]
+	var modifier: Variant = rig.find_children("*", "SkeletonModifier3D", true, false)[0]
 	if key == "fly":
 		var heights: Array[float] = []
 		var spans: Array[float] = []
-		for sample in [0.0, 0.18, 0.43, 0.98]:
+		for sample: Variant in [0.0, 0.18, 0.43, 0.98]:
 			page.seek(sample * page.total_length())
 			modifier._process_modification()
 			var hips := rig.global_transform * _joint(rig, "mixamorig_Hips")
@@ -155,12 +155,12 @@ func _check_air(page, key: String) -> void:
 				_expect(absf(toe.y) < 0.04, "takeoff foot stays grounded")
 		_expect(heights[1] < heights[0] - 0.10, "load hips before takeoff")
 		_expect(spans[2] > spans[1] + 0.20 and spans[2] > spans[3] + 0.12, "extend then tuck legs")
-	for phase in [0.25, 0.4, 0.65, 0.95]:
+	for phase: Variant in [0.25, 0.4, 0.65, 0.95]:
 		page.seek(page.total_length() * phase)
 		modifier._process_modification()
 		var up := rig.global_basis * (_joint(rig, "mixamorig_Head") - _joint(rig, "mixamorig_Hips"))
 		_expect(up.z > 0.0 and up.y > 0.3, key + " torso leans forward")
-		for side in ["Left", "Right"]:
+		for side: Variant in ["Left", "Right"]:
 			var prefix: String = "mixamorig_" + side
 			var arm := rig.global_basis * (_joint(rig, prefix + "Hand") - _joint(rig, prefix + "Arm"))
 			if key == "slash_" + side.to_lower():
@@ -175,11 +175,11 @@ func _check_air(page, key: String) -> void:
 
 func _check_stride_transition(hero: Hero) -> void:
 	var rig := hero.skeleton
-	var modifier = rig.find_children("*", "SkeletonModifier3D", true, false)[0]
+	var modifier: Variant = rig.find_children("*", "SkeletonModifier3D", true, false)[0]
 	var poses := {}
-	for clip in ["glide", "slash_left", "slash_right"]:
+	for clip: Variant in ["glide", "slash_left", "slash_right"]:
 		hero.anim.play(clip, 0.0)
-		for phase in [0.0, 0.17, 0.50, 0.99]:
+		for phase: Variant in [0.0, 0.17, 0.50, 0.99]:
 			hero.anim.seek(phase * hero.anim.current_animation_length, true)
 			modifier._process_modification()
 			var knees := rig.global_basis * (_joint(rig, "mixamorig_LeftLeg") - _joint(rig, "mixamorig_RightLeg"))

@@ -388,7 +388,7 @@ func _populate_animations(lib: AnimationLibrary) -> void:
 	lib.add_animation(&"run", run)
 
 	# jump_up / jump_peak / jump_fall
-	for spec in [
+	for spec: Array in [
 		[&"jump_up", -0.35, 0.35, -0.8, 0.4],
 		[&"jump_peak", -0.15, 0.15, -0.5, 0.3],
 		[&"jump_fall", 0.25, -0.25, -1.1, 0.6],
@@ -402,7 +402,7 @@ func _populate_animations(lib: AnimationLibrary) -> void:
 		lib.add_animation(spec[0], a)
 
 	# swing_1, swing_2, swing_3 (combo slashes with dynamic weapon Z-flip!)
-	for s_spec in [
+	for s_spec: Array in [
 		[&"swing_1", -2.2, 1.1, 0.18],
 		[&"swing_2", 1.2, -2.0, -0.14],
 		[&"swing_3", -2.5, 1.5, 0.26],

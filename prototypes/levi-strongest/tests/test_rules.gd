@@ -31,7 +31,7 @@ func _init() -> void:
 	_expect(Rules.launch_velocity(Vector2(cfg.drag_dead_zone, 0), cfg) == Vector2.ZERO, "dead zone cancels")
 	var last := 0.0
 	var monotonic := true
-	for d in [11.0, 30.0, 60.0, 100.0, 149.0, 150.0, 400.0]:
+	for d: float in [11.0, 30.0, 60.0, 100.0, 149.0, 150.0, 400.0]:
 		var s := Rules.launch_velocity(Vector2(0, d), cfg).length()
 		monotonic = monotonic and s >= last
 		last = s
@@ -63,7 +63,7 @@ func _init() -> void:
 	# Damping is frame-rate independent.
 	var a := Rules.damp(Vector2(1000, 0), cfg.damping, 1.0)
 	var b := Vector2(1000, 0)
-	for i in 60:
+	for i: int in 60:
 		b = Rules.damp(b, cfg.damping, 1.0 / 60.0)
 	_expect(a.is_equal_approx(b), "damping independent of step size")
 
@@ -74,8 +74,8 @@ func _init() -> void:
 
 ## Equipment without the save file: merging, equipping, stats, drop rarity odds.
 func _armory_tests() -> void:
-	var Armory = load("res://scripts/armory.gd")
-	var a = Armory.new()
+	const Armory := preload("res://scripts/armory.gd")
+	var a := Armory.new()
 	a.add(&"goggles", 0, 2)
 	_expect(not a.merge(&"goggles", 0) and a.count(&"goggles", 0) == 2, "two copies cannot merge")
 	a.add(&"goggles", 0)
@@ -102,26 +102,26 @@ func _armory_tests() -> void:
 	var rarities: RefCounted = Armory.rarity_bag()
 	var items: RefCounted = Armory.item_bag()
 	var seen := {}
-	for i in 400:
+	for i: int in 400:
 		var drop: Dictionary = Armory.roll(rng, items, rarities)
 		tally[drop.rarity] += 1
 		if i < Armory.ITEMS.size():
 			seen[drop.id] = true
 	_expect(tally == [300, 80, 18, 2], "rarity bag pays exactly N/R/SR/UR per 200 drops %s" % [tally])
 	_expect(seen.size() == Armory.ITEMS.size(), "item bag hands out every item once before repeating")
-	var LootBag = preload("res://scripts/loot_bag.gd")
-	for p in [0.04, 0.12, 0.3, 0.36, 0.5]:
+	var LootBag: Variant = preload("res://scripts/loot_bag.gd")
+	for p: Variant in [0.04, 0.12, 0.3, 0.36, 0.5]:
 		var bag: RefCounted = LootBag.chance(p)
 		var size: int = bag.counts[true] + bag.counts[false]
 		var hits := 0
-		for i in size * 3:
+		for i: Variant in size * 3:
 			hits += int(bag.draw(rng))
 		_expect(hits == bag.counts[true] * 3 and absf(float(bag.counts[true]) / size - p) <= p * 0.02,
 			"chance bag %.2f: %d/%d per refill, never more" % [p, bag.counts[true], size])
 
 
 func _clock_tests(cfg: CombatConfig) -> void:
-	var clock = Clock.new()
+	var clock := Clock.new()
 	clock.cfg = cfg
 	var dt := 1.0 / 60.0
 	_expect(is_equal_approx(clock.tick(dt), dt), "normal combat time")
@@ -149,10 +149,10 @@ func _clock_tests(cfg: CombatConfig) -> void:
 	clock.aiming = false
 	clock.slow_motion(0.1, 0.1)
 	_expect(is_equal_approx(clock.tick(dt), dt * 0.1), "stronger spin cut-in wins")
-	for i in 8:
+	for i: int in 8:
 		clock.tick(dt)
 	_expect(is_equal_approx(clock.tick(dt), dt * clock.focus_scale), "focus resumes after spin")
-	for i in 30:
+	for i: int in 30:
 		clock.tick(dt)
 	_expect(is_equal_approx(clock.tick(dt), dt), "focus eases back to normal speed")
 	clock.free()

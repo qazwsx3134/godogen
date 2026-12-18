@@ -65,7 +65,7 @@ func refresh() -> void:
 			apply_rarity(button, -1)
 	%EquippedCount.text = "%d/4 已裝備" % eq_count
 
-	for card in %Bag.get_children():
+	for card: Variant in %Bag.get_children():
 		card.queue_free()
 	var total_items := 0
 	for k: String in armory.sorted_keys():
@@ -119,7 +119,7 @@ func _show_selected() -> void:
 
 
 func _refresh_specs() -> void:
-	for child in %StatsGrid.get_children():
+	for child: Variant in %StatsGrid.get_children():
 		child.queue_free()
 	var t_tree: RefCounted = talents if talents else Talents.new()
 	var cur_vals := _compute_spec_values(armory.equipped, t_tree)
@@ -296,7 +296,7 @@ static func apply_rarity(button: Button, rarity: int, is_selected := false) -> v
 		var border_col: Color = Color(0.95, 0.84, 0.52, 1.0) if is_selected else accent
 		var base_bg: Color = Color(0.06, 0.08, 0.07, 0.88) if key < 0 else Color(0.09, 0.11, 0.10, 0.95).lerp(accent, 0.14 if is_selected else 0.10)
 		var styles := {}
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			var box := StyleBoxFlat.new()
 			box.bg_color = base_bg.lightened(0.08) if state.begins_with("hover") else (base_bg.darkened(0.06) if state.ends_with("pressed") else base_bg)
 			box.border_color = border_col.lightened(0.14) if state.begins_with("hover") else border_col
@@ -311,7 +311,7 @@ static func apply_rarity(button: Button, rarity: int, is_selected := false) -> v
 			styles[state] = box
 		_rarity_cache[cache_key] = styles
 	var cached: Dictionary = _rarity_cache[cache_key]
-	for state in cached:
+	for state: String in cached:
 		button.add_theme_stylebox_override(state, cached[state])
 	var bezel_col: Color = Color(0.32, 0.38, 0.35, 0.78) if key < 0 else (Color(0.96, 0.85, 0.52, 1.0) if is_selected else RARITY_ACCENT[key])
 	BezelFrame.attach(button, bezel_col, is_selected, 9.0)

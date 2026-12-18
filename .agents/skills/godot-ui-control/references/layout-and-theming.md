@@ -1,6 +1,10 @@
-# Control layout & theming reference (Godot 4.7)
+# Control layout & theming reference (Godot 4.x)
 
 Depth companion to `godot-ui-control`.
+
+Contents: anchors and offsets · container types · size flags · Theme and StyleBox ·
+focus navigation · offset transforms (4.7+) · touch joystick (4.7+) · HUDs over the game ·
+common signals
 
 ## Anchors and offsets
 

@@ -41,7 +41,7 @@ func _draw() -> void:
 
 	var slots := maxi(max_spares, spares)
 	var rack_x := 18.0 + bar_width + 8.0
-	for i in slots:
+	for i: int in slots:
 		var sx := rack_x + i * 9.0
 		var slot := PackedVector2Array([
 			Vector2(sx + 2.5, 19.0),
@@ -80,7 +80,7 @@ func _draw_segmented_bar(at: Vector2, fraction: float, color: Color, segments: i
 	var fill_w := bar_width * clampf(fraction, 0.0, 1.0)
 	if fill_w > 0.5:
 		draw_rect(Rect2(at + Vector2(1.0, 1.0), Vector2(maxf(fill_w - 2.0, 0.0), h - 2.0)), color)
-	for s in range(1, segments):
+	for s: int in range(1, segments):
 		var tx := at.x + bar_width * (float(s) / float(segments))
 		draw_line(Vector2(tx, at.y + 1.0), Vector2(tx, at.y + h - 1.0), track_color, 1.5)
 	draw_rect(Rect2(at, Vector2(bar_width, h)), frame_color, false, 1.2)

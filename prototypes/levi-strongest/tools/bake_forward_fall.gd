@@ -28,7 +28,7 @@ func _save_fall(player: AnimationPlayer, idle: Animation, direct: bool, file: St
 	var fall := Animation.new()
 	fall.length = 0.62 if direct else 0.92
 	var tracks := {}
-	for i in idle.get_track_count():
+	for i: Variant in idle.get_track_count():
 		var path := idle.track_get_path(i)
 		var bone := rig.find_bone(path.get_subname(0))
 		var type := idle.track_get_type(i)
@@ -36,7 +36,7 @@ func _save_fall(player: AnimationPlayer, idle: Animation, direct: bool, file: St
 			var idx := fall.add_track(type)
 			fall.track_set_path(idx, path)
 			tracks[idx] = bone
-	for frame in FRAMES + 1:
+	for frame: int in FRAMES + 1:
 		player.seek(0.0, true)
 		var t := float(frame) / FRAMES
 		_pose(t, direct)
@@ -69,7 +69,7 @@ func _pose(t: float, direct: bool) -> void:
 	_rotate("pelvis", pitch)
 	_rotate("spine_01", 14.0 * buckle)
 	_rotate("neck_01", -18.0 * buckle)
-	for side in ["l", "r"]:
+	for side: Variant in ["l", "r"]:
 		var leg_angle := 14.0 if side == "l" else -12.0
 		if direct:
 			# Rigid legs pivot over the feet. The arms lag behind the chest.

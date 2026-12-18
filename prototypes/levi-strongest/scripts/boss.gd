@@ -35,7 +35,7 @@ func setup(config: CombatConfig, wave: Node) -> void:
 	cfg = config
 	_attack_left = cfg.boss_attack_interval
 	(shape.shape as CircleShape2D).radius = cfg.boss_body_radius
-	for offset in weak_offsets:
+	for offset: Variant in weak_offsets:
 		parts.append(wave.spawn_at(&"weak", global_position + offset))
 	_wave = wave
 
@@ -74,7 +74,7 @@ func part_killed(titan: Node2D) -> void:
 		_windup_left = 0.0
 		defeated.emit()
 	# A broken part frees itself after its death animation: freed counts as broken.
-	elif titan in parts and phase == 1 and parts.all(func(p) -> bool: return not is_instance_valid(p) or p.dead):
+	elif titan in parts and phase == 1 and parts.all(func(p: Variant) -> bool: return not is_instance_valid(p) or p.dead):
 		phase = 2
 		(shape.shape as CircleShape2D).radius = cfg.boss_kneel_radius
 		nape = _wave.spawn_at(&"nape", global_position + nape_offset)
@@ -99,7 +99,7 @@ func _draw() -> void:
 	# Shadow, shoulders (arms reach toward the arm weak points), body, head.
 	draw_circle(Vector2(0, r * 0.25), r * 1.1, Color(0, 0, 0, 0.3))
 	if phase == 1:
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			draw_line(Vector2(side * r * 0.6, 0), weak_offsets[0 if side < 0 else 1], skin.darkened(0.2), 22.0)
 	draw_circle(Vector2(0, bob), r, skin.darkened(0.25))
 	draw_circle(Vector2(0, bob - r * 0.15), r * 0.6, skin)

@@ -67,7 +67,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_jet.stop()
-	for voice in _players:
+	for voice: Variant in _players:
 		voice.stop()
 
 
@@ -89,7 +89,7 @@ func _air() -> AudioStreamWAV:
 	var bytes := PackedByteArray()
 	bytes.resize(Synth.RATE * 2)
 	var low := 0.0
-	for i in Synth.RATE:
+	for i: Variant in Synth.RATE:
 		var sample := rng.randf_range(-1.0, 1.0)
 		low = lerpf(low, sample, 0.42)
 		bytes.encode_s16(i * 2, int(low * 4100.0))

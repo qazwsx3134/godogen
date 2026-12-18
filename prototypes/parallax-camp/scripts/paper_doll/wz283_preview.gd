@@ -62,7 +62,7 @@ func _load_manifest() -> void:
 	if not FileAccess.file_exists(mpath):
 		available = false
 		return
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(mpath))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(mpath))
 	if not (parsed is Dictionary):
 		available = false
 		return
@@ -71,14 +71,14 @@ func _load_manifest() -> void:
 	for i in order_arr.size():
 		z_order[String(order_arr[i])] = i
 	poses.clear()
-	for p in manifest.get("poses", []):
+	for p: Variant in manifest.get("poses", []):
 		poses.append(String(p))
 	categories = manifest.get("categories", {})
 	available = not order_arr.is_empty()
 
 
 func _pick_defaults() -> void:
-	for cat in ["face", "hair", "top", "bottom", "shoes", "weapon"]:
+	for cat: String in ["face", "hair", "top", "bottom", "shoes", "weapon"]:
 		var list: Array = categories.get(cat, [])
 		if not list.is_empty():
 			equipped[cat] = int(list[0].id)
@@ -107,7 +107,7 @@ func _get_item(item_id: int) -> Dictionary:
 	var path := ProjectSettings.globalize_path("%s/items/%d.json" % [LOCAL_DIR, item_id])
 	if not FileAccess.file_exists(path):
 		return {}
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if parsed is Dictionary:
 		_item_cache[item_id] = parsed
 		return parsed
@@ -133,11 +133,11 @@ func _frames_for(item: Dictionary, pose: String, cat: String) -> Array:
 	if frames.has(pose):
 		return frames[pose]
 	if cat == "face":
-		for fb in ["default", "blink/0", "smile/0"]:
+		for fb: String in ["default", "blink/0", "smile/0"]:
 			if frames.has(fb):
 				return frames[fb]
 	if cat in ["hair", "hat", "head"]:
-		for fb in ["stand1/0", "default"]:
+		for fb: String in ["stand1/0", "default"]:
 			if frames.has(fb):
 				return frames[fb]
 	return []
@@ -158,7 +158,7 @@ func rebuild() -> void:
 
 	var raw_parts: Array[Dictionary] = []
 	var order_cats := ["body", "head", "face", "hair", "hat", "overall", "top", "bottom", "shoes", "weapon"]
-	for cat in order_cats:
+	for cat: String in order_cats:
 		if cat == "face" and is_back_pose:
 			continue
 		if cat in ["top", "bottom"] and int(equipped.overall) > 0:
@@ -172,7 +172,7 @@ func rebuild() -> void:
 		var f_list := _frames_for(item, current_pose, cat)
 		var rects: Array = item.get("rects", [])
 		var sheets: Array = item.get("sheets", [])
-		for f in f_list:
+		for f: Variant in f_list:
 			var pname := String(f.get("name", ""))
 			if cat == "hair" and suppress_top_hair and pname == "hairOverHead":
 				continue
@@ -211,7 +211,7 @@ func rebuild() -> void:
 			if p.placed:
 				continue
 			var pmap: Dictionary = p.map
-			for anchor_key in pmap:
+			for anchor_key: Variant in pmap:
 				if _resolved_anchors.has(anchor_key):
 					var av: Dictionary = pmap[anchor_key]
 					p.pos = _resolved_anchors[anchor_key] - Vector2(float(av.x), float(av.y))
@@ -235,7 +235,7 @@ func rebuild() -> void:
 
 func _register_anchors(p: Dictionary) -> void:
 	var pmap: Dictionary = p.map
-	for anchor_key in pmap:
+	for anchor_key: Variant in pmap:
 		if not _resolved_anchors.has(anchor_key):
 			var av: Dictionary = pmap[anchor_key]
 			_resolved_anchors[anchor_key] = p.pos + Vector2(float(av.x), float(av.y))
@@ -280,7 +280,7 @@ func _draw() -> void:
 			"navel": Color(1.0, 0.55, 0.2),
 			"hand": Color(1.0, 0.25, 0.35),
 		}
-		for k in colors:
+		for k: Variant in colors:
 			if _resolved_anchors.has(k):
 				_cross(_resolved_anchors[k], colors[k], 3.0)
 
