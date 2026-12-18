@@ -3,6 +3,8 @@ extends "res://addons/proto_kit/test_kit.gd"
 ## godot --headless --script res://tests/test_idle_sim.gd
 
 const Sim = preload("res://scripts/idle_sim.gd")
+const Journal = preload("res://scripts/sim/field_journal.gd")
+const Rarity = preload("res://scripts/sim/gear_rarity.gd")
 const Combo := preload("res://scripts/combat/combo_scheduler.gd")
 const Move := preload("res://scripts/combat/skill_resource.gd")
 
@@ -21,12 +23,116 @@ func _run() -> void:
 	_test_settlement_basics()
 	_test_closed_form_matches_per_kill()
 	_test_death_and_potions()
+	_test_guardian_journal()
+	_test_rarity_affixes_and_smelting()
 	var started := Time.get_ticks_usec()
 	var day := Sim.settle(Sim.new_save(5, 0.0), 86400.0, 86400.0)
 	var ms := (Time.get_ticks_usec() - started) / 1000.0
 	print("24 h settle: %.2f ms, %d kills, lv %d" % [ms, day.kills, 1 + day.levels])
 	_expect(ms < 50.0, "24 h settles in under 50 ms (cost follows levels, not hits)")
 	_finish("IDLE SIM L1")
+
+
+func _test_guardian_journal() -> void:
+	var s := Sim.new_save(71, 0.0)
+	var b := Journal.book(s)
+	b.charge.trail = 99
+	_expect(not Journal.can_summon_boss(s, "trail"), "guardian rejects 99 charge")
+	b.charge.trail = 200
+	_expect(Journal.spend_boss_charge(s, "trail") and b.charge.trail == 100 and b.trail_retry,
+		"guardian pays the first 100 and opens retry")
+	_expect(Journal.spend_boss_charge(s, "trail") and b.charge.trail == 100,
+		"guardian retry does not spend remaining charge")
+	Journal.record_boss_win(s, "trail")
+	_expect(not b.trail_retry and Journal.boss_summon_cost(s, "trail") == Journal.CHARGE,
+		"guardian first win clears retry and restores its charge cost")
+	var old := Sim.new_save(72, 0.0)
+	old.erase("journal")
+	_expect(Sim.migrate(old) and not Journal.book(old).trail_retry, "old save gets a false retry field")
+
+
+func _test_rarity_affixes_and_smelting() -> void:
+	var shop_sword := Sim.new_gear("iron_sword")
+	_expect(shop_sword.rarity == "common" and shop_sword.affixes.is_empty() and shop_sword.trait == "",
+		"shop gear is always common with no affixes")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	var seen := {}
+	for i in 600:
+		var g := Sim.new_gear("steel_blade", rng)
+		seen[g.rarity] = seen.get(g.rarity, 0) + 1
+		_expect(g.affixes.size() == int(Rarity.tier_info(g.rarity).affixes), "affix count matches tier")
+		if g.rarity == "legendary":
+			_expect(g.trait in Rarity.TRAIT_KEYS, "legendary gear rolls a valid unique trait")
+	_expect(seen.get("common", 0) > 200 and seen.get("uncommon", 0) > 100 and seen.get("rare", 0) > 30
+		and seen.get("epic", 0) > 5 and seen.get("legendary", 0) >= 1,
+		"normal drops cover all five rarity tiers: %s" % str(seen))
+	for i in 40:
+		var bg := Sim.new_gear("warden_crown", rng, true)
+		_expect(bg.rarity in ["rare", "epic", "legendary"], "boss drops guarantee rare or higher")
+
+	# Affixes & legendary traits affect both live stats and closed-form kill_rate.
+	var base := Sim.new_save(99, 0.0)
+	base.lv = 12
+	base.str = 35
+	base.equip.weapon = Sim.new_gear("steel_blade")
+	var boosted := base.duplicate(true)
+	boosted.equip.weapon = {"id": "steel_blade", "slots": 7, "ups": 0, "plus": 0, "stat": 32,
+		"rarity": "legendary",
+		"affixes": [{"stat": "watk", "val": 6}, {"stat": "crit", "val": 10}, {"stat": "crit_dmg", "val": 20}],
+		"trait": "starfall_finisher"}
+	_expect(Sim.watk(boosted) == Sim.watk(base) + 6.0, "weapon watk affix adds to watk")
+	_expect(is_equal_approx(Sim.crit_chance(boosted), Sim.crit_chance(base) + 0.10), "crit affix adds to crit chance")
+	_expect(is_equal_approx(Sim.crit_mult(boosted), Sim.CRIT_MULT + 0.20), "crit_dmg affix adds to crit mult")
+	_expect(Sim.kill_rate(boosted, "mushwood").rate > Sim.kill_rate(base, "mushwood").rate,
+		"affixed legendary weapon increases closed-form kill rate")
+
+	# Smelting: single, bulk (respects locked & rare+), auto-smelt, and stardust enhance.
+	var s := Sim.new_save(101, 0.0)
+	s.lv = 10
+	s.equip.weapon = Sim.new_gear("steel_blade")
+	var w_common := Sim.new_gear("wood_sword")
+	var w_uncommon := Sim.new_gear("iron_sword")
+	w_uncommon.rarity = "uncommon"
+	var w_locked := Sim.new_gear("wood_sword")
+	w_locked.locked = true
+	var w_rare := Sim.new_gear("iron_sword")
+	w_rare.rarity = "rare"
+	s.gear = [w_common, w_uncommon, w_locked, w_rare]
+	var bulk := Sim.smelt_common_uncommon(s)
+	_expect(bulk.count == 2 and bulk.stardust == 4 and s.stardust == 4 and s.gear.size() == 2,
+		"bulk smelt dismantles unlocked common/uncommon only and grants stardust")
+	_expect(Sim.smelt_gear(s, 0).is_empty(), "locked gear cannot be smelted")
+
+	# Auto-smelt weak common/uncommon drops on pickup, keep rare drops.
+	s.auto_smelt = true
+	var weak_drop := Sim.new_gear("wood_sword")
+	weak_drop.rarity = "uncommon"
+	var rare_drop := Sim.new_gear("cloth_cap")
+	rare_drop.rarity = "rare"
+	var res := Sim.gain(s, {"xp": 0, "meso": 0, "items": {"wood_sword": 1, "cloth_cap": 1}, "gear": [weak_drop, rare_drop]})
+	_expect(res.smelted == 1 and res.stardust == 3 and s.stardust == 7, "auto-smelt melts weak uncommon drop into stardust")
+	_expect(s.equip.has("hat") and s.equip.hat.rarity == "rare", "auto-smelt still equips upgrades")
+
+	# Stardust guaranteed enhancement.
+	s.stardust = Rarity.STARDUST_ENHANCE_COST
+	var prev_power := Sim.gear_power(s.equip.weapon)
+	var prev_slots: int = s.equip.weapon.slots
+	_expect(Sim.stardust_enhance(s, "weapon") == "success" and s.stardust == 0
+		and Sim.gear_power(s.equip.weapon) == prev_power + Rarity.STARDUST_ENHANCE_PLUS
+		and s.equip.weapon.slots == prev_slots - 1,
+		"stardust enhance spends dust and one slot for guaranteed +2")
+
+	# Legacy v8 save without rarity/stardust fields migrates cleanly.
+	var legacy := Sim.new_save(102, 0.0)
+	legacy.erase("stardust")
+	legacy.erase("auto_smelt")
+	legacy.equip.weapon.erase("rarity")
+	legacy.equip.weapon.erase("affixes")
+	legacy.equip.weapon.erase("trait")
+	_expect(Sim.migrate(legacy) and legacy.stardust == 0 and not legacy.auto_smelt
+		and legacy.equip.weapon.rarity == "common" and legacy.equip.weapon.affixes is Array,
+		"legacy v8 save normalizes rarity and stardust fields")
 
 
 func _test_formulas_and_growth() -> void:
@@ -148,7 +254,7 @@ func _test_ranged_and_cleave() -> void:
 		Sim.secondary_hits(s, "blue_snail", result.skill, rng)
 		_expect(result.skill == s.main and s.mp == mp, "secondary target shares the cast MP cost")
 		if job == "warrior":
-			_expect(Sim.max_targets(result.skill) == 3, "cleave caps targets at three")
+			_expect(Sim.max_targets(result.skill) == 6, "cleave caps targets at six")
 			s.lv = 30
 			Sim.advance(s, "fighter")
 			s.main = "twin_slash"

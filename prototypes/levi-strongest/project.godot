@@ -30,20 +30,6 @@ window/handheld/orientation=1
 
 theme/custom="res://assets/ui/theme.tres"
 
-[layer_names]
-
-2d_physics/layer_1="WorldSolid"
-2d_physics/layer_2="PlayerBody"
-2d_physics/layer_3="EnemyHurtbox"
-2d_physics/layer_4="EnemySolid"
-
-[rendering]
-
-textures/canvas_textures/default_texture_filter=0
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.08, 0.09, 0.08, 1)
-
 [input]
 
 ui_accept={
@@ -60,3 +46,17 @@ ui_cancel={
 , Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":1,"pressure":0.0,"pressed":false,"script":null)
 ]
 }
+
+[layer_names]
+
+2d_physics/layer_1="WorldSolid"
+2d_physics/layer_2="PlayerBody"
+2d_physics/layer_3="EnemyHurtbox"
+2d_physics/layer_4="EnemySolid"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.08, 0.09, 0.08, 1)

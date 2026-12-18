@@ -12,6 +12,72 @@
 [ext_resource type="Texture2D" path="res://assets/art/icons/battle.png" id="10_rtbv5"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/talents.png" id="11_qrwm6"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/settings.png" id="12_0vypl"]
+[ext_resource type="Script" path="res://scripts/tactical_button.gd" id="13_tbtn"]
+
+[sub_resource type="Gradient" id="Gradient_vignette"]
+offsets = PackedFloat32Array(0, 0.25, 0.72, 1)
+colors = PackedColorArray(0.03, 0.04, 0.04, 0.92, 0.03, 0.04, 0.04, 0.42, 0.03, 0.04, 0.04, 0.56, 0.02, 0.03, 0.03, 0.96)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vignette"]
+gradient = SubResource("Gradient_vignette")
+width = 64
+height = 256
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
+bg_color = Color(0.05, 0.07, 0.06, 0.88)
+border_width_bottom = 1
+border_color = Color(0.68, 0.58, 0.36, 0.75)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_poster"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.07, 0.09, 0.08, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.76, 0.64, 0.38, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 1
+shadow_color = Color(0, 0, 0, 0.68)
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_arrow"]
+bg_color = Color(0.06, 0.08, 0.07, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.50, 0.33, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start"]
+bg_color = Color(0.15, 0.28, 0.20, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.84, 0.72, 0.44, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 1
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
 
 [node name="Hub" type="Control" unique_id=1696275445]
 layout_mode = 3
@@ -24,11 +90,11 @@ script = ExtResource("1_s6eg2")
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.07, 0.09, 0.18, 1)
+color = Color(0.05, 0.07, 0.06, 1)
 
 [node name="Backdrop" type="TextureRect" parent="." unique_id=1303189365]
 unique_name_in_owner = true
-modulate = Color(0.45, 0.48, 0.6, 1)
+modulate = Color(0.55, 0.58, 0.56, 1)
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -36,13 +102,29 @@ texture = ExtResource("2_glsmu")
 expand_mode = 1
 stretch_mode = 6
 
+[node name="Vignette" type="TextureRect" parent="." unique_id=1303189366]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_vignette")
+expand_mode = 1
+
+[node name="TopBarBg" type="Panel" parent="." unique_id=1044754779]
+layout_mode = 0
+anchor_right = 1.0
+offset_bottom = 80.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
+
 [node name="TopBar" type="MarginContainer" parent="." unique_id=1044754780]
 layout_mode = 0
 anchor_right = 1.0
-offset_bottom = 84.0
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
+offset_bottom = 80.0
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
 
 [node name="Row" type="HBoxContainer" parent="TopBar" unique_id=207960392]
 layout_mode = 2
@@ -64,9 +146,9 @@ theme_override_constants/separation = 2
 [node name="LevelLabel" type="Label" parent="TopBar/Row/LevelBox" unique_id=131432212]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 24
-text = "Lv 1"
+theme_override_colors/font_color = Color(0.84, 0.74, 0.49, 1)
+theme_override_font_sizes/font_size = 20
+text = "LV.01"
 vertical_alignment = 1
 
 [node name="ExpBar" type="ProgressBar" parent="TopBar/Row/LevelBox" unique_id=49037921]
@@ -110,8 +192,8 @@ vertical_alignment = 1
 [node name="StaminaTimer" type="Label" parent="TopBar/Row/StaminaPill/Row/Stamina" unique_id=1257275067]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.72, 0.84, 0.82, 1)
+theme_override_font_sizes/font_size = 13
 vertical_alignment = 1
 
 [node name="Pages" type="Control" parent="." unique_id=598461050]
@@ -137,8 +219,8 @@ alignment = 1
 
 [node name="Title" type="Label" parent="Pages/ShopPage/Panel/Column" unique_id=369528150]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.84, 0.74, 0.49, 1)
+theme_override_font_sizes/font_size = 30
 text = "商店"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -175,8 +257,8 @@ alignment = 1
 
 [node name="Title" type="Label" parent="Pages/SettingsPage/Panel/Column" unique_id=1528272392]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.84, 0.74, 0.49, 1)
+theme_override_font_sizes/font_size = 30
 text = "設定"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -220,9 +302,9 @@ theme_override_constants/separation = 14
 [node name="ChapterName" type="Label" parent="Pages/ChapterPage/Box" unique_id=2098880450]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.92, 0.85, 0.64, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 30
 text = "第 1 章"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -234,19 +316,21 @@ alignment = 1
 
 [node name="PrevButton" type="Button" parent="Pages/ChapterPage/Box/Nav" unique_id=849018886]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 90)
+custom_minimum_size = Vector2(44, 112)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 28
-text = "<"
+theme_override_styles/normal = SubResource("StyleBoxFlat_arrow")
+theme_override_font_sizes/font_size = 24
+text = "‹"
+script = ExtResource("13_tbtn")
 
 [node name="Card" type="PanelContainer" parent="Pages/ChapterPage/Box/Nav" unique_id=752039038]
 layout_mode = 2
-theme_type_variation = &"CardPanel"
+theme_override_styles/panel = SubResource("StyleBoxFlat_poster")
 
 [node name="ChapterArt" type="TextureRect" parent="Pages/ChapterPage/Box/Nav/Card" unique_id=1004255801]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 420)
+custom_minimum_size = Vector2(326, 444)
 layout_mode = 2
 texture = ExtResource("2_glsmu")
 expand_mode = 1
@@ -266,32 +350,37 @@ stretch_mode = 5
 
 [node name="NextButton" type="Button" parent="Pages/ChapterPage/Box/Nav" unique_id=582321479]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 90)
+custom_minimum_size = Vector2(44, 112)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 28
-text = ">"
+theme_override_styles/normal = SubResource("StyleBoxFlat_arrow")
+theme_override_font_sizes/font_size = 24
+text = "›"
+script = ExtResource("13_tbtn")
 
 [node name="BestLabel" type="Label" parent="Pages/ChapterPage/Box" unique_id=317072681]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.82, 0.85, 0.82, 1)
+theme_override_font_sizes/font_size = 18
 text = "還沒挑戰過"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="StartButton" type="Button" parent="Pages/ChapterPage/Box" unique_id=866614110]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 88)
+custom_minimum_size = Vector2(334, 76)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"PrimaryButton"
-theme_override_constants/icon_max_width = 44
-theme_override_font_sizes/font_size = 38
-text = "開始　5"
+theme_override_styles/normal = SubResource("StyleBoxFlat_start")
+theme_override_constants/icon_max_width = 36
+theme_override_font_sizes/font_size = 30
+text = "出擊　5"
 icon = ExtResource("4_3q32m")
 icon_alignment = 2
 expand_icon = true
+script = ExtResource("13_tbtn")
 
 [node name="BottomBar" type="HBoxContainer" parent="." unique_id=1945241225]
 layout_mode = 0

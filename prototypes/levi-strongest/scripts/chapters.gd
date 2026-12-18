@@ -5,8 +5,8 @@ extends RefCounted
 
 const CHAPTERS := [
 	{"name": "第 1 章　牆外草原", "stages": 10, "hp_scale": 1.0, "extra": 0},
-	{"name": "第 2 章　巨木之森", "stages": 10, "hp_scale": 1.4, "extra": 2, "field_scale": 2.0, "bumpers": 24, "arena": preload("res://scenes/giant_forest.tscn")},
-	{"name": "第 3 章　瑪利亞之牆奪還戰", "stages": 10, "hp_scale": 1.7, "extra": 3, "field_scale": 2.0, "bumpers": 36, "arena": preload("res://scenes/maria.tscn")},
+	{"name": "第 2 章　巨木之森", "stages": 10, "hp_scale": 1.4, "extra": 2, "field_scale": 2.0, "arena": preload("res://scenes/giant_forest.tscn")},
+	{"name": "第 3 章　瑪利亞之牆奪還戰", "stages": 10, "hp_scale": 1.7, "extra": 3, "field_scale": 2.0, "arena": preload("res://scenes/maria.tscn")},
 ]
 # Each approach opens with a pair on the same shot ray, then bends around
 # a trunk or into a side street. Entries run from the south to the gate.
@@ -15,10 +15,10 @@ const FOREST := [
 	[Vector2(390, 1520), Vector2(240, 1280), Vector2(270, 1000), Vector2(170, 630), Vector2(240, 315)],
 	[Vector2(735, 1540), Vector2(930, 1320), Vector2(810, 1080), Vector2(735, 690), Vector2(845, 370)],
 ]
-const STREETS := [
-	[Vector2(540, 1530), Vector2(540, 1300), Vector2(540, 960), Vector2(540, 600), Vector2(540, 225)],
-	[Vector2(355, 1470), Vector2(170, 1180), Vector2(205, 880), Vector2(250, 545), Vector2(210, 235)],
-	[Vector2(725, 1470), Vector2(910, 1180), Vector2(875, 880), Vector2(830, 545), Vector2(870, 235)],
+const STREETS := [  # the main street and the two lanes of scenes/maria.tscn (tools/maria_layout.gd keeps houses off them)
+	[Vector2(524, 1528), Vector2(508, 1296), Vector2(578, 940), Vector2(546, 660), Vector2(526, 240)],
+	[Vector2(444, 1568), Vector2(348, 1376), Vector2(220, 920), Vector2(260, 600), Vector2(212, 216)],
+	[Vector2(652, 1568), Vector2(764, 1376), Vector2(876, 1000), Vector2(836, 600), Vector2(796, 200)],
 ]
 # Front pair, second pair, far flank. Rotate the opening after each encounter.
 const APPROACHES := [[0,1,2], [1,0,2], [2,0,1], [1,2,0], [0,2,1],
@@ -71,6 +71,10 @@ static func stage(chapter: int, stage_no: int) -> WaveDefinition:
 				w.formation.append(lanes[lane][depth])
 		for lane in order:
 			w.formation.append(lanes[lane][4])
+		if chapter == 1 and stage_no == 1:
+			# The third cut requires a right turn around the centre trunk.
+			w.relay_trial = true
+			w.formation[2] = Vector2(650, 950)
 		# Leave a quiet flank after the elite and before each angel.
 		if stage_no in [2, 6, 7]:
 			w.initial = 4

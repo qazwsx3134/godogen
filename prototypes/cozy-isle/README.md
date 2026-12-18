@@ -38,6 +38,7 @@
 | 圍籬快速延長 | 選中任一格木造圍籬 → 點擊四周相鄰空位浮出的綠色 **`[＋]`** 圓鈕即可連續延長 | 同左 |
 | 調整樹木高度 | 選中松木 → 點物件上方泡泡內的 **`−` / `＋`**（`0.6×～2.2×`）即時伸縮並隨確認存檔 | 同左 |
 | 反悔與清空 | 點右上「復原」（最多 10 步）；在「島嶼」選「清空建築」 會彈二次確認且可撤銷 | 同左 |
+| 收藏與擴島 | 在「島嶼」開啟收藏冊，依局部提示完成景觀。首筆獎勵支付一次擴島，擴島後可在新增土地建造 | 同左 |
 | 開發與樣板調參 | 按 `F1` 開啟共用開發面板（調 FOV/Pitch/DoF、逐項開關陰影/燈光、一鍵載入兩組構圖樣板與壓測盤面） | debug + `developer` 匯出可用 |
 
 建造入口維持底部單一按鈕；展開後先進入分類列（全部／居所／自然／設施／地標），再在可捲動卡片格選擇建築。鍵盤／手把可用方向鍵在分類與卡片間移動，`Esc` 先退回分類焦點、再退回島面；滑鼠與觸控仍可直接點卡片或按住拖到島上。分類列只在建造抽屜開啟時出現，不增加常駐按鈕。
@@ -55,6 +56,9 @@ Godot_v4.7-stable_win64.exe --path prototypes/cozy-isle
 
 # 執行 L2 自動化測試（含旋轉換算、手勢不變性、挪位/Undo、存檔隔離與 16 盞真光源上限）
 Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --script res://tests/test_island_poc.gd
+
+# 收藏、舊存檔、Album 可見提示、擴島交易與 AtomicFile 重試
+Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --script res://tests/test_collection.gd
 ```
 
 ## 可編輯場景與調整入口
@@ -71,7 +75,7 @@ Godot_v4.7-stable_win64_console.exe --headless --path prototypes/cozy-isle --scr
 | `scenes/buildings/hillside_home.tscn`、`island_inn.tscn`、`windmill.tscn` | Quaternius 村屋、旅店與風車模型；可在 Godot 編輯器直接移動模型與調整材質 |
 | `scenes/buildings/garden_pavilion.tscn` | 溪畔涼亭，組合涼亭、石井與木椅 |
 | `scenes/buildings/ancient_grove.tscn` | Tree_1／Tree_5 雙層樹冠地標 |
-| `scenes/hud.tscn`、`scenes/building_card.tscn` | TopLeftBar 的自轉與時段、IslandMenu 的島嶼操作、BottomActionBar 的建造與地形、清空二次確認 `ClearModal` |
+| `scenes/hud.tscn`、`scenes/album.tscn`、`scenes/collection_entry.tscn`、`scenes/building_card.tscn` | TopLeftBar 的自轉與時段、IslandMenu 的島嶼操作與收藏冊入口、Album／Entry 的收藏提示、BottomActionBar 的建造與地形、清空二次確認 `ClearModal` |
 
 > 註：`tools/build_scenes.gd` 與 `tools/assemble_kit_buildings.gd`（讀取 `data/building_recipes.json`）僅為製作工具；所有 `.tscn` 產出後即為標準可編輯來源檔，可直接於 Godot 3D 編輯器拖拉零件微調，遊戲執行與測試不會覆寫它們。
 

@@ -1,7 +1,7 @@
 extends Node2D
 ## RunDirector (spec §4.2): the only authority for run transitions. One run = one chapter of small stages ending in a
 ## boss (docs/chapter-flow.md, modelled on Archero's flow): clear a stage -> bank its EXP (level-ups offer three run
-## skills; stages 2 and 7 add the angel) -> the gate opens at the top -> fly into it for the next stage. Death offers
+## skills; stages 2 and 7 add the angel) -> advance automatically after the last choice. Death offers
 ## one free revive. The results screen returns to the hub (scenes/hub.tscn), which owns stamina, talents and gear.
 ## Tick order: clock -> bumpers -> titans -> boss -> Levi -> pickups -> end-of-tick evaluation.
 
@@ -18,13 +18,14 @@ const BumperScene = preload("res://scenes/bumper.tscn")
 const HUB := "res://scenes/hub.tscn"
 const Look = preload("res://scripts/look.gd")
 const Icons = preload("res://scripts/icons.gd")
+const LootBag = preload("res://scripts/loot_bag.gd")
 ## Chance that a kill drops a gear crate, by titan kind.
 const GEAR_DROP_CHANCE := {&"normal": 0.04, &"abnormal": 0.12, &"armored": 0.3}
 ## Run EXP per kill, banked when the stage is cleared.
 const KILL_EXP := {&"normal": 1, &"abnormal": 2, &"armored": 3}
 const RESULTS_DELAY := 1.4  # real seconds of "討伐！" / "陣亡" before the results
 
-enum Run { READY, STAGE_ACTIVE, STAGE_CLEAR, SKILL_CHOICE, REVIVE, PAUSED, VICTORY, DEFEAT }
+enum Run { READY, STAGE_ACTIVE, STAGE_CLEAR, SKILL_CHOICE, REVIVE, PAUSED, VICTORY, DEFEAT, COLLECTING }
 
 ## Set by the hub before changing scene.
 static var chapter := 0
@@ -38,6 +39,10 @@ static var view_3d := true
 @export var playfield := Rect2(0, 0, 540, 960)
 @export var run_seed := 0  ## 0 = random per run
 
+@export_range(0.1, 1.5, 0.05) var stage_transition_seconds := 0.45
+var _sweep_time := 0.0
+var _chime_left := 0.0
+var _transition_left := 0.0
 var state := Run.READY
 var stage := 0
 var hp := 5
@@ -52,6 +57,7 @@ var stage_exp := 0
 var gear_found := 0
 var run_time := 0.0
 var rng := RandomNumberGenerator.new()
+var _bags := {}  # "drop:titan kind" -> LootBag, rebuilt when its chance changes
 
 var _paused_from := Run.STAGE_ACTIVE
 var _choices_left := 0
@@ -85,7 +91,7 @@ func _ready() -> void:
 		var arena := layout.instantiate() as Node3D
 		%View3D.add_child(arena)
 		$Walls.set_meta(&"boundary_only", arena.name == &"GiantForest")
-		var bumper_count := int(chapter_data.get("bumpers", bumpers.get_child_count()))
+		var bumper_count := arena.get_children().filter(func(n: Node) -> bool: return n is Marker3D and n.name.begins_with("Anchor")).size()
 		while bumpers.get_child_count() < bumper_count:
 			bumpers.add_child(BumperScene.instantiate())
 		for i in bumpers.get_child_count():
@@ -95,8 +101,14 @@ func _ready() -> void:
 				var bumper := bumpers.get_child(i) as StaticBody2D
 				bumper.position = playfield.get_center() + Vector2(anchor_position.x, anchor_position.z) * Look.PX_PER_M
 				var bumper_shape := bumper.get_node("Shape") as CollisionShape2D
-				bumper_shape.shape = bumper_shape.shape.duplicate()
-				(bumper_shape.shape as CircleShape2D).radius = float(anchor.get_meta(&"radius_px", 22.0))
+				if anchor.has_meta(&"size_px"):  # building: a rectangle over the whole footprint, hollow ground floor or not
+					var box := RectangleShape2D.new()
+					box.size = anchor.get_meta(&"size_px")
+					bumper_shape.shape = box
+					bumper.rotation = -anchor.global_rotation.y
+				else:
+					bumper_shape.shape = bumper_shape.shape.duplicate()
+					(bumper_shape.shape as CircleShape2D).radius = float(anchor.get_meta(&"radius_px", 22.0))
 				bumper.set_meta(&"building_obstacle", bool(anchor.get_meta(&"building_obstacle", false)))
 	_spawn_point = player.global_position
 	wave.cfg = config
@@ -110,6 +122,8 @@ func _ready() -> void:
 	player.set_enabled(false)
 	player.enemy_killed.connect(_on_enemy_killed)
 	feedback.setup(config, clock, player, wave, %Fx, %HitFx, %Sfx, %Camera)
+	player.relay.window_changed.connect(_on_relay_window)
+	player.relay.extended.connect(feedback.relay_extended)
 	_setup_view()
 	hud.pause_pressed.connect(set_paused.bind(true))
 	hud.resume_pressed.connect(set_paused.bind(false))
@@ -201,7 +215,16 @@ func _toggle_view() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state != Run.STAGE_ACTIVE and state != Run.STAGE_CLEAR:
+	if state == Run.COLLECTING:
+		_tick_sweep(delta)
+		return
+	if state == Run.STAGE_CLEAR:
+		_transition_left -= delta
+		if _transition_left <= 0.0:
+			feedback.sfx.play(&"transition")
+			_start_stage(stage + 1)
+		return
+	if state != Run.STAGE_ACTIVE:
 		return
 	var dt: float = clock.tick(delta)
 	run_time += dt
@@ -212,11 +235,14 @@ func _physics_process(delta: float) -> void:
 	if boss:
 		boss.tick(dt, player.global_position)
 	player.step(dt)
-	_collect_pickups(state == Run.STAGE_CLEAR)
+	_evaluate()
 	if state == Run.STAGE_ACTIVE:
-		_evaluate()
-	elif gate.zone().has_point(player.global_position):
-		_start_stage(stage + 1)
+		var reach := config.pickup_radius + config.body_radius
+		for p in pickups.get_children():
+			if p.kind == &"gear" or p.is_queued_for_deletion() or p._t < p.grace:
+				continue
+			if p.position.distance_to(player.global_position) <= reach:
+				_take(p)
 
 
 func _process(delta: float) -> void:
@@ -275,7 +301,8 @@ func _start_stage(number: int) -> void:
 		boss = null
 	player.reset_to(_spawn_point)
 	feedback.clear_cables()
-	wave.start(Chapters.stage(chapter, number), rng.randi(), _spawn_point)
+	var encounter := Chapters.stage(chapter, number)
+	wave.start(encounter, rng.randi(), _spawn_point)
 	var is_boss := Chapters.is_boss(chapter, number)
 	if is_boss:
 		boss = BossScene.instantiate()
@@ -284,30 +311,89 @@ func _start_stage(number: int) -> void:
 		%Titans.get_parent().move_child(boss, %Titans.get_index())  # drawn under its weak points
 		boss.setup(config, wave)
 		boss.attack_struck.connect(_on_boss_attack)
+		boss.windup.connect(func(): feedback.sfx.play(&"boss_warn"))
 		boss.phase_changed.connect(func(_phase: int) -> void:
+			feedback.sfx.play(&"boss_phase")
 			feedback.big_moment(boss.global_position)
 			hud.show_banner("弱點全破！斬後頸！", 1.6))
 	state = Run.STAGE_ACTIVE
 	player.set_enabled(true)
 	hud.show_stage("%s　%d／%d" % [Chapters.chapter_name(chapter), number, stage_total()])
-	hud.show_banner("BOSS" if is_boss else ("精英關" if number == Chapters.ELITE_STAGE else "第 %d 關" % number), 1.2)
+	if encounter.relay_trial:
+		hud.show_banner("直飛穿兩隻，再改線", 2.4)
+	else:
+		hud.show_banner("BOSS" if is_boss else ("精英關" if number == Chapters.ELITE_STAGE else "第 %d 關" % number), 1.2)
+
+
+func _on_relay_window(open: bool) -> void:
+	feedback.relay_active = open
+	# The forest drill introduces the offset target after the straight pair.
+	var first_pass: bool = wave.relay_target_id >= 0 and player.shot_kills == 1
+	hud.show_relay_hint(open, first_pass)
+	clock.focus_left = clock.focus_seconds if open else 0.0
 
 
 ## End of tick: zero HP wins over a clear decided in the same tick (spec §4.2).
 func _evaluate() -> void:
+	if state != Run.STAGE_ACTIVE:
+		return
 	if hp <= 0:
 		if revived:
 			_finish(Run.DEFEAT, "陣亡")
 		else:
 			_offer_revive()
 	elif boss and boss.is_defeated:
-		_finish(Run.VICTORY, "討伐！")
+		_drop(&"gear", boss.global_position, _roll_gear())
+		_begin_sweep()
 	elif boss == null and wave.cleared():
+		_begin_sweep()
+
+
+func _begin_sweep() -> void:
+	_sweep_time = 0.0
+	_chime_left = 0.0
+	var count := 0
+	for p in pickups.get_children():
+		if p.is_queued_for_deletion():
+			continue
+		p.start = p.position
+		p.delay = minf(0.58, 0.18 + count * 0.075)
+		count += 1
+	if count == 0:
 		_stage_cleared()
+		return
+	state = Run.COLLECTING
+	player.force_stop()
+	player.set_enabled(false)
+	feedback.clear_cables()
+	feedback.sfx.play(&"magnet")
+
+
+func _tick_sweep(delta: float) -> void:
+	if _chime_left > 0.0:
+		_chime_left -= delta
+		if _chime_left <= 0.0:
+			if boss:
+				_finish(Run.VICTORY, "討伐！")
+			else:
+				_stage_cleared()
+		return
+	_sweep_time += delta
+	var in_flight := false
+	for p in pickups.get_children():
+		if p.is_queued_for_deletion():
+			continue
+		if p.pull(_sweep_time, player.global_position):
+			_take(p)
+		else:
+			in_flight = true
+	if not in_flight:
+		feedback.sfx.play(&"collected", 0.0)
+		_chime_left = maxf(0.26, feedback.sfx.stream_for(&"collected").get_length())
+
 
 
 func _stage_cleared() -> void:
-	_collect_pickups(true)
 	_choices_left = build.run.add_exp(stage_exp)
 	stage_exp = 0
 	_angel = stage in Chapters.ANGEL_STAGES
@@ -316,7 +402,7 @@ func _stage_cleared() -> void:
 	_next_prompt()
 
 
-## After a clear: one three-choice per run level gained, then the angel, then the gate.
+## After a clear: one three-choice per run level gained, then the angel, then automatic progression.
 func _next_prompt() -> void:
 	var cards: Array = []
 	var header := ""
@@ -332,10 +418,11 @@ func _next_prompt() -> void:
 	if cards.is_empty():
 		state = Run.STAGE_CLEAR
 		clock.paused = false
-		player.set_enabled(true)
-		gate.show()
-		player.exit_zone = gate.zone()
-		hud.show_banner("把兵長射進上方的門", 1.6)
+		player.force_stop()
+		player.set_enabled(false)
+		feedback.clear_cables()
+		_transition_left = stage_transition_seconds
+		hud.show_banner("第 %d 關完成" % stage, stage_transition_seconds)
 		return
 	state = Run.SKILL_CHOICE
 	clock.paused = true
@@ -354,6 +441,7 @@ func _cards(ids: Array) -> Array:
 func _on_choice(id: String) -> void:
 	if state != Run.SKILL_CHOICE:
 		return
+	feedback.sfx.play(&"unlock")
 	if id == "angel_heal":
 		hp = mini(hp + config.angel_heal, max_hp())
 	elif build.run.pick(id):
@@ -377,6 +465,7 @@ func _offer_revive() -> void:
 func _revive() -> void:
 	if state != Run.REVIVE:
 		return
+	feedback.sfx.play(&"revive")
 	revived = true
 	hp = max_hp()
 	invulnerable_left = 2.0
@@ -398,12 +487,31 @@ func _on_enemy_killed(target_id: int, _shot_id: int, at: Vector2) -> void:
 	var luck: float = build.drop_multiplier()
 	var gas_chance: float = {&"normal": config.normal_gas_drop_chance, &"armored": 0.5}.get(kind, 0.0) * luck
 	var blade_chance: float = {&"normal": config.normal_blade_drop_chance, &"armored": config.armored_blade_drop_chance}.get(kind, 0.0) * luck
-	if rng.randf() < gas_chance:
+	if _bag_hit("gas:%s" % kind, gas_chance):
 		_drop(&"gas", at + Vector2(-10, 0))
-	if rng.randf() < blade_chance:
+	if _bag_hit("blade:%s" % kind, blade_chance):
 		_drop(&"blade", at + Vector2(10, 0))
-	if rng.randf() < GEAR_DROP_CHANCE.get(kind, 0.0) * luck:
-		_drop(&"gear", at + Vector2(0, -12), Armory.roll(rng))
+	if _bag_hit("gear:%s" % kind, GEAR_DROP_CHANCE.get(kind, 0.0) * luck):
+		_drop(&"gear", at + Vector2(0, -12), _roll_gear())
+
+
+## One shuffle bag per drop and titan kind (no dice: a bag never pays more than its odds).
+func _bag_hit(key: String, p: float) -> bool:
+	if p <= 0.0:
+		return false
+	var bag: RefCounted = _bags.get(key)
+	if bag == null or not is_equal_approx(bag.get_meta(&"p", -1.0), p):
+		bag = LootBag.chance(p)
+		bag.set_meta(&"p", p)
+		_bags[key] = bag
+	return bag.draw(rng)
+
+
+func _roll_gear() -> Dictionary:
+	if not _bags.has("gear_item"):
+		_bags["gear_item"] = Armory.item_bag()
+		_bags["gear_rarity"] = Armory.rarity_bag()
+	return Armory.roll(rng, _bags["gear_item"], _bags["gear_rarity"])
 
 
 func _drop(kind: StringName, at: Vector2, item := {}) -> void:
@@ -411,26 +519,22 @@ func _drop(kind: StringName, at: Vector2, item := {}) -> void:
 	p.kind = kind
 	p.item = item
 	p.position = at.clamp(playfield.position + Vector2(20, 20), playfield.end - Vector2(20, 20))
+	p.grace = 0.24 if player.state == player.State.FLYING else 0.0
 	pickups.add_child(p)
+	feedback.sfx.play(&"gear_drop" if kind == &"gear" else &"drop", 0.08)
 
 
-## Picks up drops Levi touches; `all` sweeps the whole arena (stage clear), so nothing earned is lost.
-func _collect_pickups(all: bool) -> void:
-	for p in pickups.get_children():
-		if p.is_queued_for_deletion():
-			continue
-		if not all and p.position.distance_to(player.global_position) > config.pickup_radius + config.body_radius:
-			continue
-		match p.kind:
-			&"gas":
-				player.gas = minf(player.gas + config.gas_pickup_amount, player.gas_capacity())
-				feedback.picked(p.kind, p.position)
-			&"blade":
-				player.spare_blades += 1
-				feedback.picked(p.kind, p.position)
-			&"gear":
-				_gain_gear(p.item, p.position)
-		p.queue_free()
+func _take(p: Node2D) -> void:
+	match p.kind:
+		&"gas":
+			player.gas = minf(player.gas + config.gas_pickup_amount, player.gas_capacity())
+			feedback.picked(p.kind, p.position)
+		&"blade":
+			player.spare_blades += 1
+			feedback.picked(p.kind, p.position)
+		&"gear":
+			_gain_gear(p.item, p.position)
+	p.queue_free()
 
 
 func _gain_gear(item: Dictionary, at: Vector2) -> void:
@@ -450,11 +554,8 @@ func _finish(result: Run, headline: String) -> void:
 	wave.frozen = true
 	clock.paused = false
 	var won := result == Run.VICTORY
-	if won:
-		if boss:
-			feedback.big_moment(boss.global_position)
-		_collect_pickups(true)
-		_gain_gear(Armory.roll(rng), boss.global_position if boss else player.global_position)  # boss reward
+	if won and boss:
+		feedback.big_moment(boss.global_position)
 	feedback.sfx.play(&"clear" if won else &"defeat")
 	hud.show_banner(headline, RESULTS_DELAY)
 	var cleared := stage if won else stage - 1
@@ -486,15 +587,21 @@ func to_hub() -> void:
 func _on_titan_attack(titan: Node2D) -> void:
 	if state != Run.STAGE_ACTIVE or titan.dead:
 		return
-	if titan.global_position.distance_to(player.global_position) > titan.attack_range():
+	feedback.sfx.play({&"abnormal": &"rush_hit", &"armored": &"stomp"}.get(titan.kind, &"swipe"), 0.09)
+	if not titan.attack_contains(player.global_position):
 		return
 	if player.is_vulnerable():
-		_hurt()
+		var ray := PhysicsRayQueryParameters2D.create(titan.global_position, player.global_position, 1)
+		if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			_hurt()
 
 
 ## Boss slam: also lands on a slow flight (spec §7.2), still never while aiming.
 func _on_boss_attack(center: Vector2, radius: float) -> void:
-	if state != Run.STAGE_ACTIVE or center.distance_to(player.global_position) > radius + config.body_radius:
+	if state != Run.STAGE_ACTIVE:
+		return
+	feedback.sfx.play(&"boss_slam")
+	if center.distance_to(player.global_position) > radius + config.body_radius:
 		return
 	var slow_flight: bool = player.state == player.State.FLYING and player.velocity.length() < config.boss_vulnerable_speed
 	if player.is_vulnerable() or slow_flight:
@@ -512,7 +619,7 @@ func _hurt() -> void:
 
 
 func set_paused(paused: bool) -> void:
-	if paused and (state == Run.STAGE_ACTIVE or state == Run.STAGE_CLEAR):
+	if paused and (state == Run.STAGE_ACTIVE or state == Run.STAGE_CLEAR or state == Run.COLLECTING):
 		_paused_from = state
 		state = Run.PAUSED
 		clock.paused = true

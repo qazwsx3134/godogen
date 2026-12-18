@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/medieval-village/marketstand_1.res" id="1_pnrhl"]
+
+[node name="MarketStand1" type="MeshInstance3D" unique_id=1323030989]
+mesh = ExtResource("1_pnrhl")

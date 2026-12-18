@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sfx_library.gd" id="1_lib"]
+[ext_resource type="Script" path="res://scripts/sfx.gd" id="2_sfx"]
+
+[node name="SfxLibrary" type="VBoxContainer"]
+custom_minimum_size = Vector2(300, 0)
+theme_override_constants/separation = 6
+script = ExtResource("1_lib")
+
+[node name="Sfx" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sfx")
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "音效庫"
+
+[node name="Sounds" type="ItemList" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+allow_search = false
+
+[node name="Hint" type="Label" parent="."]
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 2
+text = "點一下播放，再點重播，↑ ↓ 逐個試聽。噴氣會循環，再點一次停止。音量與遊戲相同。"
+autowrap_mode = 3

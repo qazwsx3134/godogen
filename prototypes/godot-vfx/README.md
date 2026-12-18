@@ -53,5 +53,6 @@ godot --headless --path prototypes/godot-vfx --script res://tests/test_three_por
 ```
 
 - 編輯器示範：`scenes/vfx_lab_demo.tscn`（F5）、`addons/godot_vfx/showcase.tscn`（2D／3D 圖鑑分頁）。
+- 特效製作準則與必守坑點（Sprite Fusion／00GameDevs／PixelFX＋Godot 4.7 GL Compatibility 實戰規則）：[docs/VFX_CRAFT_LESSONS.md](docs/VFX_CRAFT_LESSONS.md)。
 - 來源紀錄與 Three.js 移植說明見 [docs/SOURCES.md](docs/SOURCES.md)、[docs/THREE-PORTS.md](docs/THREE-PORTS.md) 與 [showcase/README.md](showcase/README.md)。
 

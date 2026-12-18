@@ -10,6 +10,10 @@
 
 五張野外地圖各有一位守層者。在該層擊殺怪物充能至 100，從「手冊 → 區域首領」召喚。首次擊敗會點亮遠景中對應的鐘樓。村民與「手冊 → 營地委託」記錄尚未完成的最早章節，五層完成後可讀到結局。World/BellCity 的視差與位置可在場景調整，故事與遠景繪製在 `scripts/field/bell_city.gd`。已存的首領勝場直接計入。首勝也會在營地委託頁留下商隊線索，依樓層順序排列。跨層敘事設計參考 [SAO 100 Floors 的長線規劃](https://github.com/waterdolphinkiller/sao-100-floors/blob/main/lore/CROSS_FLOOR_THREADS.md)，本作使用原創商隊故事。
 
+### 藍殼蝸王首勝練習
+
+蝸牛小徑的第一次召喚收取 100 充能，並把 `journal.trail_retry` 寫入存檔；此後即使離圖、戰敗或重新載入，也能零充能免費重試，直到第一次勝利。首勝會清除資格並恢復每次 100 的正常收費；其他四張地圖每次召喚都收 100。首層首領存活時維持自動攻擊，但移動、跳躍與閃避交給玩家；擊殺、死亡或換圖會恢復召喚前的自動／手動模式。兩種可辨識預警位於 `scenes/boss/ground_wave.tscn` 與 `scenes/boss/impact_zone.tscn`，協調器為 `scenes/boss/boss_patterns.tscn`。
+
 ## 狩獵場的移動與拾取
 
 - 擊殺當下結算經驗與擊殺數。原掉落表決定楓幣和物品，離線結算沿用原規則。場上物品落地後，玩家進入水平半徑 82、垂直半徑 42 的橢圓範圍就會拾取。滿袋時保留未收下的物品，每秒重試。地上物品最多保留 120 秒，切換地圖或離開遊戲會清除。
@@ -120,6 +124,8 @@ bash ../godot-kit/tools/web/build_web.sh .      # build/web/ 與 build/parallax-
 | [mob.tscn](scenes/mob.tscn) | `wander_range`、`wander_speed`、`HpBar` 樣式與 `Shadow`。可用 `hurt_offset` 與 `hurt_radius` 調整受擊圈 |
 | [loot_drop.tscn](scenes/loot_drop.tscn) | 地面掉落物拋物線初速、彈跳高度、`$Beam` 稀有垂直光柱與磁吸飛入角色的時序 |
 | [ui/field_guide.tscn](scenes/ui/field_guide.tscn) | 「區域首領／怪物圖鑑／營地委託」三分頁版面與清單容器 |
+| [boss/boss_patterns.tscn](scenes/boss/boss_patterns.tscn) | 首層守層者招式排程、cast 編號、單次命中閘門與預警取消 |
+| [boss/ground_wave.tscn](scenes/boss/ground_wave.tscn)、[boss/impact_zone.tscn](scenes/boss/impact_zone.tscn) | 可調的預警／生效時間、速度／半徑與繪製範圍；前者可跳過，後者鎖定落點 |
 | [town_fire.tscn](scenes/town_fire.tscn)、[waystone.tscn](scenes/waystone.tscn) | 城鎮 6 格營火＋`PointLight2D` 暖光；各地圖邊界發光符文傳送石碑 |
 | [damage_number.tscn](scenes/damage_number.tscn) | 字型大小與外框；export：`punch`、`pop_height`、`settle_drop`、`hold`、`rise`、`fade`；顏色在腳本的 `STYLES` |
 | [list_row.tscn](scenes/list_row.tscn)、[name_tag.tscn](scenes/name_tag.tscn) | 清單列（標題、說明、兩顆按鈕）、NPC 名牌樣式 |
@@ -195,6 +201,7 @@ godot --headless --fixed-fps 60 --script res://tests/test_camp.gd
 godot --headless --fixed-fps 144 --script res://tests/test_camp.gd
 godot --headless --fixed-fps 60 --script res://tests/test_ridge_run.gd
 godot --headless --script res://tests/test_idle_sim.gd
+godot --headless --fixed-fps 60 --script res://tests/test_guardian.gd
 godot --headless --fixed-fps 60 --script res://tests/test_attack_paths.gd
 godot --headless --fixed-fps 60 --script res://tests/test_hunt_field.gd
 xvfb-run -a godot --audio-driver Dummy --fixed-fps 60 --script res://tests/test_hunt_field.gd -- --capture   # captures/hunt-*.png（不提交）

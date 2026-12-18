@@ -8,6 +8,20 @@ const SAVE_VERSION: int = 1
 
 
 static func save_state(state: Dictionary, path: String = DEFAULT_PATH) -> Error:
+	var collection_raw: Variant = state.get("collection", {})
+	var collection: Dictionary = {}
+	if collection_raw is Dictionary:
+		var raw_ids: Variant = (collection_raw as Dictionary).get("discovered_ids", [])
+		var clean_ids: Array[String] = []
+		if raw_ids is Array:
+			for raw_id: Variant in raw_ids:
+				var entry_id := str(raw_id)
+				if not entry_id.is_empty() and not clean_ids.has(entry_id):
+					clean_ids.append(entry_id)
+		collection = {
+			"discovered_ids": clean_ids,
+			"balance": maxi(0, int((collection_raw as Dictionary).get("balance", 0))),
+		}
 	var payload: Dictionary = {
 		"version": SAVE_VERSION,
 		"grid_size": int(state.get("grid_size", 12)),
@@ -17,6 +31,7 @@ static func save_state(state: Dictionary, path: String = DEFAULT_PATH) -> Error:
 		"time_of_day": str(state.get("time_of_day", "day")),
 		"prompt_dismissed": bool(state.get("prompt_dismissed", false)),
 		"items": state.get("items", []),
+		"collection": collection,
 	}
 	var text: String = JSON.stringify(payload, "\t")
 	return AtomicFile.write_text(path, text)
@@ -54,6 +69,8 @@ static func load_state(path: String = DEFAULT_PATH) -> Dictionary:
 		"time_of_day": str(data.get("time_of_day", "day")),
 		"prompt_dismissed": bool(data.get("prompt_dismissed", false)),
 		"items": items_clean,
+		"collection": data.get("collection", {}) if data.get("collection", {}) is Dictionary else {},
+		"collection_present": data.has("collection") and data.get("collection") is Dictionary,
 	}
 
 

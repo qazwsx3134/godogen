@@ -9,10 +9,10 @@ extends Resource
 @export_group("Launch")
 @export var drag_dead_zone := 10.0
 @export var drag_max := 150.0
-@export var min_launch_speed := 420.0
-@export var max_launch_speed := 1050.0
-@export var speed_cap := 1400.0
-@export var reference_speed := 750.0
+@export var min_launch_speed := 390.0
+@export var max_launch_speed := 960.0
+@export var speed_cap := 1280.0
+@export var reference_speed := 685.0
 @export var damping := 0.32
 @export var stop_speed := 120.0
 @export var max_flight_time := 12.0
@@ -28,6 +28,9 @@ extends Resource
 ## Cable length is finite. If the intended flight line has no solid in reach, the hook searches nearby side angles
 ## and anchors to the first wall/tree there and swings through the tangent.
 @export var rope_max_length := 500.0
+@export_range(0.0, 25.0, 1.0) var hook_assist_angle_deg := 8.0
+@export_range(0.0, 35.0, 1.0) var rebound_assist_angle_deg := 22.0
+@export var hook_assist_width := 48.0
 @export var rope_side_angle_deg := 90.0
 @export_range(0.0, 1200.0, 10.0) var jet_acceleration := 390.0
 @export_range(5.0, 110.0, 1.0) var release_angle_deg := 36.0
@@ -39,6 +42,11 @@ extends Resource
 @export var tree_min_speed := 850.0
 @export var tree_gas_cost := 0.2
 @export var bumper_cooldown := 0.25
+## Pinball guard: `trap_bounces` impacts within `trap_window` seconds, all within `trap_radius` px of their centre,
+## mean Levi is stuck in a pocket (trunk next to a wall, dead-end alley): the shot ends there.
+@export var trap_bounces := 6
+@export var trap_window := 1.0
+@export var trap_radius := 60.0
 
 @export_group("Gas")
 ## Gas carries over between shots (user decision 2026-12-08, replaces spec §6.1 per-shot refill). Drops refill it.
@@ -62,7 +70,7 @@ extends Resource
 
 @export_group("Time")
 @export var aim_time_scale := 0.08
-@export var hit_stop_hit := 0.03
+@export var hit_stop_hit := 0.045
 @export var hit_stop_kill := 0.07
 @export var hit_stop_max := 0.09
 @export var hit_stop_cooldown := 0.05
@@ -93,10 +101,10 @@ extends Resource
 @export var energy_per_kill := 14.0
 
 @export_group("Pursuit")
-## Grapple pursuit: after a kill, hook the nearest titan in line of sight (any direction), reel in faster and home in
+## Grapple pursuit: after a kill, prefer a visible target in the forward cone, reel in faster and home in
 ## on it for up to `pursuit_hook_time` seconds without damping.
 @export var pursuit_radius := 320.0
-@export var pursuit_half_angle_deg := 180.0
+@export var pursuit_half_angle_deg := 58.0
 @export var pursuit_hook_time := 0.6
 @export var pursuit_cooldown := 0.15
 @export var pursuit_max_per_shot := 5
@@ -123,7 +131,7 @@ extends Resource
 @export var armored_speed := 22.0
 @export var armored_turn_speed := 0.9
 @export var armored_front_half_angle_deg := 70.0
-@export var armored_break_speed := 950.0
+@export var armored_break_speed := 865.0
 ## Titans walk along their facing and turn slowly (rad/s), and only start an attack on Levi in front of them, so
 ## flanking works. A hit entering from behind (within `nape_half_angle_deg` of the back) is a nape critical.
 @export var titan_turn_speed := 1.3

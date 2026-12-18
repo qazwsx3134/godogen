@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/shatter.gd" id="1_1xalk"]
+
+[node name="Shatter" type="Node2D" unique_id=1820735909]
+z_index = 45
+script = ExtResource("1_1xalk")
+
+[node name="Shard0" type="Polygon2D" parent="." unique_id=864229179]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(4.005382, 1.3568336, -0.9594944, 2.9076986, -3.5514076, -2.652144)
+
+[node name="Shard1" type="Polygon2D" parent="." unique_id=1779760345]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(4.7052145, 1.620887, -3.345747, 3.2112613, -2.555125, -2.9436073)
+
+[node name="Shard2" type="Polygon2D" parent="." unique_id=1476346332]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(4.9050026, 1.89553, -2.501732, 2.496047, -1.6420821, -3.025467)
+
+[node name="Shard3" type="Polygon2D" parent="." unique_id=1571493467]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(5.4627943, -2.098642, -2.9851418, 2.1784914, -1.7834537, -5.6271095)
+
+[node name="Shard4" type="Polygon2D" parent="." unique_id=2120457852]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(5.1083217, -0.9520651, -0.33417773, 4.035077, -2.656502, -2.313547)
+
+[node name="Shard5" type="Polygon2D" parent="." unique_id=1720722914]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(3.4936225, 0.9252136, -2.1638472, 3.5765998, -2.584438, -2.8442953)
+
+[node name="Shard6" type="Polygon2D" parent="." unique_id=1415206339]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(4.975141, -1.2278367, -1.3824608, 2.9249578, -3.215372, -3.3835616)
+
+[node name="Shard7" type="Polygon2D" parent="." unique_id=122717472]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(4.7562056, -0.39457968, -1.9485035, 3.3949287, -2.6099436, -2.076901)
+
+[node name="Shard8" type="Polygon2D" parent="." unique_id=1390081316]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(5.7490654, 0.6778772, -1.1099021, 5.5269823, -2.0678487, -2.4426718)
+
+[node name="Shard9" type="Polygon2D" parent="." unique_id=632048133]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(3.7012112, 1.7017993, -3.0996184, 2.7867358, -0.15766935, -3.2435389)
+
+[node name="Shard10" type="Polygon2D" parent="." unique_id=1302700313]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(4.9741216, -1.3817397, -3.351038, 3.912187, -1.0336756, -4.879092)
+
+[node name="Shard11" type="Polygon2D" parent="." unique_id=1963291121]
+color = Color(0.8, 0.95, 1, 1)
+polygon = PackedVector2Array(5.05032, 0.041774753, -3.331162, 3.0483868, -3.0848494, -4.5406365)

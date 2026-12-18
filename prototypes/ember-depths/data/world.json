@@ -1,0 +1,1157 @@
+{
+ "source": "original world for 百層浮城 (tools/make_world.py)",
+ "acts": [
+  {
+   "name": "晨霧平原",
+   "floors": [
+    1,
+    10
+   ],
+   "levels": [
+    1,
+    13
+   ],
+   "price": [
+    40,
+    70
+   ],
+   "colors": [
+    "3a4a3a",
+    "56664e",
+    "6a7a5e"
+   ],
+   "enemies": [
+    "草原野犬",
+    "投石哥布林",
+    "石甲哥布林"
+   ]
+  },
+  {
+   "name": "鏽蝕礦坑",
+   "floors": [
+    11,
+    20
+   ],
+   "levels": [
+    14,
+    26
+   ],
+   "price": [
+    75,
+    132
+   ],
+   "colors": [
+    "3e3630",
+    "5a4c40",
+    "8a6a40"
+   ],
+   "enemies": [
+    "礦坑蝙蝠",
+    "鏽刃矮人",
+    "熔鐵傀儡"
+   ]
+  },
+  {
+   "name": "沉鐘水城",
+   "floors": [
+    21,
+    30
+   ],
+   "levels": [
+    28,
+    40
+   ],
+   "price": [
+    140,
+    247
+   ],
+   "colors": [
+    "2c3a48",
+    "466070",
+    "6a90a0"
+   ],
+   "enemies": [
+    "水路鱷",
+    "持叉魚人",
+    "貝殼騎士"
+   ]
+  },
+  {
+   "name": "灰燼森林",
+   "floors": [
+    31,
+    40
+   ],
+   "levels": [
+    41,
+    53
+   ],
+   "price": [
+    263,
+    463
+   ],
+   "colors": [
+    "3a302c",
+    "5a4438",
+    "a05a30"
+   ],
+   "enemies": [
+    "灰燼狐",
+    "焦木射手",
+    "燃角鹿"
+   ]
+  },
+  {
+   "name": "冰晶峽谷",
+   "floors": [
+    41,
+    50
+   ],
+   "levels": [
+    55,
+    67
+   ],
+   "price": [
+    493,
+    867
+   ],
+   "colors": [
+    "2e3a46",
+    "5a6e80",
+    "a0c0d8"
+   ],
+   "enemies": [
+    "雪原狼",
+    "冰錐投手",
+    "霜甲巨熊"
+   ]
+  },
+  {
+   "name": "沙海遺都",
+   "floors": [
+    51,
+    60
+   ],
+   "levels": [
+    68,
+    80
+   ],
+   "price": [
+    923,
+    1624
+   ],
+   "colors": [
+    "4a3e2c",
+    "6e5a3c",
+    "c09a50"
+   ],
+   "enemies": [
+    "沙蠍",
+    "遺都弓兵",
+    "石像守衛"
+   ]
+  },
+  {
+   "name": "雷鳴高塔",
+   "floors": [
+    61,
+    70
+   ],
+   "levels": [
+    81,
+    93
+   ],
+   "price": [
+    1729,
+    3042
+   ],
+   "colors": [
+    "2e2c40",
+    "4a4662",
+    "8a80d0"
+   ],
+   "enemies": [
+    "雷鳥",
+    "電弧術偶",
+    "鳴雷重騎"
+   ]
+  },
+  {
+   "name": "虛影迷宮",
+   "floors": [
+    71,
+    80
+   ],
+   "levels": [
+    95,
+    107
+   ],
+   "price": [
+    3239,
+    5699
+   ],
+   "colors": [
+    "2a2630",
+    "463e50",
+    "9a70b0"
+   ],
+   "enemies": [
+    "幻影貓",
+    "鏡面射手",
+    "虛像甲士"
+   ]
+  },
+  {
+   "name": "血月要塞",
+   "floors": [
+    81,
+    90
+   ],
+   "levels": [
+    108,
+    120
+   ],
+   "price": [
+    6068,
+    10676
+   ],
+   "colors": [
+    "3a2628",
+    "5a383a",
+    "b04848"
+   ],
+   "enemies": [
+    "血蝙蝠",
+    "要塞弩手",
+    "斷頭騎士"
+   ]
+  },
+  {
+   "name": "天頂王庭",
+   "floors": [
+    91,
+    100
+   ],
+   "levels": [
+    122,
+    134
+   ],
+   "price": [
+    11368,
+    20000
+   ],
+   "colors": [
+    "2e2e34",
+    "50505c",
+    "e0c070"
+   ],
+   "enemies": [
+    "天使斥候",
+    "聖弓衛士",
+    "王庭近衛"
+   ]
+  }
+ ],
+ "floors": [
+  {
+   "floor": 1,
+   "act": 0,
+   "name": "溪畔迴廊",
+   "boss": "牧野巨狼",
+   "bars": 3,
+   "la": "溪畔徽章",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 2,
+   "act": 0,
+   "name": "晨霧深處",
+   "boss": "牧野樹精",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 3,
+   "act": 0,
+   "name": "白樺之城",
+   "boss": "牧野哥布林王",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 4,
+   "act": 0,
+   "name": "野花之城",
+   "boss": "霧原巨狼",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 5,
+   "act": 0,
+   "name": "牧笛深處",
+   "boss": "牧野巨狼",
+   "bars": 3,
+   "la": "牧笛斗篷",
+   "la_slot": "armor"
+  },
+  {
+   "floor": 6,
+   "act": 0,
+   "name": "翠野之境",
+   "boss": "霧原巨狼",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 7,
+   "act": 0,
+   "name": "麥浪迴廊",
+   "boss": "霧原樹精",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 8,
+   "act": 0,
+   "name": "露珠深處",
+   "boss": "霧原巨狼",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 9,
+   "act": 0,
+   "name": "初陽之野",
+   "boss": "牧野巨狼",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 10,
+   "act": 0,
+   "name": "風車之城",
+   "boss": "霧原巨狼",
+   "bars": 5,
+   "la": "風車之戒",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 11,
+   "act": 1,
+   "name": "深井高地",
+   "boss": "坑底地蠕",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 12,
+   "act": 1,
+   "name": "礦車高地",
+   "boss": "鏽蝕地蠕",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 13,
+   "act": 1,
+   "name": "回音深處",
+   "boss": "鏽蝕地蠕",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 14,
+   "act": 1,
+   "name": "黑煤迴廊",
+   "boss": "鏽蝕地蠕",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 15,
+   "act": 1,
+   "name": "坑道迴廊",
+   "boss": "鏽蝕礦魔",
+   "bars": 3,
+   "la": "坑道之劍",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 16,
+   "act": 1,
+   "name": "銅脈之城",
+   "boss": "鏽蝕礦魔",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 17,
+   "act": 1,
+   "name": "炸藥之境",
+   "boss": "鏽蝕地蠕",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 18,
+   "act": 1,
+   "name": "燈籠之野",
+   "boss": "鏽蝕傀儡",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 19,
+   "act": 1,
+   "name": "鏽鐵之野",
+   "boss": "鏽蝕傀儡",
+   "bars": 3,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 20,
+   "act": 1,
+   "name": "斷軌深處",
+   "boss": "鏽蝕地蠕",
+   "bars": 5,
+   "la": "斷軌之戒",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 21,
+   "act": 2,
+   "name": "濕巷之野",
+   "boss": "深潮巨蟹",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 22,
+   "act": 2,
+   "name": "藍瓦高地",
+   "boss": "沉鐘海蛇",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 23,
+   "act": 2,
+   "name": "霧港高地",
+   "boss": "深潮巨蟹",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 24,
+   "act": 2,
+   "name": "石橋之境",
+   "boss": "深潮海蛇",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 25,
+   "act": 2,
+   "name": "水門之城",
+   "boss": "深潮魚人王",
+   "bars": 4,
+   "la": "水門護符",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 26,
+   "act": 2,
+   "name": "潮汐之野",
+   "boss": "沉鐘巨蟹",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 27,
+   "act": 2,
+   "name": "鐘樓之野",
+   "boss": "沉鐘海蛇",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 28,
+   "act": 2,
+   "name": "漁火之城",
+   "boss": "沉鐘海蛇",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 29,
+   "act": 2,
+   "name": "運河之野",
+   "boss": "深潮海蛇",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 30,
+   "act": 2,
+   "name": "沉鐘之野",
+   "boss": "深潮海蛇",
+   "bars": 6,
+   "la": "沉鐘之劍",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 31,
+   "act": 3,
+   "name": "灰鴉之城",
+   "boss": "灰燼炭巨人",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 32,
+   "act": 3,
+   "name": "紅葉之城",
+   "boss": "灰燼燃鹿",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 33,
+   "act": 3,
+   "name": "暮光之野",
+   "boss": "焚林燃鹿",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 34,
+   "act": 3,
+   "name": "炭林迴廊",
+   "boss": "灰燼燃鹿",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 35,
+   "act": 3,
+   "name": "餘火之境",
+   "boss": "焚林火狐",
+   "bars": 4,
+   "la": "餘火之劍",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 36,
+   "act": 3,
+   "name": "殘枝迴廊",
+   "boss": "灰燼火狐",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 37,
+   "act": 3,
+   "name": "灰燼之野",
+   "boss": "灰燼火狐",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 38,
+   "act": 3,
+   "name": "火蕨之境",
+   "boss": "灰燼火狐",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 39,
+   "act": 3,
+   "name": "焦木之野",
+   "boss": "焚林炭巨人",
+   "bars": 4,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 40,
+   "act": 3,
+   "name": "煙谷深處",
+   "boss": "焚林燃鹿",
+   "bars": 6,
+   "la": "煙谷護符",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 41,
+   "act": 4,
+   "name": "銀杉深處",
+   "boss": "永凍霜龍",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 42,
+   "act": 4,
+   "name": "白峰之城",
+   "boss": "冰晶雪巨人",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 43,
+   "act": 4,
+   "name": "凍原之野",
+   "boss": "永凍雪巨人",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 44,
+   "act": 4,
+   "name": "風穴迴廊",
+   "boss": "永凍雪巨人",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 45,
+   "act": 4,
+   "name": "寒泉深處",
+   "boss": "冰晶霜龍",
+   "bars": 5,
+   "la": "寒泉斗篷",
+   "la_slot": "armor"
+  },
+  {
+   "floor": 46,
+   "act": 4,
+   "name": "極光之城",
+   "boss": "冰晶霜龍",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 47,
+   "act": 4,
+   "name": "雪崩高地",
+   "boss": "永凍雪巨人",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 48,
+   "act": 4,
+   "name": "冰瀑深處",
+   "boss": "冰晶霜龍",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 49,
+   "act": 4,
+   "name": "霜橋深處",
+   "boss": "冰晶雪巨人",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 50,
+   "act": 4,
+   "name": "冰晶高地",
+   "boss": "永凍冰熊",
+   "bars": 7,
+   "la": "冰晶護符",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 51,
+   "act": 5,
+   "name": "古碑深處",
+   "boss": "遺都石像王",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 52,
+   "act": 5,
+   "name": "沙塔之野",
+   "boss": "遺都沙蟲",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 53,
+   "act": 5,
+   "name": "黃銅之境",
+   "boss": "沙暴石像王",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 54,
+   "act": 5,
+   "name": "金頂之城",
+   "boss": "沙暴蠍后",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 55,
+   "act": 5,
+   "name": "熱風迴廊",
+   "boss": "遺都沙蟲",
+   "bars": 5,
+   "la": "熱風之戒",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 56,
+   "act": 5,
+   "name": "沙海高地",
+   "boss": "沙暴蠍后",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 57,
+   "act": 5,
+   "name": "駱鈴高地",
+   "boss": "沙暴沙蟲",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 58,
+   "act": 5,
+   "name": "日晷迴廊",
+   "boss": "沙暴沙蟲",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 59,
+   "act": 5,
+   "name": "枯井深處",
+   "boss": "遺都蠍后",
+   "bars": 5,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 60,
+   "act": 5,
+   "name": "遺都之野",
+   "boss": "沙暴蠍后",
+   "bars": 7,
+   "la": "遺都斗篷",
+   "la_slot": "armor"
+  },
+  {
+   "floor": 61,
+   "act": 6,
+   "name": "風暴之野",
+   "boss": "驚雷電龍",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 62,
+   "act": 6,
+   "name": "共振深處",
+   "boss": "驚雷雷騎士",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 63,
+   "act": 6,
+   "name": "螺旋之境",
+   "boss": "驚雷電龍",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 64,
+   "act": 6,
+   "name": "雷鳴之境",
+   "boss": "風暴電龍",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 65,
+   "act": 6,
+   "name": "避雷之野",
+   "boss": "驚雷雷騎士",
+   "bars": 6,
+   "la": "避雷大劍",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 66,
+   "act": 6,
+   "name": "高塔之城",
+   "boss": "驚雷電龍",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 67,
+   "act": 6,
+   "name": "閃光深處",
+   "boss": "驚雷電龍",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 68,
+   "act": 6,
+   "name": "銅線深處",
+   "boss": "驚雷雷騎士",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 69,
+   "act": 6,
+   "name": "雲階之城",
+   "boss": "驚雷雷鷹",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 70,
+   "act": 6,
+   "name": "天線之野",
+   "boss": "風暴雷騎士",
+   "bars": 8,
+   "la": "天線大劍",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 71,
+   "act": 7,
+   "name": "暗門深處",
+   "boss": "幻夢鏡魔",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 72,
+   "act": 7,
+   "name": "幻燈之野",
+   "boss": "虛影鏡魔",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 73,
+   "act": 7,
+   "name": "迷途之城",
+   "boss": "虛影迷宮主",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 74,
+   "act": 7,
+   "name": "虛影之城",
+   "boss": "虛影影武者",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 75,
+   "act": 7,
+   "name": "鏡室高地",
+   "boss": "幻夢影武者",
+   "bars": 6,
+   "la": "鏡室之刃",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 76,
+   "act": 7,
+   "name": "迴廊深處",
+   "boss": "幻夢影武者",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 77,
+   "act": 7,
+   "name": "低語之境",
+   "boss": "幻夢迷宮主",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 78,
+   "act": 7,
+   "name": "無盡之野",
+   "boss": "虛影鏡魔",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 79,
+   "act": 7,
+   "name": "碎鏡之境",
+   "boss": "虛影鏡魔",
+   "bars": 6,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 80,
+   "act": 7,
+   "name": "倒影之城",
+   "boss": "虛影鏡魔",
+   "bars": 8,
+   "la": "倒影雙刃",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 81,
+   "act": 8,
+   "name": "血月迴廊",
+   "boss": "血月戰象",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 82,
+   "act": 8,
+   "name": "箭塔之城",
+   "boss": "血月戰象",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 83,
+   "act": 8,
+   "name": "斷牆之境",
+   "boss": "血月戰象",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 84,
+   "act": 8,
+   "name": "黑旗迴廊",
+   "boss": "血月戰象",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 85,
+   "act": 8,
+   "name": "壕溝迴廊",
+   "boss": "血月吸血公",
+   "bars": 7,
+   "la": "壕溝徽章",
+   "la_slot": "charm"
+  },
+  {
+   "floor": 86,
+   "act": 8,
+   "name": "鐵閘高地",
+   "boss": "血月戰象",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 87,
+   "act": 8,
+   "name": "城垛之野",
+   "boss": "血月斷頭騎士",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 88,
+   "act": 8,
+   "name": "鐵鏈之野",
+   "boss": "鐵壁斷頭騎士",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 89,
+   "act": 8,
+   "name": "烽火高地",
+   "boss": "鐵壁斷頭騎士",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 90,
+   "act": 8,
+   "name": "刑場深處",
+   "boss": "血月吸血公",
+   "bars": 9,
+   "la": "刑場之鎧",
+   "la_slot": "armor"
+  },
+  {
+   "floor": 91,
+   "act": 9,
+   "name": "王庭之境",
+   "boss": "天頂審判者",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 92,
+   "act": 9,
+   "name": "星門之境",
+   "boss": "王座浮城之主",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 93,
+   "act": 9,
+   "name": "天頂深處",
+   "boss": "天頂審判者",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 94,
+   "act": 9,
+   "name": "白塔之城",
+   "boss": "天頂浮城之主",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 95,
+   "act": 9,
+   "name": "金階之野",
+   "boss": "天頂守門天使",
+   "bars": 7,
+   "la": "金階之劍",
+   "la_slot": "weapon"
+  },
+  {
+   "floor": 96,
+   "act": 9,
+   "name": "聖堂之城",
+   "boss": "王座審判者",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 97,
+   "act": 9,
+   "name": "神諭深處",
+   "boss": "王座審判者",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 98,
+   "act": 9,
+   "name": "終焉迴廊",
+   "boss": "天頂浮城之主",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 99,
+   "act": 9,
+   "name": "冠冕深處",
+   "boss": "王座審判者",
+   "bars": 7,
+   "la": "",
+   "la_slot": ""
+  },
+  {
+   "floor": 100,
+   "act": 9,
+   "name": "雲海高地",
+   "boss": "王座浮城之主",
+   "bars": 9,
+   "la": "雲海之戒",
+   "la_slot": "charm"
+  }
+ ]
+}

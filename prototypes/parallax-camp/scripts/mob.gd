@@ -50,7 +50,9 @@ func setup(id: String, data: Dictionary, at: Vector2, boss := false, title := ""
 	mob_id = id
 	is_boss = boss
 	boss_name = title
-	max_hp = int(data.hp) * (4 if boss else 1)
+	# Bosses stay on the field long enough for their telegraphed pattern pair to
+	# be read even when the player keeps an ordinary auto attack running.
+	max_hp = int(data.hp) * (8 if boss else 1)
 	home_x = at.x
 	_bound_min_x = min_x
 	_bound_max_x = max_x
@@ -85,8 +87,8 @@ func respawn() -> void:
 	_tween.tween_property(self, "modulate:a", 1.0, 0.35)
 
 
-## A hit lands: white flash, real physical knockback velocity + micro-launch (bosses resist pushback).
-func take_hit(damage: int, from_x: float, hitstop := 0.0, knock := 10.0) -> void:
+## A hit lands: flash, squash-stretch, recoil tilt, hitstop buzz, and physical knockback.
+func take_hit(damage: int, from_x: float, hitstop := 0.0, knock := 10.0, heavy := false) -> void:
 	if not alive:
 		return
 	hp = maxi(0, hp - damage)
@@ -101,19 +103,21 @@ func take_hit(damage: int, from_x: float, hitstop := 0.0, knock := 10.0) -> void
 	if _hit:
 		_show(_hit)
 	_kill_tween()
-	_art.modulate = Color(2.5, 2.5, 2.5)
-	_art.scale = Vector2(0.82, 1.16)
+	_art.modulate = Color(3.8, 2.5, 1.5) if heavy else Color(3.2, 3.0, 2.8)
+	_art.scale = Vector2(0.66, 1.38) if heavy else Vector2(0.74, 1.28)
+	_art.rotation = dir * (0.28 if heavy else 0.18)
 	if not is_boss:
-		_knock_vx = dir * knock * 14.0
+		_knock_vx = dir * knock * 15.5
 		if knock >= 14.0:
-			_knock_vy = -52.0
+			_knock_vy = -64.0
 	else:
-		_art.position.x = dir * 3.0
+		_art.position.x = dir * (4.5 if heavy else 3.0)
 	_tween = create_tween()
 	_tween.tween_interval(hitstop)
 	_tween.tween_property(_art, "modulate", Color.WHITE, 0.14)
 	_tween.parallel().tween_property(_art, "position:x", 0.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tween.parallel().tween_property(_art, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(_art, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(_art, "rotation", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if hp == 0:
 		_die_now(hitstop)
 
@@ -145,10 +149,13 @@ func _die_now(hitstop := 0.0) -> void:
 	_hp_bar.visible = false
 	_tween.kill()
 	_tween = create_tween()
-	_tween.tween_interval(hitstop)  # hold the white flash through the kill hitstop
-	_tween.tween_property(_art, "modulate", Color.WHITE, 0.06)
+	_art.modulate = Color(3.6, 3.2, 2.4)
+	_art.scale = Vector2(1.32, 0.72)
+	_tween.tween_interval(hitstop)  # hold the bright pop through the kill hitstop
+	_tween.tween_property(_art, "modulate", Color.WHITE, 0.07)
 	_tween.parallel().tween_property(_art, "position:x", 0.0, 0.06)
-	_tween.parallel().tween_property(_art, "scale", Vector2.ONE, 0.06)
+	_tween.parallel().tween_property(_art, "scale", Vector2.ONE, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(_art, "rotation", 0.0, 0.07)
 	if _die and _die_strip:
 		var frames := roundi(_die.get_width() / float(_die_strip[0]))
 		_tween.tween_callback(_show.bind(_die, frames))
@@ -176,7 +183,8 @@ func _process(delta: float) -> void:
 	if not alive:
 		return
 	if _freeze > 0.0:
-		_freeze -= delta
+		_freeze = maxf(0.0, _freeze - delta)
+		_art.position.x = sin(_freeze * 130.0) * 2.4 if _freeze > 0.0 else 0.0
 		return
 	if absf(_knock_vx) > 1.0 or _air_y < 0.0 or _knock_vy < 0.0:
 		position.x = clampf(position.x + _knock_vx * delta, _bound_min_x, _bound_max_x)

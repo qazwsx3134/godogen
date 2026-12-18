@@ -7,6 +7,7 @@ extends Node2D
 
 const Look = preload("res://scripts/look.gd")
 
+signal windup
 signal attack_struck(center: Vector2, radius: float)
 signal phase_changed(phase: int)
 signal defeated
@@ -62,6 +63,7 @@ func tick(dt: float, levi_pos: Vector2) -> void:
 		if _attack_left <= 0.0:
 			_target = levi_pos
 			_windup_left = cfg.boss_attack_windup
+			windup.emit()
 	queue_redraw()
 
 

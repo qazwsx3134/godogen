@@ -2,8 +2,15 @@
 
 [ext_resource type="Script" path="res://scripts/item_card.gd" id="1_ce1kl"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_strip"]
+content_margin_left = 4.0
+content_margin_right = 4.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.04, 0.06, 0.05, 0.86)
+
 [node name="ItemCard" type="Button" unique_id=232638124]
-custom_minimum_size = Vector2(112, 112)
+custom_minimum_size = Vector2(112, 114)
 script = ExtResource("1_ce1kl")
 
 [node name="Icon" type="TextureRect" parent="." unique_id=492991404]
@@ -11,10 +18,10 @@ unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 14.0
-offset_top = 10.0
-offset_right = -14.0
-offset_bottom = -18.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = -32.0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -22,11 +29,11 @@ stretch_mode = 5
 [node name="Name" type="Label" parent="." unique_id=413211855]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 8.0
-offset_top = 2.0
-offset_right = 8.0
-offset_bottom = 2.0
-theme_override_font_sizes/font_size = 18
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 44.0
+offset_bottom = 22.0
+theme_override_font_sizes/font_size = 13
 text = "N"
 vertical_alignment = 1
 
@@ -34,14 +41,32 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 1.0
-anchor_top = 1.0
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -50.0
-offset_top = -30.0
-offset_right = -8.0
-offset_bottom = -4.0
-theme_override_font_sizes/font_size = 18
+offset_left = -42.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = 22.0
+theme_override_colors/font_color = Color(0.86, 0.84, 0.78, 1)
+theme_override_font_sizes/font_size = 12
 text = "×1"
 horizontal_alignment = 2
 vertical_alignment = 1
+
+[node name="StatStrip" type="Label" parent="." unique_id=883961382]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -28.0
+offset_right = -2.0
+offset_bottom = -2.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.86, 0.80, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_strip")
+text = "傷害 +5%"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true

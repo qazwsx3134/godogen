@@ -20,15 +20,20 @@ static func spawn_kill_drops(drops: Node, at: Vector2, rewards: Dictionary,
 		var icon: Texture2D = COIN_ICON
 		var tint := Color.WHITE
 		var rare := false
+		var rarity := "common"
 		if reward.meso == 0:
 			var key: String = reward.items.keys()[0]
 			icon = icon_loader.call(key)
 			tint = Color(Sim.ITEMS[key].tint)
-			rare = reward.has("gear") or Sim.ITEMS[key].kind == "scroll"
+			if reward.has("gear"):
+				rarity = String(reward.gear[0].get("rarity", "common"))
+				rare = rarity in ["rare", "epic", "legendary"]
+			else:
+				rare = Sim.ITEMS[key].kind == "scroll"
 		var drop := LOOT_SCENE.instantiate()
 		drops.add_child(drop)
 		drop.reduced_motion = reduced
-		var cue := &"treasure" if rare else (&"coin" if reward.meso > 0 else &"gather")
+		var cue := &"legendary_drop" if rarity == "legendary" else (&"epic_drop" if rarity == "epic" else (&"treasure" if rare else (&"coin" if reward.meso > 0 else &"gather")))
 		drop.collected.connect(arrive.bind(cue), CONNECT_ONE_SHOT)
 		var spread := (i - (parcels.size() - 1) * 0.5) * 23.0
-		drop.launch(at, spread, hunter, icon, tint, rare, claim.bind(reward))
+		drop.launch(at, spread, hunter, icon, tint, rare, claim.bind(reward), rarity)

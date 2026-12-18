@@ -13,3 +13,4 @@ static var in_3d := false
 const PX_PER_M := 8.0
 ## Character heights in metres (scenes/actors/*.tscn use the same values), also used to lift damage numbers above a body.
 const HEIGHT := {&"levi": 1.6, &"normal": 7.0, &"abnormal": 9.0, &"armored": 10.0, &"boss": 15.0, &"weak": 6.0, &"nape": 12.0}
+const FIELD_SKINS := ["titan_plain_textured", "titan_odd_textured", "titan_small_textured"]

@@ -1,6 +1,6 @@
 extends Node2D
 ## A titan drop lying in the arena: a gas canister, a spare blade or a gear crate (`item` = {id, rarity}).
-## RunDirector collects it when Levi passes over.
+## Supplies can be touched. Equipment returns during the clear sweep.
 ## Drawn as simple original icons; it bobs so it reads as collectable.
 
 const Armory = preload("res://scripts/armory.gd")
@@ -9,7 +9,21 @@ const Look = preload("res://scripts/look.gd")
 @export var kind := &"gas"  ## &"gas", &"blade" or &"gear"
 var item := {}
 
+const TRAVEL := 0.46
+var start := Vector2.ZERO
+var delay := 0.0
+var grace := 0.0
+var progress := 0.0
 var _t := 0.0
+
+
+func pull(elapsed: float, target: Vector2) -> bool:
+	progress = clampf((elapsed - delay) / TRAVEL, 0.0, 1.0)
+	var arc := sin(PI * progress)
+	position = start.lerp(target, progress * progress) + (target - start).normalized().orthogonal() * arc * 16.0
+	if not Look.in_3d:
+		position.y -= arc * 36.0
+	return progress >= 1.0
 
 
 func _process(delta: float) -> void:

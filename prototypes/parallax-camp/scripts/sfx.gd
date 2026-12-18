@@ -17,6 +17,9 @@ func _ready() -> void:
 		&"kill": Synth.ramp(520.0, 170.0, 0.18, 0.28, 0.0, 0.6),
 		&"gather": Synth.ramp(460.0, 720.0, 0.08, 0.18, 0.02),
 		&"treasure": Synth.notes([784.0, 1175.0, 1568.0], 0.055, true),
+		&"rare_drop": Synth.notes([587.0, 880.0, 1175.0], 0.055, true),
+		&"epic_drop": Synth.notes([659.0, 880.0, 1175.0, 1568.0], 0.06, true),
+		&"legendary_drop": Synth.notes([523.0, 659.0, 784.0, 1047.0, 1319.0, 1568.0], 0.07, true),
 		&"coin": Synth.notes([988.0, 1319.0], 0.05, true),
 		&"levelup": Synth.notes([523.0, 659.0, 784.0, 1047.0], 0.08, true),
 		&"hurt": Synth.ramp(300.0, 120.0, 0.12, 0.32, 0.0, 0.5),
@@ -30,12 +33,23 @@ func _ready() -> void:
 	super()
 
 
-## Layered combat impact SFX: crisp hit + low body punch (+ metallic crit chime on crit/skill).
-func play_impact(crit: bool, skill: bool) -> void:
-	play(&"hit")
-	play(&"punch_low")
+## Layered combat impact SFX: crisp hit + low body punch (+ metallic crit chime on crit/skill),
+## with gentle combo pitch escalation so rapid multi-target cascades feel electric.
+func play_impact(crit: bool, skill: bool, combo_hits := 0) -> void:
+	var pitch := clampf(1.0 + minf(combo_hits, 15) * 0.012 + randf_range(-0.04, 0.04), 0.92, 1.24)
+	_play_pitched(&"hit", pitch)
+	_play_pitched(&"punch_low", pitch * 0.96)
 	if crit:
-		play(&"crit")
-		play(&"crit_ring")
+		_play_pitched(&"crit", pitch)
+		_play_pitched(&"crit_ring", pitch * 1.05)
 	elif skill:
-		play(&"crit_ring")
+		_play_pitched(&"crit_ring", pitch)
+
+
+func _play_pitched(id: StringName, pitch: float) -> void:
+	if _players.is_empty() or not _streams.has(id):
+		play(id)
+		return
+	var player: AudioStreamPlayer = _players[_next]
+	player.pitch_scale = pitch
+	play(id)

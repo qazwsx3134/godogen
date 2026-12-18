@@ -2,6 +2,7 @@ extends RefCounted
 
 const CHARGE := 100
 const CARD_CAP := 5
+const TRAIL_BOSS := "trail"
 const BOSSES := {
 	"trail": ["blue_snail", "藍殼蝸王"], "ridge": ["piglet", "野豬山主"],
 	"mushwood": ["spike_shroom", "巨型刺菇王"], "ruins": ["axe_stump", "枯木巨妖"],
@@ -15,9 +16,19 @@ const QUESTS := {
 
 
 static func book(s: Dictionary) -> Dictionary:
-	if not s.has("journal"):
-		s.journal = {"kills": {}, "cards": {}, "charge": {}, "wins": {}, "quests": {}, "claimed": {}}
-	return s.journal
+	var raw: Variant = s.get("journal", {})
+	if not raw is Dictionary:
+		raw = {}
+	s.journal = raw
+	for key in ["kills", "cards", "charge", "wins", "quests", "claimed"]:
+		if not raw.has(key) or not raw[key] is Dictionary:
+			raw[key] = {}
+	# This flag is intentionally independent from charge.  The first trail summon spends
+	# charge once; leaving, dying, or restarting keeps the free practice right until the
+	# first victory.  Existing saves did not have this field, so false is the migration value.
+	if not raw.has("trail_retry"):
+		raw.trail_retry = false
+	return raw
 
 
 ## Each successive card has a seeded geometric waiting time (1% per kill). Comparing lifetime counts
@@ -58,14 +69,30 @@ static func bonus_hp(s: Dictionary) -> int:
 static func can_summon_boss(s: Dictionary, map_id: String) -> bool:
 	if not BOSSES.has(map_id):
 		return false
-	return int(book(s).charge.get(map_id, 0)) >= CHARGE
+	var b := book(s)
+	var cost := boss_summon_cost(s, map_id)
+	return cost == 0 or int(b.charge.get(map_id, 0)) >= cost
+
+
+## Cost of the next summon.  Trail practice retries are free only before its first win.
+static func boss_summon_cost(s: Dictionary, map_id: String) -> int:
+	if not BOSSES.has(map_id):
+		return -1
+	var b := book(s)
+	if map_id == TRAIL_BOSS and int(b.wins.get(map_id, 0)) == 0 and bool(b.trail_retry):
+		return 0
+	return CHARGE
 
 
 static func spend_boss_charge(s: Dictionary, map_id: String) -> bool:
 	if not can_summon_boss(s, map_id):
 		return false
 	var b := book(s)
+	if boss_summon_cost(s, map_id) == 0:
+		return true
 	b.charge[map_id] = int(b.charge.get(map_id, 0)) - CHARGE
+	if map_id == TRAIL_BOSS and int(b.wins.get(map_id, 0)) == 0:
+		b.trail_retry = true
 	return true
 
 
@@ -73,6 +100,8 @@ static func record_boss_win(s: Dictionary, map_id: String) -> Dictionary:
 	var b := book(s)
 	var first: bool = int(b.wins.get(map_id, 0)) == 0
 	b.wins[map_id] = int(b.wins.get(map_id, 0)) + 1
+	if map_id == TRAIL_BOSS and first:
+		b.trail_retry = false
 	return {"first": first, "wins": b.wins[map_id]}
 
 

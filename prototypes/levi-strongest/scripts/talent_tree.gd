@@ -1,6 +1,6 @@
 extends Control
-## Talent tree screen: three branch columns of talent_node buttons, built from Talents.BRANCHES. Buying saves at once.
-## Shown as the hub's 天賦 tab (scenes/hub.tscn), which hides its close and gear buttons.
+## Levi Strongest talent tree: delegates radial star-tree layout, free 2D panning, and conduit rendering
+## to the shared RadialTreeView module (addons/proto_kit/ui_anim/radial_tree_view.gd).
 
 signal closed
 signal equipment_requested
@@ -8,13 +8,22 @@ signal equipment_requested
 const Talents = preload("res://scripts/talents.gd")
 const NodeScene = preload("res://scenes/talent_node.tscn")
 
+const BRANCH_META := [
+	{"sub": "BLADE", "angle": -148.0, "plaque": Vector2(-104.0, 24.0)},
+	{"sub": "GAS", "angle": -32.0, "plaque": Vector2(104.0, 24.0)},
+	{"sub": "SPIN", "angle": 90.0, "plaque": Vector2(-62.0, 96.0)},
+]
+
 var talents: RefCounted
 var _buttons := {}  # talent id -> talent_node
+
+@onready var tree_view: RadialTreeView = %TreeScroll
 
 
 func _ready() -> void:
 	%CloseButton.pressed.connect(_close)
 	%GearButton.pressed.connect(equipment_requested.emit)
+	%CenterButton.pressed.connect(func() -> void: tree_view.center_view())
 	%ResetButton.pressed.connect(func() -> void:
 		talents.reset()
 		talents.save()
@@ -29,37 +38,47 @@ func open(tree: RefCounted, header: String, close_text := "關閉") -> void:
 		_build()
 	refresh()
 	show()
+	tree_view.center_view.call_deferred()
 
 
 func _build() -> void:
-	for branch in Talents.BRANCHES:
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 10)
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		%Columns.add_child(column)
-		var title := Label.new()
-		title.text = branch.name
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size", 26)
-		title.add_theme_color_override("font_color", Color(1, 0.9, 0.6))
-		column.add_child(title)
-		for id: StringName in branch.nodes:
-			var node := NodeScene.instantiate()
-			column.add_child(node)
-			node.picked.connect(_buy)
-			_buttons[id] = node
+	var branches: Array = []
+	for i in Talents.BRANCHES.size():
+		var b: Dictionary = Talents.BRANCHES[i]
+		var meta: Dictionary = BRANCH_META[i % BRANCH_META.size()]
+		branches.append({
+			"label": "%s // %s" % [b.name, meta.sub],
+			"angle_deg": meta.angle,
+			"plaque_offset": meta.plaque,
+			"nodes": b.nodes,
+		})
+	_buttons = tree_view.build_radial(branches, func(_id: Variant) -> Control:
+		var node := NodeScene.instantiate()
+		node.picked.connect(_buy)
+		return node)
 
 
 func refresh() -> void:
 	%Points.text = "天賦點 %d" % talents.points
+	var owned := {}
+	var unlocked := {}
 	for id: StringName in _buttons:
 		var def: Dictionary = Talents.DEFS[id]
 		var need: StringName = talents.requirement(id)
 		var locked: bool = need != &"" and not talents.has(need)
-		_buttons[id].show_talent(id, def.name, def.desc, talents.rank(id), def.max, talents.can_buy(id), locked)
+		var rk: int = talents.rank(id)
+		if rk > 0:
+			owned[id] = true
+		if not locked:
+			unlocked[id] = true
+		_buttons[id].show_talent(id, def.name, def.desc, rk, def.max, talents.can_buy(id), locked)
+	tree_view.set_node_states(owned, unlocked)
 
 
 func _buy(id: StringName) -> void:
+	if tree_view.was_dragged():
+		tree_view.clear_drag_flag()
+		return
 	if talents.buy(id):
 		talents.save()
 		refresh()

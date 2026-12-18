@@ -40,6 +40,8 @@ var _sculpt_water_btn: Button = null
 var _undo_btn: Button = null
 var _zen_btn: Button = null
 var _clear_btn: Button = null
+var _collection_btn: Button = null
+var _collection_balance_label: Label = null
 
 var _confirm_btn: Button = null
 var _rot_item_btn: Button = null
@@ -64,6 +66,9 @@ var _clear_modal: Control = null
 var _clear_yes_btn: Button = null
 var _clear_no_btn: Button = null
 var _vignette: ColorRect = null
+var _album: CollectionAlbum = null
+var _album_backdrop: ColorRect = null
+var _save_status_label: Label = null
 
 var _cards: Dictionary = {}
 var _is_zen: bool = false
@@ -72,6 +77,7 @@ var _editing := false
 var _build_drawer_open: bool = false
 var _sculpt_drawer_open: bool = false
 var _selected_build_category: String = "all"
+var _current_island_size: int = IslandTerrain.STARTER_GRID_SIZE
 
 const BUILD_CATEGORY_LABELS: Dictionary = {
 	"all": "全部",
@@ -115,6 +121,8 @@ func _ready() -> void:
 	_undo_btn = get_node_or_null("%UndoBtn") as Button
 	_zen_btn = get_node_or_null("%ZenBtn") as Button
 	_clear_btn = get_node_or_null("%ClearBtn") as Button
+	_collection_btn = get_node_or_null("%CollectionBtn") as Button
+	_collection_balance_label = get_node_or_null("%CollectionBalanceLabel") as Label
 
 	_confirm_btn = get_node_or_null("%ConfirmBtn") as Button
 	_rot_item_btn = get_node_or_null("%RotateItemBtn") as Button
@@ -140,6 +148,9 @@ func _ready() -> void:
 	_clear_yes_btn = get_node_or_null("%ClearYesBtn") as Button
 	_clear_no_btn = get_node_or_null("%ClearNoBtn") as Button
 	_vignette = get_node_or_null("%VignetteOverlay") as ColorRect
+	_album = get_node_or_null("%Album") as CollectionAlbum
+	_album_backdrop = get_node_or_null("%AlbumBackdrop") as ColorRect
+	_save_status_label = get_node_or_null("%SaveStatusLabel") as Label
 	if _vignette != null:
 		_vignette.visible = vignette_enabled
 
@@ -156,6 +167,12 @@ func _ready() -> void:
 		_item_bubble.visible = false
 	if _clear_modal != null:
 		_clear_modal.visible = false
+	if _album != null:
+		_album.visible = false
+	if _album_backdrop != null:
+		_album_backdrop.visible = false
+	if _save_status_label != null:
+		_save_status_label.visible = false
 	if _zen_exit_btn != null:
 		_zen_exit_btn.visible = false
 
@@ -181,6 +198,11 @@ func _set_reduced_motion(reduced: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _album != null and _album.visible:
+		if event.is_action_pressed("ui_cancel"):
+			close_collection()
+			get_viewport().set_input_as_handled()
+		return
 	if not _editing and get_viewport().gui_get_focus_owner() == null and (
 			event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up")
 			or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")
@@ -254,6 +276,11 @@ func _wire_signals() -> void:
 		_zen_exit_btn.pressed.connect(func() -> void: set_zen_mode(false))
 	if _clear_btn != null:
 		_clear_btn.pressed.connect(_open_clear_modal)
+	if _collection_btn != null:
+		_collection_btn.pressed.connect(_on_collection_pressed)
+		_collection_btn.pressed.connect(func() -> void: _set_island_menu(false))
+	if _album != null:
+		_album.close_pressed.connect(close_collection)
 	if _confirm_btn != null:
 		_confirm_btn.pressed.connect(func() -> void: pending_confirm_pressed.emit())
 	if _rot_item_btn != null:
@@ -405,6 +432,7 @@ func set_zen_mode(enabled: bool) -> void:
 	if enabled:
 		set_build_drawer_open(false)
 		set_sculpt_drawer_open(false)
+		close_collection()
 		hide_fence_handles()
 	if _top_left_bar != null:
 		_top_left_bar.visible = not enabled
@@ -451,6 +479,7 @@ func update_time_mode(mode: String) -> void:
 func update_island_size(grid_size: int) -> void:
 	if _expand_btn == null:
 		return
+	_current_island_size = grid_size
 	if grid_size >= IslandTerrain.MAX_GRID_SIZE:
 		_expand_btn.text = "%d×%d" % [grid_size, grid_size]
 		_expand_btn.disabled = true
@@ -458,6 +487,65 @@ func update_island_size(grid_size: int) -> void:
 		var next := mini(grid_size + IslandTerrain.EXPAND_STEP, IslandTerrain.MAX_GRID_SIZE)
 		_expand_btn.text = "擴島至 %d×%d" % [next, next]
 		_expand_btn.disabled = false
+
+
+func update_collection_progress(ids: Array, new_balance: int) -> void:
+	var safe_balance := maxi(0, new_balance)
+	if _collection_balance_label != null:
+		_collection_balance_label.text = "資源 %d" % safe_balance
+	if _expand_btn != null:
+		_expand_btn.tooltip_text = "完成收藏取得資源（需要 %d，現有 %d）" % [CollectionBook.EXPANSION_COST, safe_balance]
+		_expand_btn.disabled = _current_island_size >= IslandTerrain.MAX_GRID_SIZE or safe_balance < CollectionBook.EXPANSION_COST
+	if _album != null:
+		_album.set_progress(CollectionBook.ENTRIES, ids, safe_balance)
+
+
+func show_collection_discovery(entry_id: StringName, reward: int) -> void:
+	if _album != null:
+		_album.show_discovery(entry_id, reward)
+
+
+func show_collection_notice(message: String) -> void:
+	if _save_status_label != null:
+		_save_status_label.text = message
+		_save_status_label.visible = true
+
+
+func set_save_status(message: String) -> void:
+	if _save_status_label == null:
+		return
+	_save_status_label.text = message
+	_save_status_label.visible = not message.is_empty()
+
+
+func _on_collection_pressed() -> void:
+	open_collection()
+
+
+func open_collection() -> void:
+	if _album == null:
+		return
+	set_build_drawer_open(false)
+	set_sculpt_drawer_open(false)
+	_set_island_menu(false)
+	if _album_backdrop != null:
+		_album_backdrop.visible = true
+	_album.visible = true
+	_album.clear_notice()
+	_album.focus_close()
+
+
+func close_collection() -> void:
+	if _album != null:
+		_album.visible = false
+	if _album_backdrop != null:
+		_album_backdrop.visible = false
+	if not _is_zen and _collection_btn != null:
+		_collection_btn.grab_focus()
+
+
+func is_collection_open() -> bool:
+	return _album != null and _album.visible
 
 
 func update_sculpt_tool(active_tool: String) -> void:
@@ -556,11 +644,11 @@ func set_vignette_strength(strength: float) -> void:
 
 
 func is_modal_open() -> bool:
-	return _clear_modal != null and _clear_modal.visible
+	return (_clear_modal != null and _clear_modal.visible) or (_album != null and _album.visible)
 
 
 func is_point_over_ui(screen_pos: Vector2) -> bool:
-	var panels: Array[Control] = [%IslandMenu, _top_left_bar, _top_right_bar, _bottom_action_bar, _build_drawer, _sculpt_drawer, _item_bubble, _zen_exit_btn, _clear_modal]
+	var panels: Array[Control] = [%IslandMenu, _top_left_bar, _top_right_bar, _bottom_action_bar, _build_drawer, _sculpt_drawer, _item_bubble, _zen_exit_btn, _clear_modal, _album_backdrop, _album]
 	for panel: Control in panels:
 		if panel != null and panel.visible:
 			if panel.get_global_rect().has_point(screen_pos):

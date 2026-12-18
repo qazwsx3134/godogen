@@ -14,6 +14,14 @@ const LOOPS := [&"idle", &"walk", &"sprint", &"holding-both"]
 
 var _flash_mat := ShaderMaterial.new()
 var _clip := &""
+var skin_key := ""
+const GUST := "res://assets/models/gust/"
+const STRIKES := {
+	&"normal": preload("res://assets/models/ual/Melee_Hook.res"),
+	&"abnormal": preload("res://assets/models/ual/Shield_Dash.res"),
+	&"armored": preload("res://assets/models/ual/NinjaJump_Land.res"),
+	&"boss": preload("res://assets/models/ual/Punch_Cross.res"),
+}
 
 @onready var model: Node3D = %Model
 @onready var anim: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
@@ -39,6 +47,55 @@ func _ready() -> void:
 			skeleton.add_child(hand)
 			hand.add_child(weapon.instantiate())
 	play(&"idle")
+
+
+func dress(kind: StringName, key: String) -> void:
+	if kind == &"armored":
+		_flash_mat.shader = preload("res://shaders/ice_shell.gdshader")
+	# Each actor owns its mapping. Keep the cached UAL2 zombie gait for abnormals.
+	var base := anim.get_animation_library(&"").duplicate() as AnimationLibrary
+	base.remove_animation(&"die")
+	var fall := preload("res://assets/models/ual/DirectFall.res") if kind == &"normal" else preload("res://assets/models/ual/ForwardFall.res")
+	base.add_animation(&"die", fall)
+	if kind != &"abnormal":
+		base.remove_animation(&"walk")
+		base.remove_animation(&"idle")
+		base.add_animation(&"walk", preload("res://assets/models/ual/Walk.res"))
+		base.add_animation(&"idle", preload("res://assets/models/ual/Idle.res"))
+	anim.remove_animation_library(&"")
+	anim.add_animation_library(&"", base)
+	anim.play(&"idle")
+	var lib := AnimationLibrary.new()
+	lib.add_animation(&"strike", STRIKES[kind])
+	anim.add_animation_library(&"giant", lib)
+	set_skin(key)
+
+
+func set_skin(key: String) -> void:
+	if skin_key == key or not ResourceLoader.exists(GUST + key + ".res"):
+		return
+	var body: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
+	body.material_override = null
+	body.skin = load(GUST + key + "-skin.res")
+	body.mesh = load(GUST + key + ".res")
+	skin_key = key
+
+
+## Match each clip's contact pose to the end of its warning, even in slow motion.
+## Hook reaches full extension at 60%, dash at 10%, landing bottoms out at 20%.
+func strike(kind: StringName, progress: float, recovery: float) -> void:
+	var contact := 0.6
+	var phase := progress
+	if kind == &"abnormal":
+		contact = 0.10
+		phase = smoothstep(0.55, 1.0, progress)
+	elif kind == &"armored":
+		contact = 0.20
+		phase = smoothstep(0.68, 1.0, progress)
+	# seek() owns the clip time and the blend still needs to advance.
+	play(&"giant/strike", 1.0)
+	var fraction := lerpf(contact * phase, 1.0, recovery)
+	anim.seek(anim.current_animation_length * fraction, true)
 
 
 ## Switches clip only when it changes, with a short blend.

@@ -6,10 +6,20 @@
 theme_override_constants/separation = 12
 
 [node name="Threshold" parent="." instance=ExtResource("1")]
-custom_minimum_size = Vector2(230, 48)
+custom_minimum_size = Vector2(200, 48)
 text = "紅水門檻 35%"
 
 [node name="Overflow" parent="." instance=ExtResource("1")]
-custom_minimum_size = Vector2(360, 48)
+custom_minimum_size = Vector2(280, 48)
 text = "滿格半價賣素材：關"
 tooltip_text = "滿格時將溢出的素材以半價賣出。掉落裝備需要空位時，先賣出最便宜的一格素材。"
+
+[node name="Smelt" parent="." instance=ExtResource("1")]
+custom_minimum_size = Vector2(180, 48)
+text = "熔煉白綠"
+tooltip_text = "將背包內未鎖定的普通與精良裝備熔煉為強化星塵與楓幣。"
+
+[node name="AutoSmelt" parent="." instance=ExtResource("1")]
+custom_minimum_size = Vector2(210, 48)
+text = "自動熔煉：關"
+tooltip_text = "開啟後，撿到弱於身上裝備的普通與精良裝備會自動熔煉為強化星塵與楓幣。"

@@ -157,6 +157,6 @@ skill `game-critic` 一次看兩部分：
 | 原型 README（假設、結論） | `prototypes/<原型>/README.md` |
 | GDD、策劃、TDD | `prototypes/<原型>/design/`，或專案自己的 `docs/` |
 | 進度與交接 | `prototypes/<原型>/PROGRESS.md`、`MILESTONE.md`，根目錄 `Progress.md` |
-| 評審報告 | `prototypes/<原型>/reviews/` |
+| 評審報告 | `prototypes/<原型>/reviews/`（UI 審查流程見 `prototypes/GAME_UI_REVIEW.md`） |
 | 踩過的坑 | `prototypes/LESSONS.md` |
 | 測試指令 | 該原型的 README 或 AGENTS.md |

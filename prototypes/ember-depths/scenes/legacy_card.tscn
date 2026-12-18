@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/legacy_card.gd" id="1_8lovb"]
+
+[node name="LegacyCard" type="Button" unique_id=1652407957]
+custom_minimum_size = Vector2(0, 220)
+script = ExtResource("1_8lovb")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=167490760]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Column" type="VBoxContainer" parent="Margin" unique_id=42071552]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Margin/Column" unique_id=255444495]
+unique_name_in_owner = true
+modulate = Color(1, 0.85, 0.45, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "天賦：疾風之足"
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="Margin/Column" unique_id=1245288515]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "移動速度 +15%"
+vertical_alignment = 1
+autowrap_mode = 3

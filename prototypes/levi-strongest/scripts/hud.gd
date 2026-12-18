@@ -55,6 +55,19 @@ func hide_overlays() -> void:
 		panel.hide()
 
 
+const TURN_HINT := "按住拖曳，放開改線"
+
+
+const FIRST_PASS_HINT := "直飛接第二隻・也可拖曳改線"
+
+
+func show_relay_hint(open: bool, first_pass: bool) -> void:
+	if open:
+		show_banner(FIRST_PASS_HINT if first_pass else TURN_HINT, 0.0)
+	elif banner.text in [TURN_HINT, FIRST_PASS_HINT]:
+		banner.hide()
+
+
 func show_banner(text: String, seconds: float) -> void:
 	banner.text = text
 	banner.show()
@@ -72,7 +85,7 @@ func show_stage(text: String) -> void:
 
 
 func show_run_exp(level: int, exp: int, need: int) -> void:
-	%RunLevel.text = "Lv %d" % level
+	%RunLevel.text = "LV.%02d" % level
 	%RunExp.max_value = need
 	%RunExp.value = exp
 

@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/collection_entry.gd" id="1_entry"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_entry"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.24, 0.19, 0.16, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.82, 0.60, 0.68)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="Entry" type="PanelContainer"]
+custom_minimum_size = Vector2(340, 142)
+theme_override_styles/panel = SubResource("StyleBoxFlat_entry")
+script = ExtResource("1_entry")
+
+[node name="EntryVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="TitleLabel" type="Label" parent="EntryVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.91, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "景觀"
+
+[node name="StatusLabel" type="Label" parent="EntryVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "尚未發現"
+
+[node name="HintLabel" type="Label" parent="EntryVBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.86, 1)
+theme_override_font_sizes/font_size = 14
+text = "局部提示"
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="RewardLabel" type="Label" parent="EntryVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "獎勵　+0 景觀資源"

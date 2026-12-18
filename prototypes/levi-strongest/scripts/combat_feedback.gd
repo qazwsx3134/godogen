@@ -45,6 +45,7 @@ var _swing_side := 1.0
 var _whirl_left := 0.0
 var _cables: Array[Line2D] = []
 var _cable_reach := 0.0
+var relay_active := false
 var _latched := false
 var _tension := 0.0
 @export var reduced_motion := false:
@@ -71,7 +72,9 @@ func setup(config: CombatConfig, combat_clock: Node, levi: CharacterBody2D, wave
 	player.enemy_killed.connect(_on_enemy_killed)
 	player.bounced.connect(_on_bounced)
 	player.pursued.connect(_on_pursued)
-	player.hook_fired.connect(_reset_tension.unbind(1))
+	player.hook_fired.connect(_fire.unbind(1))
+	player.aim_started.connect(func(): sfx.play(&"aim"))
+	player.body_bumped.connect(func(): sfx.play(&"body_bump"))
 	player.blocked.connect(_on_blocked)
 	player.blade_swapped.connect(func(left: int) -> void:
 		popup(player.global_position + Vector2(0, -30), "換刀（剩 %d）" % left if left > 0 else "最後一把刀", Color(0.85, 0.92, 1.0), 22)
@@ -82,13 +85,20 @@ func setup(config: CombatConfig, combat_clock: Node, levi: CharacterBody2D, wave
 	player.shot_started.connect(_on_launched)
 	player.shot_finished.connect(_on_landed)
 	player.air_turned.connect(_on_air_turned)
-	wave.spawned.connect(func(t: Node2D) -> void: hits.burst(t.position, &"smoke", 8, 40.0))
+	wave.spawned.connect(func(t: Node2D) -> void:
+		t.fell.connect(func(): sfx.play(&"fall", 0.15))
+		t.windup.connect(func(): sfx.play(&"warn", 0.22))
+		t.footstep.connect(func(): sfx.play(&"step", 0.17))
+		t.dart_started.connect(func(): sfx.play(&"dart", 0.25))
+		hits.burst(t.position, &"smoke", 8, 40.0))
 
 
 func _process(delta: float) -> void:
 	shake.step(delta)
 	_update_whirl(delta)
-	_update_cables(delta)
+	sfx.jet(not clock.paused and player.state == player.State.FLYING and player.gas > 0.0)
+	if not clock.paused:
+		_update_cables(delta)
 	var now := Time.get_ticks_msec() / 1000.0
 	for c in _cracks:
 		c.modulate.a = clampf(CRACK_LIFE - (now - c.get_meta(&"born", -INF)), 0.0, 1.0)
@@ -119,7 +129,14 @@ func _update_whirl(delta: float) -> void:
 ## Grapple: a pair of steel cables (the ODM gear's two hooks, 1 m apart) to the anchor fired at each launch and
 ## bounce, or to the titan a pursuit hooked. They shoot out, hold while Levi reels and fade when he lets go.
 ## The anchor's cables reach it exactly when the reel starts (player.hook_wait); the pursuit's take 0.07 s.
+func _fire() -> void:
+	_reset_tension()
+	sfx.play(&"hook_fire")
+
+
 func _reset_tension() -> void:
+	if _latched:
+		sfx.play(&"release")
 	_cable_reach = 0.0
 	_latched = false
 	_tension = 0.0
@@ -149,19 +166,21 @@ func _update_cables(delta: float) -> void:
 			(screen_layer if project.is_valid() else fx).add_child(c)
 			_cables.append(c)
 	if not on:
+		_reset_tension()
 		for c in _cables:
 			c.modulate.a = maxf(c.modulate.a - delta * 6.0, 0.0)
 		return
 	var b: Vector2 = target.global_position if target else player.anchor
 	var torso: Node2D = target if target else player.titan_anchor
-	var lift: float = Look.HEIGHT.get(torso.kind, 1.5) * 0.75 if is_instance_valid(torso) else ANCHOR_LIFT
+	var lift: float = torso.visual_height * 0.75 if is_instance_valid(torso) else ANCHOR_LIFT
 	_cable_reach = minf(_cable_reach + delta / 0.07, 1.0)
 	var reach: float = _cable_reach if target else minf(_cable_reach, 1.0 - clampf(player.hook_wait / maxf(cfg.hook_fire_time, 0.001), 0.0, 1.0))
 	_tension = maxf(0.0, _tension - delta / 0.14)
 	if reach >= 1.0 and not _latched:
 		_latched = true
 		_tension = 1.0
-		sfx.play(&"catch_body" if is_instance_valid(torso) else &"catch_wood")
+		sfx.play(&"catch_body" if is_instance_valid(torso) else (&"catch_wood" if player.anchor_wood else &"catch_wall"))
+		sfx.play(&"reel", 0.12)
 	var glint := 0.0 if reduced_motion else _tension * _tension
 	var a: Vector2 = player.global_position
 	var side := (b - a).normalized().orthogonal() * Look.PX_PER_M * 0.5
@@ -171,7 +190,7 @@ func _update_cables(delta: float) -> void:
 		if project.is_valid():
 			from = socket_screen.call(i * 2 - 1)
 			tip = project.call(tip, lift)
-		_cables[i].default_color = Color("26313a").lerp(Color("94abb9"), glint)
+		_cables[i].default_color = Color("ffd48a") if relay_active else Color("26313a").lerp(Color("94abb9"), glint)
 		_cables[i].width = 3.0 + 1.1 * glint
 		_cables[i].points = PackedVector2Array([from, from.lerp(tip, reach)])
 		# The anchor can sit behind the 3D camera for a moment after a bounce (projected far off screen): hide it.
@@ -180,6 +199,8 @@ func _update_cables(delta: float) -> void:
 
 ## Ground crack where Levi hit a wall or tree, bigger for faster impacts (the 2.5D view adds one on the surface).
 func crack(at: Vector2, _normal: Vector2, speed: float, _tree: Node2D) -> void:
+	var wood: bool = _tree != null and not _tree.get_meta(&"building_obstacle", false)
+	sfx.play((&"tree" if wood else &"masonry") if _tree else &"bounce", 0.08)
 	if speed < 250.0:
 		return
 	var c: Sprite2D
@@ -218,7 +239,7 @@ func _attach(node: Node2D, at: Vector2, lift_m: float, screen_offset := Vector2.
 ## Blade afterimage across the target; consecutive cuts alternate sides so they cross. Kills get the heavy version.
 ## Launch: dust kicked back from the feet, the body stretches out along the shot, a light tick.
 func _on_launched(_shot_id: int, velocity: Vector2) -> void:
-	sfx.play(&"launch")
+	sfx.play(&"launch" if player.gas > 0.0 else &"empty")
 	hits.spark(player.global_position, -velocity.normalized(), &"smoke", 6)
 	hits.ring(player.global_position, 6.0, 28.0, &"smoke", 0.2, 1)
 	haptics.buzz(0)
@@ -227,14 +248,31 @@ func _on_launched(_shot_id: int, velocity: Vector2) -> void:
 
 ## The flight ran out: a small puff where he lands and a squash that settles.
 func _on_landed(_shot_id: int, _kills: int, _reason: StringName) -> void:
+	sfx.play(&"land")
 	hits.burst(player.global_position, &"smoke", 5, 30.0)
 	spring_pop(0.6)
 
 
-## Air turn (talent): the gas jet fires the other way, with the launch's sound and stretch, a bit smaller.
+## Draw in the active view's overlay coordinates, above the offset target.
+func draw_relay_marker(layer: Node2D, top: Vector2, factor: float) -> void:
+	var center := top - Vector2(0, 26) * factor
+	var radius := 16.0 * factor
+	var fraction: float = player.relay.window_left / player.relay.turn_seconds
+	layer.draw_circle(center, radius, Color("162330d9"))
+	layer.draw_arc(center, radius, -PI / 2.0, TAU * fraction - PI / 2.0, 36, Color("ffce70"), 3 * factor, true)
+	layer.draw_polyline(PackedVector2Array([center + Vector2(-7, -3) * factor,
+		center + Vector2(0, 4) * factor, center + Vector2(7, -3) * factor]), Color.WHITE, 3 * factor, true)
+
+
+func relay_extended(seconds: float) -> void:
+	sfx.play(&"relay")
+	popup(player.global_position, "連斬 +%.1f 秒" % seconds, Color("ffd48a"), 22)
+
+
 func _on_air_turned(velocity: Vector2) -> void:
-	sfx.play(&"launch")
-	hits.spark(player.global_position, -velocity.normalized(), &"ice", 5)
+	sfx.play(&"turn")
+	hits.spark(player.global_position, -velocity.normalized(), &"ice", 8)
+	hits.ring(player.global_position, 5.0, 42.0, &"ice", 0.16, 2)
 	haptics.buzz(0)
 	spring_pop(-0.6)
 
@@ -277,9 +315,14 @@ func _on_enemy_hit(target_id: int, damage: float, at: Vector2) -> void:
 	var dir: Vector2 = player.velocity.normalized()
 	var critical := is_critical(damage)
 	clock.hit_stop(cfg.hit_stop_hit)
-	hits.spark(at, dir, &"hit", 6 if critical else 4)
+	hits.spark(at, dir, &"hit", 9 if critical else 5)
+	if not reduced_motion:
+		spring_pop(0.42 if critical else 0.22)
+		if critical:
+			shake.add_trauma(0.18, 0.55)
 	hits.star(at, &"hit", critical)
-	sfx.play(&"hit", 0.0)
+	sfx.play(&"slash", 0.08)
+	sfx.play(&"hit", 0.04)
 	if critical:
 		sfx.play(&"heavy")
 	var now := Time.get_ticks_msec()
@@ -291,7 +334,7 @@ func _on_enemy_hit(target_id: int, damage: float, at: Vector2) -> void:
 	var number := DamageNumber.instantiate()
 	var stack_offset := Vector2(0, -18.0 - STACK_STEP * stack[0])
 	if project.is_valid():
-		_attach(number, titan.global_position if titan else at, Look.HEIGHT.get(titan.kind if titan else &"normal", 1.5), stack_offset)
+		_attach(number, titan.global_position if titan else at, titan.visual_height if titan else Look.HEIGHT[&"normal"], stack_offset)
 	else:
 		_attach(number, (titan.global_position + Vector2(0, -titan.radius)) if titan else at, 0.0, stack_offset)
 	number.show_damage(roundi(damage), critical)
@@ -301,27 +344,26 @@ func _on_enemy_killed(_target_id: int, _shot_id: int, at: Vector2) -> void:
 	var combo: int = player.combo
 	clock.hit_stop(cfg.hit_stop_kill)
 	var effect := KillFx.instantiate()
-	effect.position = at
 	effect.direction = player.velocity.normalized()
-	fx.add_child(effect)
-	hits.ring(at, 8.0, 34.0, &"hit", 0.25, 2)
+	_attach(effect, at, 1.2)
+	hits.ring(at, 6.0, 46.0, &"hit", 0.19, 3)
+	hits.spark(at, -player.velocity.normalized(), &"gold", mini(5 + combo, 10))
 	hits.burst(at, &"smoke", 10, 70.0)
-	shake.add_trauma({5: 0.5, 10: 0.65, 20: 0.8}.get(combo, 0.3), 0.8)
-	sfx.play(&"kill", 0.0)
+	shake.add_trauma({5: 0.5, 10: 0.65, 20: 0.8}.get(combo, 0.41), 0.8)
+	sfx.play(&"kill", 0.045)
 	haptics.buzz(2 if combo >= 10 else 1)
 	if combo >= 2:
 		var color: Color = COMBO_TIERS.filter(func(t: Array) -> bool: return combo >= t[0])[0][1]
 		popup(at + Vector2(0, -44), "%d 連斬！" % combo, color, mini(34 + combo * 2, 60), 60.0)
-		sfx.play(&"combo", 0.0)
+		sfx.play(&"combo", 0.04)
 
 
 func _on_bounced(at: Vector2, bumper: bool) -> void:
 	hits.spark(at, player.velocity.normalized(), &"gold" if bumper else &"smoke", 3)
-	sfx.play(&"tree" if bumper else &"bounce")
 
 
 func _on_pursued(from: Vector2, to: Vector2) -> void:
-	_reset_tension()
+	_fire()
 	hits.spark(from, (from - to).normalized(), &"smoke", 5)
 	hits.spark(from, (to - from).normalized(), &"ice", 4)
 	sfx.play(&"pursuit", 0.0)
@@ -329,13 +371,21 @@ func _on_pursued(from: Vector2, to: Vector2) -> void:
 
 ## Cut from behind into the nape: a critical. Its damage number follows from enemy_hit.
 func _on_nape_struck(target_id: int, at: Vector2) -> void:
-	clock.hit_stop(cfg.hit_stop_kill)
-	shake.add_trauma(0.3)
+	sfx.play(&"critical")
+	clock.hit_stop(cfg.hit_stop_max)
+	shake.add_trauma(0.48)
 	hits.star(at, &"fire", true)
 	haptics.buzz(2)
 	var titan: Node2D = wave.by_id(target_id)
+	# Crossing the normal cut with a tighter second arc makes the weak spot distinct.
+	if not reduced_motion:
+		var cross_cut := SlashTrail.instantiate()
+		cross_cut.direction = player.velocity.normalized().rotated(PI * 0.42)
+		cross_cut.radius = (titan.radius if titan else 20.0) + 12.0
+		cross_cut.heavy = true
+		_attach(cross_cut, titan.global_position if titan else at, 0.9)
 	# Above the damage number: 2D -> higher on screen; 2.5D -> lifted over the head.
-	popup(at + Vector2(0, -84), "後頸！", Color(1.0, 0.35, 0.3), 30, 50.0, Look.HEIGHT.get(titan.kind if titan else &"normal", 2.5) + 1.3)
+	popup(at + Vector2(0, -84), "後頸！", Color(1.0, 0.35, 0.3), 30, 50.0, (titan.visual_height if titan else Look.HEIGHT[&"normal"]) + 1.3)
 
 
 ## Armored front: the blade glances off. No damage number, a hard metallic spark instead.
@@ -349,13 +399,13 @@ func _on_blocked(at: Vector2) -> void:
 
 func picked(kind: StringName, at: Vector2) -> void:
 	popup(at + Vector2(0, -20), "+瓦斯" if kind == &"gas" else "+刀刃", Color(0.75, 0.9, 1.0), 22, 30.0)
-	sfx.play(&"pickup", 0.0)
+	sfx.play(&"pickup", 0.04)
 
 
 func picked_gear(item: Dictionary, at: Vector2) -> void:
 	var Armory = preload("res://scripts/armory.gd")
 	popup(at + Vector2(0, -24), "+" + Armory.label(item.id, item.rarity), Armory.RARITY_COLORS[item.rarity], 24 + 4 * item.rarity, 40.0)
-	sfx.play(&"gear", 0.0)
+	sfx.play(&"gear", 0.04)
 
 
 func player_hurt(at: Vector2) -> void:

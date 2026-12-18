@@ -6,6 +6,7 @@ extends RefCounted
 
 const Journal = preload("res://scripts/sim/field_journal.gd")
 const CombatMath = preload("res://scripts/sim/combat_math.gd")
+const Rarity = preload("res://scripts/sim/gear_rarity.gd")
 const Move := preload("res://scripts/combat/skill_resource.gd")
 const Style := preload("res://scripts/combat/weapon_style_resource.gd")
 const Combo := preload("res://scripts/combat/combo_scheduler.gd")
@@ -157,14 +158,14 @@ const MOBS := {
 const MAPS := {
 	"town": {"name": "弓箭手村", "min_lv": 1, "walk": 0.0, "mobs": {}, "tint": "ffffff", "town": true},
 	"summit": {"name": "魔法森林村", "min_lv": 3, "walk": 0.0, "mobs": {}, "tint": "daeaff", "town": true},
-	"trail": {"name": "村外蝸牛小徑", "min_lv": 1, "walk": 1.51, "mobs": {"green_snail": 4, "blue_snail": 3, "sprout": 2},
+	"trail": {"name": "村外蝸牛小徑", "min_lv": 1, "walk": 0.45, "mobs": {"green_snail": 4, "blue_snail": 3, "sprout": 2},
 		"tint": "ffffff"},
-	"ridge": {"name": "高台草原", "min_lv": 5, "walk": 0.97, "mobs": {"red_snail": 4, "piglet": 4}, "tint": "fff0d8"},
-	"mushwood": {"name": "菇菇深林", "min_lv": 10, "walk": 1.01, "mobs": {"water_spirit": 5, "spike_shroom": 4},
+	"ridge": {"name": "高台草原", "min_lv": 5, "walk": 0.30, "mobs": {"red_snail": 4, "piglet": 4}, "tint": "fff0d8"},
+	"mushwood": {"name": "菇菇深林", "min_lv": 10, "walk": 0.40, "mobs": {"water_spirit": 5, "spike_shroom": 4},
 		"tint": "c8e8c8"},
-	"ruins": {"name": "枯木遺跡", "min_lv": 15, "walk": 1.60, "mobs": {"axe_stump": 3, "rot_shroom": 3, "dark_boar": 3},
+	"ruins": {"name": "枯木遺跡", "min_lv": 15, "walk": 0.65, "mobs": {"axe_stump": 3, "rot_shroom": 3, "dark_boar": 3},
 		"tint": "d8d0c8"},
-	"starfall": {"name": "星光坡", "min_lv": 22, "walk": 1.21, "mobs": {"star_pixie": 3, "imp": 3, "wing_monkey": 3},
+	"starfall": {"name": "星光坡", "min_lv": 22, "walk": 0.35, "mobs": {"star_pixie": 3, "imp": 3, "wing_monkey": 3},
 		"tint": "9aa0d8", "night": true},
 }
 
@@ -177,9 +178,12 @@ const SKILL_ORDER := Professions.SKILL_ORDER
 static func new_save(seed: int, now: float) -> Dictionary:
 	var s := {"v": SAVE_VERSION, "lv": 1, "xp": 0, "str": 12, "dex": 5, "meso": 0,
 		"equip": {"weapon": new_gear("wood_sword")}, "gear": [], "bag": {"potion": START_POTIONS}, "bag_slots": BAG_START,
+		"stardust": 0, "auto_smelt": false,
 		"potion_pct": 35, "sell_overflow": false, "auto_blue": true, "restock": {"potion": 200, "blue_potion": 100}, "poison": [], "map": "trail", "kills": 0, "hp": 0.0, "dead": false,
 		"ap": 0, "plan": default_plan(), "job": "beginner", "job_lv": 1, "job_xp": 0, "sp": 0, "skills": {}, "main": "", "skill_auto": true,
-		"combo": ["", "", MAIN_SLOT], "mp": 0.0, "buffs": {}, "seed": seed, "saved_at": now}
+		"combo": ["", "", MAIN_SLOT], "mp": 0.0, "buffs": {},
+		"journal": {"kills": {}, "cards": {}, "charge": {}, "wins": {}, "quests": {}, "claimed": {}, "trail_retry": false},
+		"seed": seed, "saved_at": now}
 	s.hp = float(max_hp(s))
 	s.mp = float(max_mp(s))
 	return s
@@ -233,7 +237,12 @@ static func migrate(s: Dictionary) -> bool:
 		# The old ranged jobs fought with sword items. Retain their roll, upgrades, slots and lock.
 		s.equip.weapon.id = _drop_key(s, s.equip.weapon.id)
 		s.v = 8
-	s.merge({"potion_pct": 40, "sell_overflow": false})  # Preserve legacy drinking behavior.
+	# Journal was introduced after v8.  Normalize it on every load so old JSON files
+	# gain the trail practice flag without changing the save version for unrelated data.
+	Journal.book(s)
+	s.merge({"potion_pct": 40, "sell_overflow": false, "stardust": 0, "auto_smelt": false})  # Preserve legacy behavior.
+	for g in s.gear + s.equip.values():
+		Rarity.normalize_piece(g)
 	if s.get("v") != SAVE_VERSION:
 		return false
 	if not s.get("combo") is Array or s.combo.size() != Combo.STEP_COUNT:
@@ -351,12 +360,24 @@ static func apply_skill_plan(s: Dictionary) -> void:
 
 # --- derived stats -----------------------------------------------------------------------------------------
 
+static func gear_bonuses(s: Dictionary) -> Dictionary:
+	return Rarity.worn_bonuses(s.equip)
+
+
+static func eff_str(s: Dictionary) -> int:
+	return int(s.str) + int(gear_bonuses(s).str)
+
+
+static func eff_dex(s: Dictionary) -> int:
+	return int(s.dex) + int(gear_bonuses(s).dex)
+
+
 static func base_hp(lv: int) -> int:
 	return 50 + (lv - 1) * 18
 
 
 static func max_hp(s: Dictionary) -> int:
-	return roundi(base_hp(s.lv) * (1.0 + skill_value(s, "hp_boost", "hp_pct"))) + Journal.bonus_hp(s)
+	return roundi(base_hp(s.lv) * (1.0 + skill_value(s, "hp_boost", "hp_pct"))) + Journal.bonus_hp(s) + int(gear_bonuses(s).hp)
 
 
 static func max_mp(s: Dictionary) -> int:
@@ -420,7 +441,7 @@ static func buff_value(s: Dictionary, key: String, live: bool) -> float:
 
 
 static func watk(s: Dictionary, live := true) -> float:
-	return gear_power(s.equip.weapon) + buff_value(s, "watk", live)
+	return gear_power(s.equip.weapon) + buff_value(s, "watk", live) + float(gear_bonuses(s).watk)
 
 
 static func weapon_id(s: Dictionary) -> String:
@@ -429,7 +450,7 @@ static func weapon_id(s: Dictionary) -> String:
 
 ## Armor points from the hat, top and shoes (base + scrolls); each takes ARMOR_FACTOR off every monster hit.
 static func armor(s: Dictionary) -> int:
-	var total := 0
+	var total := int(gear_bonuses(s).def)
 	for slot in ["hat", "top", "shoes"]:
 		if s.equip.has(slot):
 			total += gear_power(s.equip[slot])
@@ -439,8 +460,8 @@ static func armor(s: Dictionary) -> int:
 static func damage_range(s: Dictionary, live := true) -> Vector2i:
 	var w := watk(s, live)
 	var family := weapon_family(s)
-	var primary: float = s.dex if family == "bow" else s.str
-	var secondary: float = s.str if family == "bow" else s.dex
+	var primary: float = eff_dex(s) if family == "bow" else eff_str(s)
+	var secondary: float = eff_str(s) if family == "bow" else eff_dex(s)
 	if family == "staff":
 		primary = maxf(primary, max_mp(s) * 0.65)
 	var top := floori((primary * 4 + secondary) * w / 100.0)
@@ -499,7 +520,7 @@ static func begin_cast(s: Dictionary, slot: int) -> Dictionary:
 static func attack(s: Dictionary, mob_id: String, rng: RandomNumberGenerator, slot := -1) -> Dictionary:
 	var cast := begin_cast(s, slot)
 	var move: Move = cast.move
-	return {"hits": _roll_cast(s, mob_id, move, cast.level, rng), "skill": cast.skill, "interval": move.interval()}
+	return {"hits": _roll_cast(s, mob_id, move, cast.level, rng, slot), "skill": cast.skill, "interval": move.interval()}
 
 
 static func attack_reach(s: Dictionary) -> float:
@@ -515,16 +536,19 @@ static func secondary_hits(s: Dictionary, mob_id: String, skill: String, rng: Ra
 	return _roll_cast(s, mob_id, move, skill_level(s, skill), rng)
 
 
-static func _roll_cast(s: Dictionary, mob_id: String, move: Move, level: int, rng: RandomNumberGenerator) -> Array:
+static func _roll_cast(s: Dictionary, mob_id: String, move: Move, level: int, rng: RandomNumberGenerator, slot := -1) -> Array:
 	var hits := []
 	for strike in move.strike_frames.size():
-		hits.append_array(roll_strike(s, mob_id, move, level, strike, rng))
+		hits.append_array(roll_strike(s, mob_id, move, level, strike, rng, slot))
 	return hits
 
 
 static func roll_strike(s: Dictionary, mob_id: String, move: Move, level: int, strike: int,
-		rng: RandomNumberGenerator) -> Array:
-	var hits := [_roll(s, mob_id, move.multiplier(level), rng)]
+		rng: RandomNumberGenerator, slot := -1) -> Array:
+	var mult := move.multiplier(level)
+	if slot == Combo.STEP_COUNT - 1:
+		mult *= 1.0 + float(gear_bonuses(s).finisher_mult)
+	var hits := [_roll(s, mob_id, mult, rng)]
 	if strike == move.strike_frames.size() - 1 and rng.randf() < skill_value(s, "final_attack", "extra"):
 		hits.append(_roll(s, mob_id, 1.0, rng))
 	return hits
@@ -546,15 +570,19 @@ static func hit(s: Dictionary, mob_id: String, rng: RandomNumberGenerator) -> Di
 
 
 static func hit_chance(s: Dictionary, mob_id: String) -> float:
-	return clampf(1.0 - 0.05 * maxf(0.0, MOBS[mob_id].lv - s.lv - s.dex / 5.0), 0.2, 1.0)
+	return clampf(1.0 - 0.05 * maxf(0.0, MOBS[mob_id].lv - s.lv - eff_dex(s) / 5.0), 0.2, 1.0)
 
 
 static func dodge_chance(s: Dictionary) -> float:
-	return clampf((s.dex - 5) * 0.0015, 0.0, 0.25)
+	return clampf((eff_dex(s) - 5) * 0.0015 + float(gear_bonuses(s).dodge), 0.0, 0.35)
 
 
 static func crit_chance(s: Dictionary) -> float:
-	return clampf(CRIT_CHANCE + (s.dex - 5) * 0.002, CRIT_CHANCE, 0.35)
+	return clampf(CRIT_CHANCE + (eff_dex(s) - 5) * 0.002 + float(gear_bonuses(s).crit), CRIT_CHANCE, 0.65)
+
+
+static func crit_mult(s: Dictionary) -> float:
+	return CRIT_MULT + float(gear_bonuses(s).crit_dmg)
 
 
 static func _roll(s: Dictionary, mob_id: String, mult: float, rng: RandomNumberGenerator) -> Dictionary:
@@ -565,7 +593,7 @@ static func _roll(s: Dictionary, mob_id: String, mult: float, rng: RandomNumberG
 	var roll := float(rng.randi_range(r.x, r.y)) * mult
 	var crit := rng.randf() < crit_chance(s)
 	if crit:
-		roll *= CRIT_MULT
+		roll *= crit_mult(s)
 	return {"dmg": maxi(1, floori(roll) - MOBS[mob_id].def), "crit": crit}
 
 
@@ -576,7 +604,8 @@ static func mob_damage(s: Dictionary, mob_id: String, rng: RandomNumberGenerator
 		return 0
 	var d: Array = MOBS[mob_id].dmg
 	var roll := rng.randi_range(d[0], d[1]) * (HEAVY_MULT if heavy else 1)
-	return _hurt(roll, 1.0 - buff_value(s, "guard", true), ARMOR_FACTOR * armor(s))
+	var guard_mult := maxf(0.2, 1.0 - buff_value(s, "guard", true) - float(gear_bonuses(s).guard))
+	return _hurt(roll, guard_mult, ARMOR_FACTOR * armor(s))
 
 
 static func roll_heavy(mob_id: String, rng: RandomNumberGenerator) -> bool:
@@ -662,18 +691,22 @@ static func _damage_profiles(s: Dictionary, mob_id: String, casts: Array) -> Dic
 	var defense: int = MOBS[mob_id].def
 	var accuracy := hit_chance(s, mob_id)
 	var crit := crit_chance(s)
+	var cmult := crit_mult(s)
+	var finisher := 1.0 + float(gear_bonuses(s).finisher_mult)
 	var follow_up := skill_value(s, "final_attack", "extra")
-	var extra := CombatMath.moments(rolls, defense, accuracy, crit, CRIT_MULT, 1.0, 1, 0.0, Vector2.ZERO)
+	var extra := CombatMath.moments(rolls, defense, accuracy, crit, cmult, 1.0, 1, 0.0, Vector2.ZERO)
 	var basic_sum := Vector2.ZERO
 	var paid_sum := Vector2.ZERO
-	for pair in casts:
+	for idx in casts.size():
+		var pair: Array = casts[idx]
 		var basic: Move = pair[0]
 		var paid: Move = pair[1]
-		var base := CombatMath.moments(rolls, defense, accuracy, crit, CRIT_MULT,
-			basic.multiplier(0), basic.strike_frames.size(), follow_up, extra)
+		var slot_mult := finisher if idx == casts.size() - 1 else 1.0
+		var base := CombatMath.moments(rolls, defense, accuracy, crit, cmult,
+			basic.multiplier(0) * slot_mult, basic.strike_frames.size(), follow_up, extra)
 		basic_sum += base
-		paid_sum += base if paid == basic else CombatMath.moments(rolls, defense, accuracy, crit, CRIT_MULT,
-			paid.multiplier(pair[2]), paid.strike_frames.size(), follow_up, extra)
+		paid_sum += base if paid == basic else CombatMath.moments(rolls, defense, accuracy, crit, cmult,
+			paid.multiplier(pair[2]) * slot_mult, paid.strike_frames.size(), follow_up, extra)
 	return {"basic": basic_sum / casts.size(), "paid": paid_sum / casts.size()}
 
 
@@ -724,7 +757,7 @@ static func kill_rate(s: Dictionary, map_id: String) -> Dictionary:
 	var nets := {}
 	var vars := {}
 	var hp_regen := regen(s)
-	var guard := 1.0 - buff_value(s, "guard", false)
+	var guard := maxf(0.2, 1.0 - buff_value(s, "guard", false) - float(gear_bonuses(s).guard))
 	var cut := ARMOR_FACTOR * armor(s)
 	for id in spawns:
 		var ratio: float = interval / MOBS[id].atk
@@ -831,7 +864,7 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 			s.sp += SP_PER_LEVEL
 	apply_plan(s)
 	apply_skill_plan(s)
-	var out := {"levels": s.lv - before, "job_levels": s.job_lv - old_job_lv, "equipped": "", "lost": {}, "sold_overflow": {}, "sale_meso": 0}
+	var out := {"levels": s.lv - before, "job_levels": s.job_lv - old_job_lv, "equipped": "", "lost": {}, "sold_overflow": {}, "sale_meso": 0, "smelted": 0, "stardust": 0}
 	if out.levels > 0:
 		out.equipped = auto_equip(s)
 	var pieces: Array = r.get("gear", [])
@@ -849,16 +882,27 @@ static func gain(s: Dictionary, r: Dictionary) -> Dictionary:
 		else:
 			_add(out.lost, key, excess)
 	for g in pieces:
-		# A full material stack can make room for a spare or the piece being replaced.
-		if s.get("sell_overflow", false) and room_for(s, g.id) == 0 and (not _better(s, g) or s.equip.has(ITEMS[g.id].kind)):
-			out.sale_meso += _sell_cheapest_stack(s)
+		Rarity.normalize_piece(g)
 		if _better(s, g):
+			if s.get("sell_overflow", false) and room_for(s, g.id) == 0 and s.equip.has(ITEMS[g.id].kind):
+				out.sale_meso += _sell_cheapest_stack(s)
 			_wear(s, g)
 			out.equipped = g.id
-		elif room_for(s, g.id) > 0:
-			s.gear.append(g)
+		elif s.get("auto_smelt", false) and Rarity.is_auto_smelt_tier(g):
+			var y := Rarity.smelt_yield(g, ITEMS[g.id].sell)
+			s.stardust = int(s.get("stardust", 0)) + y.stardust
+			s.meso += y.meso
+			out.smelted += 1
+			out.stardust += y.stardust
+			out.sale_meso += y.meso
 		else:
-			_add(out.lost, g.id, 1)
+			# A full material stack can make room for a spare.
+			if s.get("sell_overflow", false) and room_for(s, g.id) == 0:
+				out.sale_meso += _sell_cheapest_stack(s)
+			if room_for(s, g.id) > 0:
+				s.gear.append(g)
+			else:
+				_add(out.lost, g.id, 1)
 	if r.has("species"):
 		Journal.record(s, r.species, int(r.items.get("spirit_dew", 0)) - int(out.lost.get("spirit_dew", 0)))
 	return out
@@ -900,13 +944,21 @@ static func _sell_cheapest_stack(s: Dictionary) -> int:
 	return _sell_overflow(s, cheapest, count)
 
 
-## A new piece: the shop value, or with `rng` (a drop) rolled within ±DROP_SPREAD, triangular.
-static func new_gear(key: String, rng: RandomNumberGenerator = null) -> Dictionary:
+## A new piece: the shop value (common), or with `rng` (a drop) rolled within ±DROP_SPREAD + rarity/affixes.
+static func new_gear(key: String, rng: RandomNumberGenerator = null, boss := false) -> Dictionary:
 	var stat := gear_base(key)
+	var rarity := "common"
+	var affixes := []
+	var trait_id := ""
 	if rng:
 		var spread := maxi(1, roundi(stat * DROP_SPREAD))
 		stat = maxi(1, stat + roundi((rng.randf() + rng.randf() - 1.0) * (spread + 0.49)))
-	return {"id": key, "slots": ITEMS[key].slots, "ups": 0, "plus": 0, "stat": stat}
+		rarity = Rarity.roll_rarity(rng, boss)
+		affixes = Rarity.roll_affixes(ITEMS[key].kind, int(ITEMS[key].get("req", 1)), rarity, rng)
+		if rarity == "legendary":
+			trait_id = Rarity.roll_trait(rng)
+	return {"id": key, "slots": ITEMS[key].slots, "ups": 0, "plus": 0, "stat": stat,
+		"rarity": rarity, "affixes": affixes, "trait": trait_id}
 
 
 ## The shop value: attack for weapons, defense for armor.
@@ -917,6 +969,10 @@ static func gear_base(key: String) -> int:
 ## Weapon attack or armor defense of this piece, its roll and scrolls included.
 static func gear_power(g: Dictionary) -> int:
 	return g.stat + g.plus
+
+
+static func gear_score(g: Dictionary) -> float:
+	return float(gear_power(g)) + Rarity.bonus_score(g)
 
 
 static func slots_used(s: Dictionary) -> int:
@@ -939,7 +995,7 @@ static func room_for(s: Dictionary, key: String) -> int:
 static func _better(s: Dictionary, g: Dictionary) -> bool:
 	var slot: String = ITEMS[g.id].kind
 	return (usable_gear(s, g.id) and ITEMS[g.id].req <= s.lv
-		and (not s.equip.has(slot) or gear_power(g) > gear_power(s.equip[slot])))
+		and (not s.equip.has(slot) or gear_score(g) > gear_score(s.equip[slot])))
 
 
 static func _drop_key(s: Dictionary, key: String) -> String:
@@ -1040,6 +1096,52 @@ static func sell_gear(s: Dictionary, index: int) -> int:
 	var g: Dictionary = s.gear.pop_at(index)
 	s.meso += ITEMS[g.id].sell
 	return ITEMS[g.id].sell
+
+
+## Smelts one unlocked spare gear into stardust and half-sell meso. Returns {} when blocked.
+static func smelt_gear(s: Dictionary, index: int) -> Dictionary:
+	if index < 0 or index >= s.gear.size() or s.gear[index].get("locked", false):
+		return {}
+	var g: Dictionary = s.gear.pop_at(index)
+	var y := Rarity.smelt_yield(g, ITEMS[g.id].sell)
+	s.stardust = int(s.get("stardust", 0)) + y.stardust
+	s.meso += y.meso
+	return y
+
+
+## Bulk smelts all unlocked common/uncommon spare gear in the bag.
+static func smelt_common_uncommon(s: Dictionary) -> Dictionary:
+	var count := 0
+	var dust := 0
+	var meso := 0
+	for i in range(s.gear.size() - 1, -1, -1):
+		var g: Dictionary = s.gear[i]
+		if g.get("locked", false) or not Rarity.is_auto_smelt_tier(g):
+			continue
+		var y := smelt_gear(s, i)
+		if not y.is_empty():
+			count += 1
+			dust += y.stardust
+			meso += y.meso
+	return {"count": count, "stardust": dust, "meso": meso}
+
+
+## Guaranteed +2 enhancement using stardust (uses one upgrade slot).
+static func stardust_enhance(s: Dictionary, slot: String, bag_index := -1) -> String:
+	if bag_index < -1 or bag_index >= s.gear.size() or (bag_index == -1 and not s.equip.has(slot)):
+		return "沒有裝備"
+	var g: Dictionary = s.equip[slot] if bag_index == -1 else s.gear[bag_index]
+	if g.slots <= 0:
+		return "沒有可強化次數了"
+	if int(s.get("stardust", 0)) < Rarity.STARDUST_ENHANCE_COST:
+		return "星塵不足（需要 %d）" % Rarity.STARDUST_ENHANCE_COST
+	s.stardust = int(s.stardust) - Rarity.STARDUST_ENHANCE_COST
+	g.slots -= 1
+	g.ups += 1
+	g.plus += Rarity.STARDUST_ENHANCE_PLUS
+	var quests: Dictionary = Journal.book(s).quests
+	quests.enhance = mini(3, int(quests.get("enhance", 0)) + 1)
+	return "success"
 
 
 ## Sells every material. Returns the meso earned.
@@ -1228,6 +1330,8 @@ static func settle(s: Dictionary, seconds: float, now: float) -> Dictionary:
 		report.job_levels += g.job_levels
 		report.meso += r.meso + g.sale_meso
 		report["sale_meso"] = report.get("sale_meso", 0) + g.sale_meso
+		report["smelted"] = report.get("smelted", 0) + g.smelted
+		report["stardust"] = report.get("stardust", 0) + g.stardust
 		report.levels += g.levels
 		if g.equipped:
 			report.equipped = g.equipped

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/great-wall/wall_segment.res" id="1_ivmxr"]
+
+[node name="WallSegment" type="MeshInstance3D" unique_id=981493734]
+mesh = ExtResource("1_ivmxr")

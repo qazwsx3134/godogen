@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/medieval-village/bell_tower.res" id="1_8yovu"]
+
+[node name="BellTower" type="MeshInstance3D" unique_id=36339255]
+mesh = ExtResource("1_8yovu")

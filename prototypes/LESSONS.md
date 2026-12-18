@@ -138,9 +138,18 @@
 - **`Skeleton2D` 末梢 `Bone2D` 沒子骨會狂噴 `Cannot calculate bone length` 警告；`AnimationPlayer.pause()` 後 `current_animation` 會變空字串**（2026-12-10，parallax-camp）→ 產生器建末梢骨時設 `set_autocalculate_length_and_angle(false)` 與 `set_length(...)`；手動 `seek()` 步幅動畫改檢 `assigned_animation`。
 - **`CanvasItem._draw()` 想對字元填色套垂直漸層 Shader，同時保留純白邊框、深色外框與星芒**（2026-12-10，parallax-camp）→ 在 `vertex()` 用哨兵頂點色 `(1, 0, 1)` 標記填色 pass 並傳 `v_local_y = VERTEX.y`，`fragment()` 只對哨兵像素套三段垂直漸層＋光澤，邊框與星芒原色直出；單一池化 `Control` 即可完成四層楓之谷跳字並保留 `modulate.a` 漸隱。
 - **在 `.tscn` 標籤裡用了 Unicode 框線字元 `─` 導致 `font_check` 缺字失敗**（2026-12-10，parallax-camp）→ 子集字型 `NotoSansTC.otf` 不含裝飾框線字，靜態分隔線改用 ASCII `--`（或重裁字型）。
+- **用 Impeccable 審查 Godot 遊戲 UI 時直接跑 `impeccable detect` 報空或誤判乾淨**（2026-12-16，levi-strongest）→ `impeccable detect` 只掃描網頁 DOM；Godot 一律走 Native 路徑（[`GAME_UI_REVIEW.md`](GAME_UI_REVIEW.md)），改以實機截圖＋`.tscn`／`theme.tres`／UI 腳本走 `critique`／`audit`／`polish`。
+- **Godot `FontVariation` 用 Variable Font（如 `NotoSansTC-Variable.ttf`）作 fallback 存進 `theme.tres` 後，中文筆畫仍偏細**（2026-12-16，levi-strongest）→ 除了設 `variation_opentype = {"wght": 700}`，同步補 `variation_embolden = 0.45`（或直接用靜態粗體 `.ttf`），並以真視窗截圖目視驗收字重。
+- **重構 HUD／傷害數字外觀時順手改了動畫曲線參數，害既有 L2 測試失敗**（2026-12-16，levi-strongest）→ 視覺換皮只動字體、色票、StyleBox 與繪製外觀，保留動畫曲線（如 `damage_number.gd` 的 `pop_time`/`pop_overshoot`）與 `@export` 契約；改完立刻跑 L2 測試並用真視窗截圖目視驗收。
+- **改造遊戲 UI 時只換靜態 Theme，忘了套用 `godot-ui` 的 `JuicyButton`／`AutoTween` 互動慣例，且把 `ScrollContainer` 鎖在局部小區塊**（2026-12-16，levi-strongest）→ 所有可點按鈕改掛或繼承 `JuicyButton`（以 `offset_transform_*` visual-only 提供 hover/press 彈性與音效，不讓 Container 重排）；行動端清單頁（如裝備＋背包）將整頁包進同一個 `ScrollContainer` 一起捲動，而非只讓最底層格子在窄縫裡捲。
 
 - **用細射線（`intersect_ray`）找「角色會撞到哪裡」，擦邊時對不上**（2026-12-11，levi-strongest 勾索）：射線是角色中心的一條線，角色本身有半徑；擦過樹幹時射線穿過去、身體卻撞上 → 用角色自己的形狀掃（`CharacterBody2D.test_move(global_transform, motion, collision)`，跟拖曳預覽同一套），接觸點就是真正的撞擊點。
+- **反彈遊戲的建築用圓形碰撞，角落與兩端能直接飛過去**（2026-12-14，levi-strongest 瑪利亞之牆）：房屋 10.7×16.4 m，碰撞圓直徑只有 12 m；原本的開場路線其實是擦過旅館角落才成立 → 建築用 `RectangleShape2D` 蓋住模型整個佔地（一樓是空的也一樣），尺寸從模型 AABB 量（`tools/maria_collision.gd`），測試檢查每棟模型佔地都在碰撞矩形內。
+- **反彈物離牆太近、死巷，角色會在裡面一直彈**（2026-12-14，levi-strongest）：樹幹會補速，貼牆的窄縫能彈到 12 秒上限 → 排版規則「固體之間要嘛貼合、要嘛留 ≥ 80 px（4 個角色寬）」，死巷直接封掉，並用測試檢查所有固體兩兩間距；執行時再加保險：1 秒內在 60 px 範圍撞 6 次就結束這一發（`trap_*`）。
 - **畫在螢幕上的 3D 疊加線（用 `Camera3D.unproject_position` 投影的 `Line2D`）在鏡頭急轉時差一幀、起點沒接在角色身上**（2026-12-11，levi-strongest 勾索）：投影的節點比移動鏡頭的節點先跑 `_process`，用的是上一幀的鏡頭 → 投影的節點設較大的 `process_priority`（數字大的後跑）。點在鏡頭後方時 `unproject_position` 會給鏡像的座標，要先 `is_position_behind` 再隱藏。
+
+- **轉場中走進門卻沒反應，那扇門之後也失效**（2026-12-17，ember-depths）→ 門（Area2D）一碰到就把自己標成已用，但戰鬥端在淡入淡出期間（`_moving`）把它忽略，這一下就被吞掉了。新房間建好就解除移動鎖，淡入只是畫面效果；或改成由接收端決定是否消耗。機器人測試在新房間出現的下一幀就踩到門，才抓到這個問題。
+- **安全區的營火放在柱子上，永遠碰不到**（2026-12-17，ember-depths）→ 隨機柱子排法加上固定位置的道具，要對每一種排法檢查距離；長時間的機器人平衡探針會把它顯示成「卡在同一間房 300 秒」。
 
 ## 匯出與網頁版
 
@@ -196,6 +205,9 @@
 - **全螢幕後製 Quad 覆寫 `hint_screen_texture` 導致半透明水面與粒子整片隱形**（2026-12-11，cozy-isle）→ `hint_screen_texture` 只擷取不透明階段（Opaque Pass）；後製改為 `blend_mix` 且僅輸出 `ALPHA = edge * strength` 疊加描邊，不覆蓋原畫面，並將需要清晰顯示與描邊的水塘改採不透明渲染。
 - **擴張 3D 島嶼時逐一改子節點 `scale`，四邊木框留在原 `12×12` 位置形成接縫線；且只在 `Y=0` 平面求交導致高台／邊角建築點不到**（2026-12-11，cozy-isle）→ 有固定位移的邊框子節點改縮放共同父節點（`IslandTerrain`）；點選 3D 建築改優先對既有建築做 3D `AABB.intersects_ray()`，地形選格再由最高高程逐層往下求交。
 - **同幀重產動態地形子節點時只呼叫 `queue_free()`，新節點因同名撞車被改名成 `@MeshInstance3D@...`**（2026-12-11，cozy-isle）→ 重建前先 `remove_child(child)` 再 `child.queue_free()`，確保新節點名稱穩定。
+- **Godot 4.7 `fragment()` 內寫 `return`，`--headless` Dummy 測試全過，一進真實 OpenGL／Xvfb 卻報 `SHADER ERROR`**（2026-12-18，parallax-camp）→ `fragment()` 一律用 `if / else` 取代提早 `return`，且新寫 shader 必須跑 `xvfb-run` 實繪接觸表並目視確認無編譯錯誤與視覺瑕疵。（[VFX_CRAFT_LESSONS](godot-vfx/docs/VFX_CRAFT_LESSONS.md)）
+- **2D Shader 用 4×4 Bayer 抖動寫 `step(bay, val)`，空白 Quad 背景鋪滿整齊方格雜點**（2026-12-18，parallax-camp）→ Bayer 左上角 `bay == 0.0` 使 `step(0.0, 0.0) == 1.0`；一律改寫 `step(bay + 0.001, val) * step(0.01, val)`，外暈並乘上邊緣衰減，杜絕方格雜點與 Quad 裁切邊。（[VFX_CRAFT_LESSONS](godot-vfx/docs/VFX_CRAFT_LESSONS.md)）
+- **2D 觸地型技能特效（天柱、落雷、隕石、箭雨、震地環）直接生在角色座標，跳躍或高台邊施放時浮在空中**（2026-12-18，parallax-camp）→ 觸地特效與彈跳粒子在各自落點 X 向下做地形射線（`PhysicsRayQueryParameters2D`）求真實地面／平台高度再貼地生成，每個子落點獨立貼地。
 
 ## 音效與手機震動
 
@@ -204,6 +216,7 @@
 
 - **爆炸尾音被短光效壽命或回合結算切掉**（2026-11-11，walker-tps）→ 光效結束後讓音效播完並設最長存活上限；結算只清實彈，不清仍在收尾的命中特效。headless 測試退出前 stop 播放器、釋放場景並等待 audio driver 消化移除，避免把未清理的測試資源當遊戲洩漏。（[音效說明](walker-tps/assets/sound/README.md)）
 - **敲擊樣本的前置空白拖慢回饋，長尾讓連敲互相遮蓋**（2026-11-28，one-more-rock）→ 保留原檔，裁出接觸點起音的短版並淡掉長尾。連續馬達聲擷取穩定段，接點交疊淡化；一般命中和發現礦物各有自己的觸發。headless 可驗事件路由，音量與延遲要在真機試聽。 [採石場音效](one-more-rock/README.md#音效配方)
+- **用影片模型（Google Flow／Veo）生音效，聽起來 reverb、delay 太重**（2026-12-17，levi-strongest）→ 黑背景、極近特寫、戰鬥場面這類寫法會做成電影預告片，撞擊後拖一條 130 Hz 以下的低頻，要 1.95 秒才降 20 dB。先分頻量尾音再決定要不要重生：這次切掉 200 Hz 以下就縮到 0.24 秒，再從接觸點裁成 0.11～0.35 秒、平均音量對齊原本的合成音，不用重生。prompt 改寫成明亮日光、手機紀錄片感、正常速度、真實小道具；巨人類保留低頻，只裁尾音。一支 8 秒影片裝 4 個音效，時間點都有對上，不必一支一音。改寫後的 10 支沒有拖尾，但揮空氣的動作（揮刀、甩棍、擺木樑）幾乎沒聲音，裁之前先看波形確認每段真的有聲。改拍本來就響的東西並寫明風聲是全片最大聲後，跳繩（約 −30 dB）和大帆布（約 −25 dB）可用，羽球拍仍只有約 −47 dB。瞬間峰值高的敲擊聲硬對齊合成音的平均音量會被限幅壓扁，壓超過約 7 dB 就調低目標。（[sfx-prompts](levi-strongest/docs/sfx-prompts.md)、`levi-strongest/tools/cut_sfx.py`）
 - **線性的離線結算（平均傷害 − 平均回血）在「回血剛好抵得過」時算出 0 瓶藥水，實際卻一直在喝**（2026-11-30，parallax-camp）→ HP 是在門檻與滿血之間的反射隨機遊走，變異會讓它跌破門檻。用 μ/(1−e^(−2μD/σ²)) 估每次的有效損耗，並用多個種子的逐刀模擬當參考。（[spec §3](../docs/parallex/spec.md)）
 - **離線結算和逐刀模擬的比對忽大忽小（同設定差 0～17%），平均多個種子也壓不下來**（2026-12-01，parallax-camp）→ 稀有但影響大的掉落（中途撿到 +40% 傷害的武器）決定了結果。比對用的配置先拿該地圖能掉的最好武器，再比；另外即時戰鬥若讓攻擊技能吃光 MP，增益會斷掉，跟「增益優先」的結算假設不一致，要替快到期的增益預留 MP。
 
@@ -241,3 +254,4 @@
 | sugarcane-tanks（已搬出 repo） | skill [godot-prototype-to-itch](godot-kit/skills/godot-prototype-to-itch/SKILL.md) | 測試與平衡量測、打擊感、網頁匯出整套做法 |
 | walker-tps | [README「已知的坑」](walker-tps/README.md#已知的坑) | 四足 IK 步態：可及範圍、支撐期長度、整組緊急抬腳；跳躍越過外牆後無越界恢復（待修） |
 | one-more-rock | [PROGRESS「專案調校心得」](one-more-rock/PROGRESS.md#專案調校心得) | 採掘破壞量與掉落顆數獨立調校、礦片與工坊聲音分工、已知礦物的加工和庫存 |
+| godot-vfx | [VFX_CRAFT_LESSONS](godot-vfx/docs/VFX_CRAFT_LESSONS.md) | Sprite Fusion／00GameDevs／PixelFX 六條防廉價視覺鐵律、Render→Look→Refine 流程與 GLSL 踩坑 |

@@ -19,6 +19,8 @@ const Crack = preload("res://scripts/crack.gd")
 const CRACK_POOL := 10
 const TRUNK_RADIUS := [0.427, 0.427]  ## model units near the ground, TREES order (measured from the FBXs)
 const FLASH = preload("res://shaders/flash_overlay.gdshader")
+const PREVIEW_MODELS := {&"normal": Look.FIELD_SKINS[0], &"abnormal": Look.FIELD_SKINS[1], &"armored": Look.FIELD_SKINS[2]}
+const CHAPTER_MODELS := ["beast-titan", "female-titan", "colossal-titan"]
 const ACTORS := {
 	&"levi": preload("res://scenes/actors/levi.tscn"),
 	&"normal": preload("res://scenes/actors/normal.tscn"),
@@ -38,6 +40,7 @@ const TREES := [preload("res://assets/models/trees/Tree_1.fbx"), preload("res://
 const TREE_MODEL_HEIGHT := [5.54, 6.36]
 const LEAVES = preload("res://assets/models/trees/tree_leaves.tres")
 const NO_LEAVES = preload("res://shaders/discard.tres")  ## top-down: trunks and boughs only
+const STREETS = preload("res://assets/art/ui/maria_streets.png")  ## where Wall Maria is paved (tools/maria_layout.gd)
 const WORLD_LAYER := 2  ## visibility bit of the 2D world (bit 2); the root viewport culls it
 const LeviH3D = preload("res://scripts/levi_h3d.gd")
 
@@ -58,6 +61,7 @@ const LeviH3D = preload("res://scripts/levi_h3d.gd")
 @export_group("Top-down camera")
 @export var top_height := 250.0  ## metres above the arena centre
 @export var top_margin := 1.25  ## view height / arena length: the rest shows the walls' inner faces around it
+@export_range(0.0, 2.0, 0.05) var flight_sway_strength := 1.0
 @export var top_levi_scale := 5.0  ## Levi is 1.6 m, a few pixels from up there: draw him bigger (not to scale)
 
 var main: Node2D
@@ -83,6 +87,7 @@ var _drag_fwd := Vector2.UP  ## _cam_fwd at the press: the drag mapping keeps it
 var _cam_dist := 0.0  ## smoothed distance / height behind Levi (they change between standing and flight)
 var _cam_height := 0.0
 var _cam_placed := false
+var _cam_free := 1.0  ## share of the camera's distance behind Levi that no house blocks
 var _base_fov := 60.0
 var _focus := Vector3.ZERO
 var _focus_left := 0.0
@@ -126,10 +131,13 @@ func setup(run: Node2D) -> void:
 		ground.set_shader_parameter(&"grass_tint", Color("628762"))
 		tree_height = 98.0
 	elif has_node("Maria"):
+		%Walls.hide()  # the arena scene brings its own 50 m wall
 		$OutsideDeco.hide()
 		$Sun.light_color = Color("ffcc99")
 		$Sun.light_energy = 0.78
 		ground.set_shader_parameter(&"courtyard", true)
+		ground.set_shader_parameter(&"streets", STREETS)
+		ground.set_shader_parameter(&"grass_tint", Color("94826a"))  # trampled yards
 		tree_height = 42.0
 		$GroundDeco.hide()
 	var bumpers: Array = main.bumpers.get_children()
@@ -163,7 +171,14 @@ func setup(run: Node2D) -> void:
 	_h3d = LeviH3D.available()
 	if _h3d:
 		_levi = LeviH3D.new()
+		_levi.sway_strength = flight_sway_strength
 		%Actors.add_child(_levi)
+		main.player.shot_started.connect(_levi.begin_stride)
+		main.player.hook_fired.connect(func(anchor: Vector2):
+			# launch() emits shot_started and the first hook at the same instant.
+			if main.player.flight_time > 0.0:
+				_levi.cast_stride(anchor))
+		main.player.pursued.connect(func(_from: Vector2, to: Vector2): _levi.cast_stride(to))
 	else:
 		_levi = _actor(&"levi")
 	_base_fov = camera.fov
@@ -264,9 +279,15 @@ func _tint(mi: MeshInstance3D) -> void:
 		mi.material_override = mat
 
 
-func _actor(kind: StringName) -> Node3D:
+func _actor(kind: StringName, titan: Node2D = null) -> Node3D:
 	var a := (ACTORS[kind] as PackedScene).instantiate() as Node3D
+	if titan:
+		a.height = titan.visual_height
 	%Actors.add_child(a)
+	if kind == &"boss":
+		a.dress(kind, CHAPTER_MODELS[main.chapter])
+	elif PREVIEW_MODELS.has(kind):
+		a.dress(kind, titan.skin_key if titan and not titan.skin_key.is_empty() else PREVIEW_MODELS[kind])
 	return a
 
 
@@ -285,12 +306,13 @@ func _process(delta: float) -> void:
 		var b: Node2D = main.bumpers.get_child(i)
 		_tree_flash[i].set_shader_parameter(&"flash", b._flash * 0.5)
 		_trees[i].scale = _tree_scale(i) * Vector3(1.0 + 0.15 * b._flash, 1.0 - 0.02 * b._flash, 1.0 + 0.15 * b._flash)
-	_sync_levi()
+	var rate: float = main.clock.rate()
+	_sync_levi(rate)
 	_update_camera(delta)
 	_fade_trees(delta)
-	_sync_titans()
+	_sync_titans(rate)
 	_sync_pickups()
-	_sync_boss()
+	_sync_boss(rate)
 	var now := Time.get_ticks_msec() / 1000.0
 	for c in _cracks:
 		c.modulate.a = clampf(crack_life - (now - c.get_meta(&"born", -INF)), 0.0, 1.0)
@@ -317,7 +339,7 @@ func _on_surface_hit(at: Vector2, normal: Vector2, speed: float, tree: Node2D) -
 	var n3 := Vector3(normal.x, 0.0, normal.y).normalized()
 	var size := lerpf(0.9, 1.6, power)
 	var spot := to3(at, randf_range(0.5, 1.1))
-	if tree:  # the trunk is thinner than the bumper circle: sit on the bark, below the leaves
+	if tree and not tree.get_meta(&"building_obstacle", false):  # the trunk is thinner than the bumper circle: sit on the bark, below the leaves
 		var i: int = main.bumpers.get_children().find(tree)
 		spot = to3(tree.global_position, randf_range(0.3, 0.5)) + n3 * (TRUNK_RADIUS[i % 2] * _tree_scale(i).x + 0.03)
 		size *= 0.45
@@ -339,7 +361,7 @@ func socket_screen(side: float) -> Vector2:
 	return Vector2(-10000, -10000) if camera.is_position_behind(at) else camera.unproject_position(at)
 
 
-func _sync_levi() -> void:
+func _sync_levi(rate: float) -> void:
 	var p: CharacterBody2D = main.player
 	var flying: bool = p.state == p.State.FLYING or p.state == p.State.REAIM
 	var dir: Vector2 = p.velocity if flying else p.aim_vector()
@@ -356,7 +378,7 @@ func _sync_levi() -> void:
 		if first_pull and pull_age > 0.0:
 			pitch -= 0.2 * sin(PI * clampf(pull_age / 0.48, 0.0, 1.0))
 	_levi.rotation.x = pitch
-	if first_pull and p.hook_wait > 0.0:
+	if first_pull and p.hook_wait > 0.0 and p.flight_time <= p.cfg.hook_fire_time:
 		if _h3d:
 			_levi.aim_power = 1.0
 		_levi.play(&"holding-both")
@@ -370,6 +392,15 @@ func _sync_levi() -> void:
 		_levi.play(&"holding-both")
 	else:
 		_levi.play(&"idle")
+	# The custom aim clip is scrubbed by hand. MiniActor.play resets its speed each frame.
+	if _h3d:
+		if _levi.cape:
+			var wind := clampf(p.velocity.length() / p.cfg.max_launch_speed, 0.0, 1.3)
+			_levi.cape.speed_scale = (0.32 + wind * 1.15) * rate
+		if _levi.anim.current_animation != &"aim":
+			_levi.anim.speed_scale = rate
+	else:
+		_levi.anim.speed_scale *= rate
 	_levi.set_look(_facing, 0.0, 0.0, 0.0, -p._spin_angle if p.spinning() else 0.0)
 	# Launch stretch / landing squash along the facing (model z), so it reads from the high camera.
 	var pop: float = main.feedback.pop
@@ -394,7 +425,7 @@ func _on_enemy_hit(_target_id: int, _damage: float, at: Vector2) -> void:
 	if _h3d:
 		_levi.slash()
 	_focus = to3(at, 3.0)
-	_focus_left = 0.5
+	_focus_left = 0.0 if main.feedback.reduced_motion else 0.5
 
 
 ## Third person: over the shoulder while Levi stands, turning toward the aim while he charges, a chase cam in flight.
@@ -424,16 +455,28 @@ func _update_camera(delta: float) -> void:
 	# away, and aim closer to Levi so he stays in frame.
 	var half: Vector2 = main.playfield.size / Look.PX_PER_M / 2.0 - Vector2(0.5, 0.5)
 	var inside := Vector3(clampf(want_pos.x, -half.x, half.x), want_pos.y, clampf(want_pos.z, -half.y, half.y))
+	# Same for a house: pull in front of it at once, ease back out when the view is open again.
+	var back := Vector2(inside.x - feet.x, inside.z - feet.z) * Look.PX_PER_M
+	var free := 1.0
+	if back.length() > 1.0:
+		var ray := PhysicsRayQueryParameters2D.create(p.global_position, p.global_position + back * 1.1, 1)  # WorldSolid
+		var hit: Dictionary = p.get_world_2d().direct_space_state.intersect_ray(ray)
+		if hit and hit.collider.get_meta(&"building_obstacle", false):
+			free = maxf(p.global_position.distance_to(hit.position) / back.length() - 0.1, 0.0)
+	_cam_free = minf(free, lerpf(_cam_free, 1.0, ease))
+	inside = Vector3(lerpf(feet.x, inside.x, _cam_free), inside.y, lerpf(feet.z, inside.z, _cam_free))
 	var cut := minf(Vector2(want_pos.x - inside.x, want_pos.z - inside.z).length() / dist, 1.0)
 	inside.y += cut * dist * 0.4
 	_cam_placed = true
-	var look := feet + Vector3.UP * cam_look_height + f3 * cam_look_ahead * (1.0 - cut)
+	var look := feet + Vector3.UP * lerpf(cam_look_height, 1.0, cut) + f3 * cam_look_ahead * (1.0 - cut) * (1.0 - cut)
 	if _focus_left > 0.0:  # a hit pulls the view toward the titan for a moment
 		_focus_left -= delta
 		look = look.lerp(_focus, 0.45 * minf(_focus_left / 0.25, 1.0))
 	camera.look_at_from_position(inside, look)
 	var speed: float = p.velocity.length() / p.cfg.max_launch_speed if flying else 0.0
-	camera.fov = lerpf(camera.fov, _base_fov + cam_speed_fov * minf(speed, 1.0), 1.0 - exp(-4.0 * delta))
+	var focus: float = 0.0 if main.feedback.reduced_motion else float(main.clock.focus_left) / main.clock.focus_seconds
+	var target_fov: float = _base_fov + cam_speed_fov * minf(speed, 1.0) - 5.0 * focus
+	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-(14.0 if focus > 0.0 else 6.0) * delta))
 
 
 ## A tree between the camera and Levi (or right in front of the lens) fades out of the way.
@@ -453,25 +496,45 @@ func _fade_trees(delta: float) -> void:
 		_trees[i].visible = _tree_fade[i] < 0.6  # Compatibility only pales a see-through mesh, so it goes at the end
 
 
-func _sync_titans() -> void:
+func _sync_titans(rate: float) -> void:
 	var seen := {}
-	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
+	# Dead bodies leave the targeting list immediately but remain in the scene through impact.
+	for t in main.wave.container.get_children():
 		if not is_instance_valid(t) or t.is_boss_part():
 			continue
 		var key: int = t.get_instance_id()
 		seen[key] = true
 		if not _titans.has(key):
-			_titans[key] = _actor(t.kind)
+			_titans[key] = _actor(t.kind, t)
 		var a: Node3D = _titans[key]
 		a.position = to3(t.global_position + t._knock * 0.5)
 		if t.dead:
-			a.play(&"die", 3.0)
+			a.play(&"die", 1.0)
+			a.anim.seek(a.anim.current_animation_length * (1.0 - t._death / t.death_duration()), true)
 		elif t.act == t.Act.WINDUP:
-			a.play(&"attack-melee-right", 0.6)
+			var phase: float = clampf(1.0 - t.act_left / t.windup_time(), 0.0, 1.0)
+			a.strike(t.kind, phase, 0.0)
+			if t.kind == &"armored":
+				a.position.y += sin(PI * phase) * a.height * 0.13
+		elif t.act == t.Act.RECOVER:
+			var elapsed: float = t.cfg.attack_cooldown - t.act_left
+			if elapsed < 0.40:
+				a.strike(t.kind, 1.0, elapsed / 0.40)
+			else:
+				a.play(&"idle")
 		else:
-			a.play(&"walk")
-		var sink: float = 1.0 - t._death / t.DEATH_TIME if t.dead else 0.0
-		a.set_look(t.facing, t._flash, t._punch, sink * 0.8)
+			if t.kind == &"abnormal":
+				a.play(&"walk", lerpf(0.5, 2.9, absf(t.dash_lean)))
+			elif t.walk_speed <= 0.0 or main.wave.frozen:
+				a.play(&"idle")
+			else:
+				# UAL Walk advances 0.98 rig metres per second during foot contact.
+				a.play(&"walk", t.walk_speed / Look.PX_PER_M * a.model_height / (0.98 * a.height))
+		a.anim.speed_scale *= rate
+		a.set_look(t.facing, t._flash, t._punch)
+		if t.kind == &"abnormal":
+			var lean: float = 0.0 if t.dead else t.dash_lean
+			a.model.rotation.z = 0.21 * lean
 	for key in _titans.keys():
 		if not seen.has(key):
 			_titans[key].queue_free()
@@ -490,7 +553,9 @@ func _sync_pickups() -> void:
 			m.scale = Vector3.ONE * 4.0  # readable from 9-16 m behind Levi
 			%Actors.add_child(m)
 			_pickups[key] = m
-		_pickups[key].position = to3(p.position, 0.15 + 0.08 * sin(p._t * 4.0))
+		var lift: float = sin(PI * p.progress) * 1.65 + lerpf(0.15 + 0.08 * sin(p._t * 4.0), waist_socket(0.0).y, p.progress)
+		_pickups[key].position = to3(p.position, lift)
+		_pickups[key].scale = Vector3.ONE * lerpf(4.0, 1.0, smoothstep(0.78, 1.0, p.progress))
 		_pickups[key].rotation.y = p._t * 2.0
 	for key in _pickups.keys():
 		if not seen.has(key):
@@ -498,7 +563,7 @@ func _sync_pickups() -> void:
 			_pickups.erase(key)
 
 
-func _sync_boss() -> void:
+func _sync_boss(rate: float) -> void:
 	var boss: Node2D = main.boss
 	if boss != _boss_ref:
 		if _boss:
@@ -517,9 +582,11 @@ func _sync_boss() -> void:
 	if boss.is_defeated:
 		_boss.play(&"die")
 	elif boss.telegraphing():
-		_boss.play(&"attack-melee-right", 0.5)
+		_boss.play(&"giant/strike", 0.75)
 	else:
 		_boss.play(&"idle")
+	if not boss.is_defeated:
+		_boss.anim.speed_scale *= rate
 	_boss.set_look(Vector2.DOWN.rotated(boss._sway * 0.15), flash * 0.6, flash * 0.3)
 
 
@@ -558,7 +625,7 @@ func _draw_overlay() -> void:
 	for t in main.wave.titans:  # untyped: the list can hold freed titans until the wave prunes it
 		if not is_instance_valid(t) or t.dead:
 			continue
-		var lift: float = Look.HEIGHT.get(t.kind, 1.5)
+		var lift: float = t.visual_height
 		if t.is_boss_part():
 			var c := world_to_screen(t.global_position, lift)
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
@@ -574,6 +641,8 @@ func _draw_overlay() -> void:
 			var nape := world_to_screen(t.global_position - t.facing * t.radius * 0.4, lift * 0.85)
 			overlay.draw_circle(nape, 6.0 + 1.5 * sin(Time.get_ticks_msec() / 120.0), Color(1.0, 0.25, 0.2, 0.75))
 		var top := world_to_screen(t.global_position, lift + 0.15)
+		if main.feedback.relay_active and main.player.shot_kills >= 2 and t.id == main.wave.relay_target_id:
+			main.feedback.draw_relay_marker(overlay, top, 1.0)
 		if t.act == t.Act.WINDUP and not t.is_boss_part():
 			overlay.draw_string(font, top + Vector2(-6, -8), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 30, Color(1, 0.3, 0.2))
 		if t.hp < t.max_hp:

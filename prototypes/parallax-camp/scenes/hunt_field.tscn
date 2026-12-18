@@ -39,6 +39,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/bag_supplies.tscn" id="bag_settings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/combo_slots.tscn" id="combo_slots"]
 [ext_resource type="PackedScene" path="res://scenes/combat/cast_effect.tscn" id="cast_effect"]
+[ext_resource type="PackedScene" path="res://scenes/boss/boss_patterns.tscn" id="boss_patterns"]
 [ext_resource type="Texture2D" path="res://art/hd/forest.png" id="hd_forest"]
 [ext_resource type="Texture2D" path="res://art/hd/traveler.png" id="hd_traveler"]
 
@@ -230,6 +231,9 @@ script = ExtResource("bell_city")
 unique_name_in_owner = true
 
 [node name="Mobs" type="Node2D" parent="Screen/View/World" unique_id=237342130]
+unique_name_in_owner = true
+
+[node name="BossPatterns" parent="Screen/View/World" instance=ExtResource("boss_patterns")]
 unique_name_in_owner = true
 
 [node name="Drops" type="Node2D" parent="Screen/View/World" unique_id=769013474]

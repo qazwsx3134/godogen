@@ -4,6 +4,7 @@
 [ext_resource type="Shader" path="res://shaders/hd2d_vignette.gdshader" id="2_6fi6k"]
 [ext_resource type="Theme" path="res://scenes/island_theme.tres" id="2_uo2fv"]
 [ext_resource type="Script" path="res://scripts/cozy_button.gd" id="3_uo2fv"]
+[ext_resource type="PackedScene" path="res://scenes/album.tscn" id="4_album"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_047uy"]
 shader = ExtResource("2_6fi6k")
@@ -718,6 +719,25 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "減少動態"
 
+[node name="CollectionBalanceLabel" type="Label" parent="Root/IslandMenu/IslandActions" unique_id=193482701]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.96, 0.75, 1)
+theme_override_font_sizes/font_size = 14
+text = "景觀資源　0"
+horizontal_alignment = 1
+
+[node name="CollectionBtn" type="Button" parent="Root/IslandMenu/IslandActions" unique_id=193482702]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(164, 48)
+layout_mode = 2
+tooltip_text = "查看局部提示與已完成景觀"
+theme_override_font_sizes/font_size = 18
+text = "收藏冊"
+script = ExtResource("3_uo2fv")
+squash = Vector2(0.12, 0.2)
+rot_degrees = 2.5
+
 [node name="ClearBtn" type="Button" parent="Root/IslandMenu/IslandActions" unique_id=263875325]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(164, 48)
@@ -728,3 +748,24 @@ text = "清空建築…"
 script = ExtResource("3_uo2fv")
 squash = Vector2(0.12, 0.2)
 rot_degrees = 2.5
+
+[node name="SaveStatusLabel" type="Label" parent="Root/IslandMenu/IslandActions" unique_id=193482703]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.58, 1)
+theme_override_font_sizes/font_size = 12
+text = "尚未儲存"
+horizontal_alignment = 1
+
+[node name="AlbumBackdrop" type="ColorRect" parent="Root" unique_id=193482704]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+color = Color(0.04, 0.05, 0.08, 0.7)
+
+[node name="Album" parent="Root" unique_id=193482705 instance=ExtResource("4_album")]
+unique_name_in_owner = true

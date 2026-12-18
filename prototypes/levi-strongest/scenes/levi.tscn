@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_g6f20"]
+[ext_resource type="Script" path="res://scripts/relay_window.gd" id="2_6uv00"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_6uv00"]
 
@@ -13,3 +14,7 @@ script = ExtResource("1_g6f20")
 
 [node name="Body" type="CollisionShape2D" parent="." unique_id=632465584]
 shape = SubResource("CircleShape2D_6uv00")
+
+[node name="RelayWindow" type="Node" parent="." unique_id=1508583157]
+unique_name_in_owner = true
+script = ExtResource("2_6uv00")

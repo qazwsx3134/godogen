@@ -8,6 +8,10 @@ extends Node2D
 ## Owns HP, dead state and its telegraphed contact attack; WaveDirector drives tick().
 ## Hit reactions are drawn only: the hit circle never moves for them.
 
+signal fell
+signal windup
+signal footstep
+signal dart_started
 signal attack_struck(titan: Node2D)
 
 enum Act { WALK, WINDUP, RECOVER }
@@ -23,6 +27,8 @@ const SPAWN_TIME := 0.35
 @export var kind := &"normal"
 
 var id := 0
+var skin_key := ""
+var visual_height := 7.0
 var hp := 0.0
 var dead := false
 ## Where the titan looks and walks; it turns slowly, so its back (the nape) can be flanked. Armored: the plate side.
@@ -39,7 +45,12 @@ var _death := 0.0
 var _spawn := SPAWN_TIME
 var _shown_hp := 0.0
 var _walk_phase := 0.0
-var _wander := Vector2.ZERO
+var walk_speed := 0.0
+var _strike_dir := Vector2.DOWN
+var _stride_left := 0.0
+var _stride_length := 0.0
+var _flank := 0.0
+var dash_lean := 0.0
 var _rng := RandomNumberGenerator.new()
 
 @onready var body: StaticBody2D = %Body
@@ -48,6 +59,7 @@ var _rng := RandomNumberGenerator.new()
 func setup(config: CombatConfig, titan_kind: StringName, hp_scale := 1.0) -> void:
 	cfg = config
 	kind = titan_kind
+	visual_height = Look.HEIGHT.get(kind, 7.0)
 	match kind:
 		&"weak":
 			max_hp = cfg.boss_weak_hp
@@ -91,13 +103,42 @@ func _ready() -> void:
 
 ## Contact attack reach from this titan's center to Levi's center.
 func attack_range() -> float:
-	return radius + cfg.attack_reach + cfg.body_radius
+	var reach := radius + cfg.attack_reach + cfg.body_radius
+	return reach * (1.85 if kind == &"abnormal" else 1.32 if kind == &"armored" else 1.0)
+
+
+func windup_time() -> float:
+	return cfg.attack_windup * (0.78 if kind == &"abnormal" else 1.5 if kind == &"armored" else 1.0)
+
+
+## Local footprint, locked when the telegraph starts. One source for damage and drawing.
+func attack_shape() -> PackedVector2Array:
+	var direction := _strike_dir if act == Act.RECOVER else facing
+	var reach := attack_range()
+	if kind == &"abnormal":
+		var side := direction.orthogonal() * (cfg.body_radius + radius * 0.68)
+		var tip := direction * reach
+		return PackedVector2Array([-side, tip - side, tip + side, side])
+	var circle := kind == &"armored"
+	var half := PI if circle else deg_to_rad(cfg.titan_attack_half_angle_deg)
+	var polygon := PackedVector2Array()
+	if not circle:
+		polygon.append(Vector2.ZERO)
+	for i in range(40 if circle else 41):
+		polygon.append(direction.rotated(half * (i / 20.0 - 1.0)) * reach)
+	return polygon
+
+
+func attack_contains(at: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(at - global_position, attack_shape())
 
 
 ## Combat-time step: walk toward `target`, wind up when close, strike after the telegraph.
 func tick(dt: float, target: Vector2) -> void:
 	if dead or dt <= 0.0 or is_boss_part():
 		return
+	walk_speed = 0.0
+	dash_lean = 0.0
 	var to := target - position
 	if _grace > 0.0:  # spawns looking at Levi
 		_grace -= dt
@@ -107,22 +148,24 @@ func tick(dt: float, target: Vector2) -> void:
 	if kind != &"abnormal" and act != Act.WINDUP and to.length() > 1.0:
 		var turn := (cfg.armored_turn_speed if kind == &"armored" else cfg.titan_turn_speed) * dt
 		facing = facing.rotated(clampf(facing.angle_to(to), -turn, turn))
+	var step_before := floori(_walk_phase / PI)
 	match act:
 		Act.WALK:
-			var ahead := kind == &"abnormal" or facing.dot(to.normalized()) >= cos(deg_to_rad(cfg.titan_attack_half_angle_deg))
+			var ahead := kind != &"normal" or facing.dot(to.normalized()) >= cos(deg_to_rad(cfg.titan_attack_half_angle_deg))
 			if to.length() <= attack_range() and ahead:
+				if kind == &"abnormal" and not to.is_zero_approx():
+					facing = to.normalized()
+					_stride_left = 0.0
+				_strike_dir = facing
 				act = Act.WINDUP
-				act_left = cfg.attack_windup
+				windup.emit()
+				act_left = windup_time()
 			elif kind == &"abnormal":
-				# Moving bumper: darts between random points instead of crowding Levi.
-				if _wander == Vector2.ZERO or position.distance_to(_wander) < 12.0:
-					_wander = Vector2(_rng.randf_range(60, 480), _rng.randf_range(80, 820))
-				facing = (_wander - position).normalized()
-				position += facing * speed * dt
-				_walk_phase += dt * speed * 0.25
+				_dart(dt, to)
 			elif to.length() > attack_range() * 0.8:
 				# Walks where it looks; slows while still turning toward Levi.
-				position += facing * speed * dt * clampf(facing.dot(to.normalized()), 0.3, 1.0)
+				walk_speed = speed * clampf(facing.dot(to.normalized()), 0.3, 1.0)
+				position += facing * walk_speed * dt
 				_walk_phase += dt * speed * 0.25
 		Act.WINDUP:
 			act_left -= dt
@@ -134,7 +177,27 @@ func tick(dt: float, target: Vector2) -> void:
 			act_left -= dt
 			if act_left <= 0.0:
 				act = Act.WALK
+	if floori(_walk_phase / PI) != step_before and to.length() < 340.0:
+		footstep.emit()
 	queue_redraw()
+
+
+## Commit to each diagonal, brake, then cut back. Windup takes priority in range.
+func _dart(dt: float, to: Vector2) -> void:
+	if _stride_left <= 0.0:
+		dart_started.emit()
+		_stride_length = _rng.randf_range(0.48, 0.74)
+		_stride_left = _stride_length
+		_flank = -_flank if _flank != 0.0 else (-1.0 if id % 2 else 1.0)
+		var spread := deg_to_rad(_rng.randf_range(30.0, 58.0)) * clampf(to.length() / 230.0, 0.35, 1.0)
+		facing = to.normalized().rotated(spread * _flank)
+	var phase := 1.0 - _stride_left / _stride_length
+	var burst := smoothstep(0.08, 0.26, phase) * (1.0 - smoothstep(0.68, 0.95, phase))
+	dash_lean = _flank * burst
+	walk_speed = speed * lerpf(0.18, 2.25, burst)
+	position += facing * walk_speed * dt
+	_walk_phase += dt * walk_speed * 0.25
+	_stride_left -= dt
 
 
 func is_boss_part() -> bool:
@@ -153,7 +216,7 @@ func take_hit(amount: float, direction := Vector2.ZERO) -> bool:
 	if hp > 0.0:
 		return false
 	dead = true
-	_death = DEATH_TIME
+	_death = death_duration()
 	body.collision_layer = 0
 	(body.get_node("Shape") as CollisionShape2D).set_deferred(&"disabled", true)
 	return true
@@ -166,6 +229,12 @@ func remove() -> void:
 	queue_free()
 
 
+func death_duration() -> float:
+	if is_boss_part() or not Look.in_3d:
+		return DEATH_TIME
+	return 0.50 if kind == &"normal" else 0.76
+
+
 func _process(delta: float) -> void:
 	if dead and _death <= 0.0:
 		queue_free()
@@ -173,6 +242,9 @@ func _process(delta: float) -> void:
 	_flash = maxf(_flash - delta * 7.0, 0.0)
 	_punch = maxf(_punch - delta * 6.0, 0.0)
 	_knock = _knock.move_toward(Vector2.ZERO, delta * 60.0)
+	var impact := death_duration() * 0.21
+	if dead and not is_boss_part() and _death > impact and _death - delta <= impact:
+		fell.emit()
 	_death = maxf(_death - delta, 0.0)
 	_spawn = maxf(_spawn - delta, 0.0)
 	if _shown_hp > hp:
@@ -188,12 +260,21 @@ func _draw() -> void:
 	if is_boss_part():
 		_draw_boss_part()
 		return
+	if act == Act.RECOVER and not dead and act_left > cfg.attack_cooldown - 0.16:
+		var fade := clampf(1.0 - (cfg.attack_cooldown - act_left) / 0.16, 0.0, 1.0)
+		var edge := attack_shape()
+		edge.append(edge[0])
+		draw_polyline(edge, Color(1.0, 0.78, 0.45, fade), 4.0 * fade, true)
 	if act == Act.WINDUP and not dead:
-		var k := 1.0 - act_left / cfg.attack_windup
-		draw_circle(Vector2.ZERO, attack_range(), Color(1.0, 0.15, 0.1, 0.08 + 0.17 * k))
-		draw_arc(Vector2.ZERO, attack_range(), 0.0, TAU, 40, Color(1.0, 0.3, 0.2, 0.5 + 0.5 * k), 2.0)
-		draw_arc(Vector2.ZERO, attack_range() * k, 0.0, TAU, 40, Color(1.0, 0.5, 0.3, 0.7), 1.5)
-	var k := _death / DEATH_TIME if dead else 1.0 - _spawn / SPAWN_TIME * 0.6
+		var progress := clampf(1.0 - act_left / windup_time(), 0.0, 1.0)
+		var outline := attack_shape()
+		var col := Color("ffa443") if kind == &"abnormal" else Color("ff5947") if kind == &"armored" else Color("ff8264")
+		draw_colored_polygon(outline, Color(col, 0.14 + 0.18 * progress))
+		outline.append(outline[0])
+		draw_polyline(outline, col, 2.5, true)
+		if progress > 0.01:
+			draw_polyline(Transform2D.IDENTITY.scaled(Vector2.ONE * progress) * outline, Color("fff2c9"), 1.6, true)
+	var k := _death / death_duration() if dead else 1.0 - _spawn / SPAWN_TIME * 0.6
 	if not Look.bodies_2d:
 		_draw_ground_marks(k)
 		return
@@ -258,7 +339,7 @@ func _draw_ground_marks(k: float) -> void:
 
 ## Weak point: glowing orange core with an HP bar. Nape: pulsing red target ring.
 func _draw_boss_part() -> void:
-	var k := _death / DEATH_TIME if dead else 1.0
+	var k := _death / death_duration() if dead else 1.0
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 	var core := Color(1.0, 0.55, 0.2) if kind == &"weak" else Color(1.0, 0.2, 0.25)
 	core = core.lerp(Color.WHITE, _flash)

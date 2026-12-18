@@ -26,6 +26,7 @@ var _fill_light: DirectionalLight3D = null
 var _camera_rig: DioramaCamera = null
 var _island: IslandController = null
 var _hud: CozyHud = null
+var _collection_book: CollectionBook = null
 var _sfx_place: AudioStreamPlayer = null
 var _sculpt_sounds: Dictionary
 var _place_sound: AudioStream
@@ -62,6 +63,7 @@ func _ready() -> void:
 	_camera_rig = get_node_or_null("CameraRig") as DioramaCamera
 	_island = get_node_or_null("%IslandPivot") as IslandController
 	_hud = get_node_or_null("%Hud") as CozyHud
+	_collection_book = get_node_or_null("CollectionBook") as CollectionBook
 	_sfx_place = get_node_or_null("%SfxPlace") as AudioStreamPlayer
 	_sfx_nudge = get_node_or_null("%SfxNudge") as AudioStreamPlayer
 	_sfx_remove = get_node_or_null("%SfxRemove") as AudioStreamPlayer
@@ -128,6 +130,9 @@ func _connect_signals() -> void:
 		_island.sculpted.connect(_on_sculpted)
 		_island.item_landed.connect(_on_item_landed)
 		_island.item_removed.connect(_on_item_removed)
+	if _collection_book != null:
+		_collection_book.discovered.connect(_on_collection_discovered)
+		_collection_book.balance_changed.connect(_on_collection_balance_changed)
 	if _hud != null:
 		_hud.auto_rotate_toggled.connect(_on_auto_rotate_toggled)
 		_hud.zen_changed.connect(_on_zen_changed)
@@ -167,6 +172,8 @@ func _setup_synth_sfx() -> void:
 func _load_from_disk_or_starter() -> void:
 	var loaded: Dictionary = IslandSave.load_state(save_path)
 	if not loaded.is_empty():
+		if _collection_book != null:
+			_collection_book.load_progress(loaded.get("collection", {}) as Dictionary)
 		prompt_dismissed = bool(loaded.get("prompt_dismissed", true))
 		if _island != null:
 			_island.load_terrain_from_save(
@@ -177,7 +184,15 @@ func _load_from_disk_or_starter() -> void:
 			_island.set_auto_rotate(bool(loaded.get("auto_rotate", true)))
 			_island.load_layout(loaded.get("items", []), true)
 		apply_time_mode(str(loaded.get("time_of_day", "day")), true)
+		# A v1 save written before the collection block gets one safe migration
+		# pass.  Current saves trust their permanent collection snapshot; this
+		# prevents reloading a starter layout from ever granting a new reward.
+		if _collection_book != null and not bool(loaded.get("collection_present", false)):
+			_collection_book.reconcile_layout(_island.grid.export_snapshot(), _island.terrain)
+			save_committed_state()
 	else:
+		if _collection_book != null:
+			_collection_book.reset_progress()
 		if _island != null:
 			_island.terrain.generate(20261211, IslandTerrain.GARDEN_SIZE)
 			_island.terrain.plant_river_garden()
@@ -242,7 +257,12 @@ func save_committed_state() -> Error:
 		"prompt_dismissed": prompt_dismissed,
 		"items": _island.grid.export_snapshot(),
 	}
-	return IslandSave.save_state(payload, save_path)
+	if _collection_book != null:
+		payload["collection"] = _collection_book.export_progress()
+	var error := IslandSave.save_state(payload, save_path)
+	if _hud != null:
+		_hud.set_save_status("" if error == OK else "尚未儲存，稍後會重試")
+	return error
 
 
 func _sync_world_space_ui() -> void:
@@ -657,7 +677,16 @@ func _on_regen_terrain_pressed() -> void:
 func _on_expand_island_pressed() -> void:
 	if _island == null:
 		return
+	if _island.terrain.grid_size >= IslandTerrain.MAX_GRID_SIZE:
+		return
+	var expansion_cost: int = CollectionBook.EXPANSION_COST
+	if _collection_book == null or not _collection_book.can_afford(expansion_cost):
+		if _hud != null:
+			_hud.show_collection_notice("景觀資源不足；先完成收藏冊裡的景觀。")
+		return
+	# Expand first; only a successful terrain transaction consumes the reward.
 	if _island.expand_island():
+		_collection_book.spend(expansion_cost)
 		_play_sfx(_sfx_place)
 		save_committed_state()
 
@@ -747,12 +776,15 @@ func _on_pending_changed(active: bool, info: Dictionary) -> void:
 
 
 func _on_item_committed(_item_id: String, _is_move: bool) -> void:
+	_reconcile_collection()
 	save_committed_state()
 
 
 func _on_sculpted(tool: String, water: bool) -> void:
 	var cue := "water" if water else ("raise" if tool == "water" else tool)
 	_play_sfx(_sfx_place, 1.0, _sculpt_sounds[cue])
+	_reconcile_collection()
+	save_committed_state()
 
 
 func _on_item_landed(_item_id: String, footprint_size: Vector2i) -> void:
@@ -771,12 +803,32 @@ func _on_item_removed(_item_id: String) -> void:
 	save_committed_state()
 
 
+func _reconcile_collection() -> void:
+	if _collection_book == null or _island == null:
+		return
+	_collection_book.reconcile_layout(_island.grid.export_snapshot(), _island.terrain)
+	_refresh_hud()
+
+
+func _on_collection_discovered(entry_id: StringName, reward: int) -> void:
+	if _hud != null:
+		_hud.show_collection_discovery(entry_id, reward)
+		_hud.update_collection_progress(_collection_book.discovered_ids, _collection_book.balance)
+
+
+func _on_collection_balance_changed(new_balance: int) -> void:
+	if _hud != null:
+		_hud.update_collection_progress(_collection_book.discovered_ids if _collection_book != null else [], new_balance)
+
+
 func _refresh_hud() -> void:
 	if _hud == null or _island == null:
 		return
 	_hud.update_rotate_state(_island.auto_rotate_enabled, _island.is_editing() or _island.is_sculpting())
 	_hud.update_time_mode(time_of_day)
 	_hud.update_island_size(_island.terrain.grid_size)
+	if _collection_book != null:
+		_hud.update_collection_progress(_collection_book.discovered_ids, _collection_book.balance)
 	_hud.update_sculpt_tool(_island.sculpt_tool)
 	_hud.update_counts(_island.get_item_count(), _island.grid.can_undo())
 

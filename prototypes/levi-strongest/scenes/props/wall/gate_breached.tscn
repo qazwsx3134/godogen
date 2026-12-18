@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/great-wall/gate_breached.res" id="1_u4xy3"]
+
+[node name="GateBreached" type="MeshInstance3D" unique_id=74463721]
+mesh = ExtResource("1_u4xy3")

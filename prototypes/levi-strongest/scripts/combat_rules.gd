@@ -52,7 +52,9 @@ static func torso_pull(v: Vector2, offset: Vector2, seconds: float) -> Vector2:
 	if offset.dot(v) <= 0.0:
 		return v
 	var lateral := offset.slide(v.normalized())
-	return (v + lateral.limit_length(45.0) * 8.0 * seconds).normalized() * v.length()
+	# Ease toward the target without snapping the rider around at close range.
+	var correction := clampf(v.angle_to(offset), -1.5 * seconds, 1.5 * seconds)
+	return v.rotated(correction * smoothstep(0.0, 16.0, lateral.length()))
 
 
 ## Horizontal plane of the arena. The reel takes up slack during approach.

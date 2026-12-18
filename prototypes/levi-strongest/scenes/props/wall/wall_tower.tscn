@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/great-wall/wall_tower.res" id="1_rm125"]
+
+[node name="WallTower" type="MeshInstance3D" unique_id=1329106791]
+mesh = ExtResource("1_rm125")

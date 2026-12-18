@@ -5,6 +5,7 @@ extends Node2D
 ## Both input modes run the same three-slot cast timeline as offline settlement (spec §8.2).
 
 const Sim = preload("res://scripts/idle_sim.gd")
+const Rarity = preload("res://scripts/sim/gear_rarity.gd")
 const Journal = preload("res://scripts/sim/field_journal.gd")
 const PlatformGraphScript = preload("res://scripts/field/platform_graph.gd")
 const LootSpawner = preload("res://scripts/field/loot_spawner.gd")
@@ -22,6 +23,8 @@ const MOB_SCENE := preload("res://scenes/mob.tscn")
 const NUMBER_SCENE := preload("res://scenes/damage_number.tscn")
 const ROW_SCENE := preload("res://scenes/list_row.tscn")
 const TAG_SCENE := preload("res://scenes/name_tag.tscn")
+const SKILL_VFX_SCENE := preload("res://scenes/vfx/skill_vfx_player.tscn")
+const VfxLib := preload("res://scripts/vfx/skill_vfx_library.gd")
 const OPEN_SFX := preload("res://assets/sfx/open.ogg")
 const CLOSE_SFX := preload("res://assets/sfx/close.ogg")
 const APPEAR_SFX := preload("res://assets/sfx/appear.ogg")
@@ -46,6 +49,8 @@ const SLOT_NAMES := {"weapon": "武器", "hat": "帽子", "top": "衣服", "shoe
 
 const HITSTOP := {"hit": 3, "crit": 5, "kill": 7}
 const COMBO_SECONDS := 1.8
+# Lv.2 has 68 HP. A blue snail rolls 3–5, averaging about 13 / 15 per skill.
+const BOSS_PATTERN_SCALE := {&"ground_wave": 3.25, &"impact_zone": 3.75}
 
 @export var save_path := "user://hunt.json"
 ## Tests freeze the wall clock through this; 0 means use the system clock.
@@ -65,6 +70,7 @@ var _service: StringName
 @onready var _rig: CameraRig = %CameraRig
 @onready var _sfx = %Sfx
 @onready var _mobs: Node2D = %Mobs
+@onready var _boss_patterns: BossPatterns = %BossPatterns
 @onready var _drops: Node2D = %Drops
 @onready var _map_slot: Node2D = %MapSlot
 @onready var _numbers: Control = %Numbers
@@ -117,7 +123,12 @@ const BellCity := preload("res://scripts/field/bell_city.gd")
 @onready var _enhance_button: Button = %EnhanceButton
 @onready var _potion_threshold: Button = %BagSupplies.get_node("Threshold")
 @onready var _overflow: Button = %BagSupplies.get_node("Overflow")
+@onready var _smelt_button: Button = %BagSupplies.get_node("Smelt")
+@onready var _auto_smelt_button: Button = %BagSupplies.get_node("AutoSmelt")
 var _inspected_piece: Dictionary = {}
+var _cast_slot := 0
+var _skill_vfx: Node2D
+var _vfx_showcase_tween: Tween
 
 @onready var _auto_blue: Button = %AutoBlue
 @onready var _enhance_overlay: Control = %EnhanceOverlay
@@ -190,6 +201,9 @@ var _poison_clock := 0.0
 var _bag_cells := []  # per bag grid cell: ["stack", key] or ["gear", index into save.gear]
 var _guide_tab := "boss"
 var _boss_mob: Node2D
+var _boss_control_active := false
+var _boss_restore_auto := true
+var _boss_skill_hits := {}
 
 
 ## Nodes outside the fantasy theme (the kit OrientationGuard) would use Godot's default font, which has no CJK
@@ -215,6 +229,8 @@ func _ready() -> void:
 	_player.sound_requested.connect(_sfx.play)
 	_rig.follow(_player)
 	_player.landed.connect(_rig.on_landed)
+	_boss_patterns.warning_started.connect(_on_boss_warning)
+	_boss_patterns.skill_hit.connect(_on_boss_skill_hit)
 	_auto_button.toggled.connect(_on_auto_toggled)
 	_map_button.pressed.connect(_open_maps)
 	_guide_button.pressed.connect(_open_guide)
@@ -242,6 +258,8 @@ func _ready() -> void:
 	_auto_blue.toggled.connect(_on_auto_blue)
 	_potion_threshold.pressed.connect(_cycle_potion_threshold)
 	_overflow.pressed.connect(_toggle_overflow)
+	_smelt_button.pressed.connect(_smelt_common_uncommon)
+	_auto_smelt_button.pressed.connect(_toggle_auto_smelt)
 	_potion_slot.pressed.connect(_drink)
 	_blue_slot.pressed.connect(_drink_blue)
 	for i in _bag_grid.get_child_count():
@@ -259,6 +277,9 @@ func _ready() -> void:
 	for o in [_bag_overlay, _stats_overlay, _map_overlay, _skill_overlay, _shop_overlay, _job_overlay, _enhance_overlay,
 			_guide_overlay, _report_overlay, _death_overlay]:
 		o.hide()
+	_skill_vfx = SKILL_VFX_SCENE.instantiate()
+	_skill_vfx.ground_probe = _probe_ground_y
+	_cast_fx.get_parent().add_child(_skill_vfx)
 	_load()
 	_rng.seed = save.seed
 	_load_map()
@@ -289,9 +310,12 @@ func _load() -> void:
 	save.saved_at = now()
 
 
-func write_save() -> void:
+func write_save() -> Error:
 	save.saved_at = now()
-	AtomicFile.write_text(save_path, JSON.stringify(save))
+	var error: Error = AtomicFile.write_text(save_path, JSON.stringify(save))
+	if error != OK:
+		push_error("Unable to save hunt journal to %s: %s" % [save_path, error_string(error)])
+	return error
 
 
 func _notification(what: int) -> void:
@@ -467,6 +491,11 @@ func in_town() -> bool:
 
 ## Instances scenes/maps/<save.map>.tscn, grades the shared parallax, spawns this player's monsters.
 func _load_map() -> void:
+	# A map transition is a hard encounter boundary: old warnings, cast ids and
+	# the temporary boss movement mode must not survive into the new map.
+	_boss_patterns.cancel_all()
+	_boss_skill_hits.clear()
+	_restore_boss_control()
 	_leave_talk()
 	_set_menu(false)
 	for old in _map_slot.get_children():
@@ -529,6 +558,8 @@ func _spawn_map() -> void:
 	_boss_mob = null
 	for drop in _drops.get_children():
 		drop.free()
+	if is_instance_valid(_skill_vfx):
+		_skill_vfx.clear()
 	for mob in _mobs.get_children():
 		mob.free()
 	var ids := []
@@ -538,10 +569,8 @@ func _spawn_map() -> void:
 			ids.append(id)
 	var markers := _map.get_node("Spawns").get_children()
 	var map_w := float(_map.get_meta("width", 1600.0))
+	var pack_offsets := [-24.0, 24.0]
 	for i in markers.size():
-		var id: String = ids[(i * 5) % ids.size()]
-		var mob := MOB_SCENE.instantiate()
-		_mobs.add_child(mob)
 		var pos: Vector2 = markers[i].position
 		var min_x := 24.0
 		var max_x := map_w - 24.0
@@ -551,14 +580,22 @@ func _spawn_map() -> void:
 				var pn: Dictionary = _platform_graph.nodes[pid]
 				min_x = maxf(min_x, float(pn.x_min) + 12.0)
 				max_x = minf(max_x, float(pn.x_max) - 12.0)
-		mob.setup(id, Sim.MOBS[id], pos, false, "", min_x, max_x)
-		mob.died.connect(_on_mob_died)
+		for p_idx in pack_offsets.size():
+			var id: String = ids[((i * 2 + p_idx) * 5) % ids.size()]
+			var mob := MOB_SCENE.instantiate()
+			_mobs.add_child(mob)
+			var spawn_pos := Vector2(clampf(pos.x + pack_offsets[p_idx], min_x, max_x), pos.y)
+			mob.setup(id, Sim.MOBS[id], spawn_pos, false, "", min_x, max_x)
+			mob.died.connect(_on_mob_died)
 	_target = null
 	_engaged = null
 
 
 func _on_mob_died(mob: Node2D) -> void:
 	if mob.is_boss:
+		_boss_patterns.cancel_all()
+		_boss_skill_hits.clear()
+		_restore_boss_control()
 		if _boss_mob == mob:
 			_boss_mob = null
 		mob.queue_free()
@@ -614,7 +651,11 @@ func _physics_process(delta: float) -> void:
 			_clear_combo_count()
 	_advance_attack()
 	_player.auto_drive = true
-	if auto:
+	if _boss_control_active and not _boss_is_active():
+		_restore_boss_control()
+	if _boss_is_active():
+		_boss_play(delta)
+	elif auto:
 		_auto_hunt(delta)
 	else:
 		_manual_play(delta)
@@ -671,10 +712,65 @@ func _manual_play(delta: float) -> void:
 		_engaged = null
 
 
+## During the first trail boss, attacks stay automated but every movement decision
+## belongs to the player.  Ordinary mobs are deliberately ignored so their old
+## contact loop cannot double the boss-pattern damage.
+func _boss_play(delta: float) -> void:
+	var axis: float = _stick.vector.x if _stick.vector != Vector2.ZERO else Input.get_axis(&"walk_left", &"walk_right")
+	_player.drive = axis
+	if Input.is_action_just_pressed(&"drop"):
+		_player.drop_down()
+	if Input.is_physical_key_pressed(KEY_SHIFT):
+		_player.request_dash(axis)
+	var boss := _boss_mob
+	if not is_instance_valid(boss) or not boss.alive:
+		return
+	_target = boss
+	_engaged = null
+	if _in_range(boss):
+		_player.face(boss.position.x < _player.global_position.x)
+		if not save.dead and _combo.can_start():
+			_start_attack(boss.position.x < _player.global_position.x)
+
+
 func _manual_attack() -> void:
-	if auto or save.dead:
+	if auto or _boss_control_active or save.dead:
 		return
 	_combo.buffered = true
+
+
+func _boss_is_active() -> bool:
+	return _boss_control_active and save.map == "trail" and is_instance_valid(_boss_mob) and _boss_mob.alive
+
+
+func _on_boss_warning(_id: int, kind: StringName) -> void:
+	_show_toast("地面波・跳起來！" if kind == BossPatterns.GROUND_WAVE else "落點鎖定・離開紅圈！", 0.6)
+
+
+func _begin_boss_control() -> void:
+	if _boss_control_active:
+		return
+	_boss_restore_auto = auto
+	_boss_control_active = true
+	_attack_button.hide()
+	_auto_button.disabled = true
+	_manual.visible = true
+	_auto_button.text = "王戰：自動攻擊"
+
+
+func _restore_boss_control() -> void:
+	if not _boss_control_active:
+		return
+	_boss_control_active = false
+	_attack_button.show()
+	_auto_button.disabled = false
+	auto = _boss_restore_auto
+	_auto_button.set_pressed_no_signal(auto)
+	_auto_button.text = "自動中" if auto else "手動"
+	_manual.visible = not auto
+	_player.drive = 0.0
+	_engaged = null
+	_winding = false
 
 
 func _manual_jump() -> void:
@@ -806,7 +902,8 @@ func _steer(mob: Node2D) -> void:
 # --- attack frames (spec §8.2) -------------------------------------------------------------------------------
 
 func _start_attack(left: bool) -> void:
-	var cast := Sim.begin_cast(save, _combo.next_slot)
+	_cast_slot = _combo.next_slot
+	var cast := Sim.begin_cast(save, _cast_slot)
 	_combo.start(cast.move)
 	_cast_skill = cast.skill
 	_cast_level = cast.level
@@ -904,9 +1001,16 @@ func _swing_blade(move: Move, strike: int) -> void:
 	var angle := float(strike) * 0.25
 	if not move.cast_variants.is_empty():
 		angle += deg_to_rad(move.cast_variants[posmod(_cast_serial - 1, move.cast_variants.size())])
-	var half_angle := deg_to_rad(_cast_style.blade_half_angle)
+	var wide_skill := move.targets >= 3 and _cast_skill != ""
+	var reach := _cast_style.reach * (2.6 if wide_skill else (1.45 if move.targets >= 3 else 1.0))
+	var half_angle := deg_to_rad(_cast_style.blade_half_angle * (1.25 if wide_skill else 1.0))
 	var origin := _weapon.global_position
-	_cast_fx.blade(origin, dir, angle, _cast_style.reach, half_angle)
+	_cast_fx.blade(origin, dir, angle, reach, half_angle)
+	if strike == 0 and is_instance_valid(_skill_vfx):
+		var pick := VfxLib.vfx_for_attack(_cast_skill, _cast_slot, _cast_style.delivery, _cast_serial)
+		_skill_vfx.play_effect(String(pick.id), _player.global_position, dir, float(pick.scale))
+	if wide_skill:
+		%StrikeAccents.emit(_cast_skill, origin, dir, _cast_style.effect_color, _cast_style.delivery, true, reach)
 	var contacts := _cast_fx.blade_contacts(_mobs.get_children())
 	if contacts.is_empty():
 		return
@@ -988,6 +1092,9 @@ func _launch_flight() -> void:
 	_flight_hits.clear()
 	_flight_active = true
 	_cast_fx.travel(_flight_tip, _flight_heading)
+	if _cast_style.delivery == Style.Delivery.ARROW and is_instance_valid(_skill_vfx):
+		var pick := VfxLib.vfx_for_attack(_cast_skill, _cast_slot, _cast_style.delivery, _cast_serial)
+		_skill_vfx.play_effect(String(pick.id), _player.global_position, facing, float(pick.scale))
 
 
 func _end_flight() -> void:
@@ -996,13 +1103,17 @@ func _end_flight() -> void:
 
 
 func _spell_burst(move: Move, strike: int, direct_hit: Mob) -> void:
-	var radius := _cast_style.blast_radius if move.targets > 1 else 17.0
+	var radius := maxf(_cast_style.blast_radius, 84.0) if move.targets >= 4 else (_cast_style.blast_radius if move.targets > 1 else 17.0)
 	var targets := AttackPath.blast(_mobs.get_children(), _spell_center, radius)
 	if direct_hit != null:
 		targets.erase(direct_hit)
 		targets.push_front(direct_hit)
 	targets.resize(mini(move.targets, targets.size()))
 	_cast_fx.burst(_spell_center, radius)
+	if strike == 0 and is_instance_valid(_skill_vfx):
+		var facing := -1.0 if _atk_left else 1.0
+		var pick := VfxLib.vfx_for_attack(_cast_skill, _cast_slot, _cast_style.delivery, _cast_serial)
+		_skill_vfx.play_effect(String(pick.id), Vector2(_spell_center.x - facing * 76.0 * float(pick.scale), _spell_center.y), facing, float(pick.scale))
 	_apply_strike(move, strike, targets, _flight_from.x, _spell_center)
 
 
@@ -1011,16 +1122,18 @@ func _apply_strike(move: Move, strike: int, targets: Array[Mob], from_x: float, 
 	var killed := false
 	var stop := 0
 	var hit_count := 0
+	var hit_dir := -1.0 if _atk_left else 1.0
 	for target in targets:
-		var hits := Sim.roll_strike(save, target.mob_id, move, _cast_level, strike, _rng)
+		var hits := Sim.roll_strike(save, target.mob_id, move, _cast_level, strike, _rng, _cast_slot)
 		var result := _land_hits(target, hits, _cast_skill, from_x)
 		crit = crit or result.crit
 		killed = killed or result.killed
 		stop = maxi(stop, result.stop)
 		hit_count += result.count
+		if result.count > 0:
+			%StrikeAccents.emit(_cast_skill, target.hurt_center(), hit_dir, _cast_style.effect_color, _cast_style.delivery, true)
 	if hit_count == 0:
 		return
-	%StrikeAccents.emit(_cast_skill, spark_at, -1.0 if _atk_left else 1.0, _cast_style.effect_color, _cast_style.delivery, true)
 	_combo_hits += hit_count
 	_combo_left = COMBO_SECONDS
 	_combo_count.text = "%d HIT COMBO!" % _combo_hits
@@ -1029,10 +1142,10 @@ func _apply_strike(move: Move, strike: int, targets: Array[Mob], from_x: float, 
 		UiAnim.burst(_combo_count, Color("ffdc87"), 6, 85.0)
 	_spark.global_position = spark_at
 	_spark.color = Color(1, 0.6, 0.35) if _cast_skill != "" or crit else Color(1, 0.92, 0.65)
-	_spark.amount = 18 if _cast_skill != "" or crit else 10
+	_spark.amount = 24 if (_cast_skill != "" or crit or targets.size() >= 3) else 12
 	_spark.show()
 	_spark.restart()
-	_sfx.play_impact(crit, _cast_skill != "")
+	_sfx.play_impact(crit, _cast_skill != "", _combo_hits)
 	if _cast_style.delivery == Style.Delivery.BLADE:
 		_player.apply_step_lunge(-1.0 if _atk_left else 1.0, 95.0 if _cast_skill != "" else 68.0)
 		_player.apply_air_stall()
@@ -1077,8 +1190,9 @@ func _land_hits(mob: Node2D, hits: Array, skill: String, from_x: float) -> Dicti
 		stop = HITSTOP.kill
 		killed = true
 	if total > 0:
-		var knock := 16.0 if (skill != "" or crit) else 10.0
-		mob.take_hit(total, from_x, stop / 60.0, knock)
+		var heavy := skill != "" or crit
+		var knock := 17.0 if heavy else 11.0
+		mob.take_hit(total, from_x, stop / 60.0, knock, heavy)
 	if killed:
 		_on_kill(mob)
 	return {"crit": crit, "killed": killed, "stop": stop, "count": count}
@@ -1139,6 +1253,37 @@ func _mob_hits_player(mob: Node2D, heavy := false, lunge := true) -> void:
 		_after_drink(healed)
 
 
+static func guardian_damage(state: Dictionary, mob_id: String, rng: RandomNumberGenerator, kind: StringName) -> int:
+	var raw := Sim.mob_damage(state, mob_id, rng)
+	return roundi(raw * float(BOSS_PATTERN_SCALE[kind]))
+
+
+func _on_boss_skill_hit(cast_id: int, kind: StringName) -> void:
+	if not _boss_is_active() or _boss_skill_hits.has(cast_id):
+		return
+	_boss_skill_hits[cast_id] = kind
+	var boss := _boss_mob
+	if not is_instance_valid(boss) or not boss.alive:
+		return
+	# Keep the same dodge, guard and armour rules as normal combat, but scale the
+	# telegraphed skills into the intended four-to-five-hit casual survival band.
+	var damage := guardian_damage(save, boss.mob_id, _rng, kind)
+	if damage <= 0:
+		_pop("DODGE", _player.global_position + Vector2(0, -52), "skillname")
+		return
+	_sfx.play(&"hurt")
+	_pop(str(damage), _player.global_position + Vector2(-6, -60), "heavy")
+	_flash_player(Color(1.0, 0.45, 0.45))
+	_rig.shake(Vector2.RIGHT, 3.5, 0.16, 24.0)
+	_haptics.buzz(1)
+	if Sim.take_damage(save, damage):
+		_on_death()
+		return
+	var healed := Sim.auto_potion(save)
+	if healed > 0:
+		_after_drink(healed)
+
+
 func _on_kill(mob: Node2D) -> void:
 	_sfx.play(&"kill")
 	var r := Sim.kill_rewards(mob.mob_id, _rng, save)
@@ -1167,6 +1312,23 @@ func _on_kill(mob: Node2D) -> void:
 
 func _award_kill(at: Vector2, r: Dictionary) -> Dictionary:
 	LootSpawner.spawn_kill_drops(_drops, at, r, _player, _icon, _claim_drop, _sfx.play, _rig.reduced_motion)
+	for piece in r.get("gear", []):
+		var rarity: String = String(piece.get("rarity", "common"))
+		if rarity == "legendary":
+			_sfx.play(&"legendary_drop")
+			_show_toast("★ 傳說掉落！%s ★" % _gear_name(piece), 2.6)
+			UiAnim.burst(_toast)
+			if not _rig.reduced_motion:
+				_rig.shake(Vector2.RIGHT, 4.5, 0.24, 24.0)
+				_rig.play_zoom_punch(0.036)
+				_hitstop = maxi(_hitstop, 7)
+		elif rarity == "epic":
+			_sfx.play(&"epic_drop")
+			_show_toast("★ 史詩掉落！%s" % _gear_name(piece), 2.0)
+			UiAnim.burst(_toast)
+		elif rarity == "rare":
+			_sfx.play(&"rare_drop")
+			_show_toast("稀有掉落！%s" % _gear_name(piece), 1.6)
 	return Sim.gain(save, {"kills": r.kills, "species": r.get("species", {}),
 		"xp": r.xp, "job_xp": r.job_xp, "meso": 0, "items": {}})
 
@@ -1184,10 +1346,15 @@ func _claim_drop(reward: Dictionary) -> bool:
 	if reward.meso > 0:
 		_pop("+%d 楓幣" % reward.meso, _player.position + Vector2.UP * 62, "meso")
 	elif result.equipped:
-		_show_toast("裝備了 %s！" % Sim.ITEMS[result.equipped].name)
+		var slot: String = Sim.ITEMS[result.equipped].kind
+		_show_toast("裝備了 %s！" % _gear_name(save.equip[slot]))
+	elif result.get("smelted", 0) > 0:
+		_show_toast("自動熔煉 +%d 星塵、+%d 楓幣" % [result.stardust, result.sale_meso])
 	elif reward.has("gear"):
 		var piece: Dictionary = reward.gear[0]
-		_show_toast("撿到 %s（%s）" % [Sim.ITEMS[piece.id].name, _roll_text(piece)])
+		var extra := Rarity.format_affixes(piece)
+		var suffix := "｜%s" % extra if extra != "" else ""
+		_show_toast("撿到 %s（%s%s）" % [_gear_name(piece), _roll_text(piece), suffix])
 	elif result.sale_meso > 0:
 		_show_toast("自動出售 +%d 楓幣" % result.sale_meso)
 	else:
@@ -1200,10 +1367,13 @@ func _claim_drop(reward: Dictionary) -> bool:
 
 
 func _on_boss_defeated(mob: Node2D) -> void:
+	_boss_patterns.cancel_all()
+	_boss_skill_hits.clear()
+	_restore_boss_control()
 	var win := Journal.record_boss_win(save, save.map)
 	var bonus_meso: int = int(Sim.MOBS[mob.mob_id].lv) * 300
 	var bonus_items := {"wscroll_10": 1}
-	var bonus_gear := [Sim.new_gear("warden_crown", _rng)] if win.first else []
+	var bonus_gear := [Sim.new_gear("warden_crown", _rng, true)] if win.first else []
 	if win.first:
 		bonus_items["warden_crown"] = 1
 	var br := {"kills": 0, "xp": Sim.MOBS[mob.mob_id].xp * 5, "job_xp": Sim.mob_job_xp(mob.mob_id) * 5,
@@ -1252,6 +1422,9 @@ func _after_drink(healed: int) -> void:
 
 func _on_death() -> void:
 	_sfx.play(&"death")
+	_boss_patterns.cancel_all()
+	_boss_skill_hits.clear()
+	_restore_boss_control()
 	_reset_combat()
 	_player.set_downed(true)
 	_target = null
@@ -1427,8 +1600,10 @@ func _fill_guide() -> void:
 				var alive_boss: bool = is_instance_valid(_boss_mob) and _boss_mob.alive
 				var ready: bool = on_map and not alive_boss and Journal.can_summon_boss(save, map_id)
 				var action := "戰鬥中" if (on_map and alive_boss) else ("召喚" if on_map else "需在該圖")
+				var cost := Journal.boss_summon_cost(save, map_id)
+				var payment := "免費重試" if cost == 0 else "召喚 %d 充能" % cost
 				_row(list, "%s（%s）" % [info[1], Sim.MAPS[map_id].name],
-					"充能 %d / %d・已擊敗 %d 次" % [charge, Journal.CHARGE, wins],
+					"充能 %d / %d・%s・已擊敗 %d 次" % [charge, Journal.CHARGE, payment, wins],
 					action, ready, _summon_boss.bind(map_id))
 		"book":
 			_row(list, "圖鑑總加成", "收集怪物卡提升最大 HP：+%d" % Journal.bonus_hp(save), "", false, func(): pass)
@@ -1458,6 +1633,7 @@ func _fill_guide() -> void:
 func _summon_boss(map_id: String) -> void:
 	if save.map != map_id or (is_instance_valid(_boss_mob) and _boss_mob.alive):
 		return
+	var before := save.duplicate(true)
 	if not Journal.spend_boss_charge(save, map_id):
 		return
 	var info: Array = Journal.BOSSES[map_id]
@@ -1468,11 +1644,25 @@ func _summon_boss(map_id: String) -> void:
 	mob.setup(info[0], Sim.MOBS[info[0]], Vector2(spawn_x, 214.0), true, info[1])
 	mob.died.connect(_on_mob_died)
 	_boss_mob = mob
+	# Charge and retry eligibility are committed together with the encounter.  A
+	# failed atomic write must not leave either a paid summon or a live boss behind.
+	var save_error := write_save()
+	if save_error != OK:
+		mob.queue_free()
+		_boss_mob = null
+		save = before
+		_refresh_hud()
+		_fill_guide()
+		_show_toast("存檔失敗，未召喚守層者")
+		return
+	if map_id == "trail":
+		_begin_boss_control()
+		_boss_skill_hits.clear()
+		_boss_patterns.start(mob, _player)
 	_close(_guide_overlay)
 	_sfx.play(&"job")
 	_show_toast("%s 出現了！" % info[1])
 	_refresh_hud()
-	write_save()
 
 
 func _claim_quest(qid: String) -> void:
@@ -1502,6 +1692,8 @@ func _setup_dev_panel() -> void:
 		save.bag["blue_potion"] = save.bag.get("blue_potion", 0) + 100
 		_refresh_hud()
 		write_save())
+	_dev_panel.add_action("Rewards", "掉落稀有裝備（光柱＋音效）", func(): _dev_drop_gear_showcase())
+	_dev_panel.add_action("Rewards", "隨機掉落一件裝備", func(): _dev_drop_random_gear())
 	_dev_panel.add_action("Rewards", "發放頂標星紋劍", func():
 		var g := Sim.new_gear("star_sword")
 		g.stat = Sim.gear_base("star_sword") + maxi(1, roundi(Sim.gear_base("star_sword") * Sim.DROP_SPREAD))
@@ -1520,6 +1712,11 @@ func _setup_dev_panel() -> void:
 		_refresh_hud()
 		_show_report(rep)
 		write_save())
+	_dev_panel.add_action("VFX", "輪播全部 18 個技能特效", func(): _dev_play_all_vfx())
+	for item in VfxLib.CATALOG:
+		var vid: String = item.id
+		var label := "[%s] %s" % [item.role, item.name]
+		_dev_panel.add_action("VFX", label, func(): _dev_play_vfx(vid, label))
 
 
 func _dev_gain_levels(n: int) -> void:
@@ -1529,6 +1726,69 @@ func _dev_gain_levels(n: int) -> void:
 	save.mp = float(Sim.max_mp(save))
 	_refresh_hud()
 	write_save()
+
+
+func _dev_drop_gear_showcase() -> void:
+	var facing := -1.0 if _player.scale.x < 0.0 else 1.0
+	var at := _player.position + Vector2(facing * 95.0, 0.0)
+	var keys := ["steel_blade", "broad_sword", "star_sword"]
+	var tiers := ["rare", "epic", "legendary"]
+	var pieces := []
+	var items := {}
+	for i in tiers.size():
+		var key := Sim._drop_key(save, keys[i])
+		var g := Sim.new_gear(key, _rng, true)
+		g.rarity = tiers[i]
+		g.affixes = Rarity.roll_affixes(Sim.ITEMS[key].kind, int(Sim.ITEMS[key].get("req", 1)), tiers[i], _rng)
+		g.trait = Rarity.roll_trait(_rng) if tiers[i] == "legendary" else ""
+		pieces.append(g)
+		items[key] = items.get(key, 0) + 1
+	_dev_panel.close()
+	_award_kill(at, {"kills": 0, "xp": 0, "job_xp": 0, "meso": 0, "items": items, "gear": pieces})
+
+
+func _dev_drop_random_gear() -> void:
+	var facing := -1.0 if _player.scale.x < 0.0 else 1.0
+	var at := _player.position + Vector2(facing * 90.0, 0.0)
+	var pool := ["iron_sword", "steel_blade", "broad_sword", "star_sword", "cloth_cap", "leather_armor", "iron_helm"]
+	var key := Sim._drop_key(save, pool[_rng.randi_range(0, pool.size() - 1)])
+	var g := Sim.new_gear(key, _rng, true)
+	_dev_panel.close()
+	_award_kill(at, {"kills": 0, "xp": 0, "job_xp": 0, "meso": 0, "items": {key: 1}, "gear": [g]})
+
+
+func _probe_ground_y(x: float, ref_y: float) -> float:
+	if not is_instance_valid(_player) or _player.get_world_2d() == null:
+		return ref_y
+	var query := PhysicsRayQueryParameters2D.create(Vector2(x, ref_y - 20.0), Vector2(x, ref_y + 360.0), 3, [_player.get_rid()])
+	var hit := _player.get_world_2d().direct_space_state.intersect_ray(query)
+	return float(hit.position.y) if not hit.is_empty() else ref_y
+
+
+func _dev_play_vfx(id: String, title: String) -> void:
+	_dev_panel.close()
+	var dir := -1.0 if _atk_left else 1.0
+	if is_instance_valid(_skill_vfx):
+		_skill_vfx.play_effect(id, _player.global_position, dir, 0.80)
+	_sfx.play_impact(true, true, 6)
+	_show_toast("特效：%s" % title, 1.3)
+
+
+func _dev_play_all_vfx() -> void:
+	_dev_panel.close()
+	if _vfx_showcase_tween and _vfx_showcase_tween.is_valid():
+		_vfx_showcase_tween.kill()
+	_vfx_showcase_tween = create_tween()
+	var dir := -1.0 if _atk_left else 1.0
+	for item in VfxLib.CATALOG:
+		var vid: String = item.id
+		var title := "[%s] %s" % [item.role, item.name]
+		_vfx_showcase_tween.tween_callback(func():
+			if is_instance_valid(_skill_vfx):
+				_skill_vfx.play_effect(vid, _player.global_position, dir, 0.80)
+			_sfx.play_impact(true, true, 8)
+			_show_toast("特效：%s" % title, 0.85))
+		_vfx_showcase_tween.tween_interval(0.90)
 
 
 func _open_skills() -> void:
@@ -1691,7 +1951,7 @@ func _item_text(key: String) -> String:
 
 
 func _gear_name(g: Dictionary) -> String:
-	return Sim.ITEMS[g.id].name + (" +%d" % g.ups if g.ups > 0 else "")
+	return Rarity.label_prefix(g) + Sim.ITEMS[g.id].name + (" +%d" % g.ups if g.ups > 0 else "")
 
 
 func _shop_index(key: String) -> int:
@@ -1803,7 +2063,9 @@ func _fill_enhance() -> void:
 	var slot: String = Sim.ITEMS[_inspected_piece.id].kind
 	var worn: Dictionary = save.equip.get(slot, {})
 	var compare := "目前未穿戴" if worn.is_empty() else "身上 %s・%s" % [_gear_name(worn), _roll_text(worn)]
-	info.text = "%s・剩 %d 次強化" % [_roll_text(_inspected_piece), _inspected_piece.slots]
+	var affix_text := Rarity.format_affixes(_inspected_piece)
+	var affix_line := "\n詞綴：%s" % affix_text if affix_text != "" else ""
+	info.text = "%s・剩 %d 次強化・星塵 %d%s" % [_roll_text(_inspected_piece), _inspected_piece.slots, int(save.get("stardust", 0)), affix_line]
 	var req: int = Sim.ITEMS[_inspected_piece.id].req
 	var row := _row(_enhance_list, "裝備比較", compare, "穿戴" if save.lv >= req else "需要 Lv.%d" % req,
 		save.lv >= req, _wear_inspected)
@@ -1811,6 +2073,9 @@ func _fill_enhance() -> void:
 	lock_button.show()
 	lock_button.text = "解除鎖定" if _inspected_piece.get("locked", false) else "鎖定防賣"
 	lock_button.pressed.connect(_lock_inspected)
+	if not _inspected_piece.get("locked", false):
+		var y := Rarity.smelt_yield(_inspected_piece, Sim.ITEMS[_inspected_piece.id].sell)
+		_row(_enhance_list, "熔煉分解", "獲得星塵 +%d、楓幣 +%d" % [y.stardust, y.meso], "熔煉", true, _smelt_inspected)
 	_scroll_rows(_inspected_piece, true)
 
 
@@ -1855,8 +2120,52 @@ func _scroll_rows(g: Dictionary, spare: bool) -> void:
 			any = true
 			_row(_enhance_list, head, "%s ×%d：%s" % [item.name, save.bag[key], _item_text(key)], "使用",
 				g.slots > 0, _use_scroll.bind(g, key, spare))
+	var dust: int = int(save.get("stardust", 0))
+	if dust > 0 or not any:
+		var stat_label := "攻擊" if slot == "weapon" else "防禦"
+		_row(_enhance_list, head, "星塵強化（持有 %d／需 %d）：必成 %s +%d" % [dust, Rarity.STARDUST_ENHANCE_COST, stat_label, Rarity.STARDUST_ENHANCE_PLUS],
+			"星塵強化", g.slots > 0 and dust >= Rarity.STARDUST_ENHANCE_COST, _use_stardust_enhance.bind(g, spare))
 	if not any:
 		_row(_enhance_list, head, "沒有適用的卷軸（營地道具商有賣，怪物偶爾會掉）", "", false, func(): pass)
+
+
+func _use_stardust_enhance(g: Dictionary, spare: bool) -> void:
+	var slot: String = Sim.ITEMS[g.id].kind
+	var index := _piece_index(g) if spare else -1
+	if (spare and index < 0) or (not spare and not is_same(g, save.equip.get(slot))):
+		_fill_enhance()
+		return
+	var result := Sim.stardust_enhance(save, slot, index)
+	if result == "success":
+		_sfx.play(&"levelup")
+		_show_toast("星塵強化成功！%s" % _gear_name(g))
+		UiAnim.burst(_toast)
+		_flash_player(Color(1.4, 1.3, 0.8))
+	else:
+		_show_toast(result)
+		return
+	_fill_enhance()
+	_enhance_list.play()
+	_fill_bag()
+	_refresh_hud()
+	write_save()
+
+
+func _smelt_inspected() -> void:
+	var idx := _piece_index(_inspected_piece)
+	if idx < 0:
+		_fill_enhance()
+		return
+	var y := Sim.smelt_gear(save, idx)
+	if y.is_empty():
+		_show_toast("已鎖定，無法熔煉")
+		return
+	_sfx.play(&"coin")
+	_show_toast("熔煉完成：星塵 +%d、楓幣 +%d" % [y.stardust, y.meso])
+	_close(_enhance_overlay)
+	_fill_bag()
+	_refresh_hud()
+	write_save()
 
 
 func _use_scroll(g: Dictionary, key: String, spare: bool) -> void:
@@ -1924,6 +2233,9 @@ func _take_job(index: int) -> void:
 func _on_auto_toggled(on: bool) -> void:
 	# Give Space back to jumping after clicking the mode toggle.
 	_auto_button.release_focus()
+	if _boss_control_active:
+		_auto_button.set_pressed_no_signal(_boss_restore_auto)
+		return
 	if in_town():
 		_set_menu(false)
 	auto = on
@@ -1956,7 +2268,7 @@ func _fill_bag() -> void:
 			button.modulate = Color.WHITE
 			text.text = "%s：無" % SLOT_NAMES[slot]
 		button.get_node("%Count").hide()
-	_bag_cap.text = "背包 %d / %d 格（每格最多 %d 個；點裝備比較）" % [Sim.slots_used(save), save.bag_slots, Sim.STACK]
+	_bag_cap.text = "背包 %d / %d 格（星塵 %d；點裝備比較）" % [Sim.slots_used(save), save.bag_slots, int(save.get("stardust", 0))]
 	# One cell per stack (STACK each), then one per gear piece; cells past the bag's size show locked.
 	_bag_cells.clear()
 	var counts := []
@@ -1980,9 +2292,18 @@ func _fill_bag() -> void:
 			slot.tooltip_text = Sim.ITEMS[key].name
 			count.text = str(counts[i])
 			count.visible = not Sim.is_gear(key)
-			if Sim.is_gear(key) and _bag_cells[i][1].get("locked", false):
-				count.text = "鎖"
-				count.show()
+			if Sim.is_gear(key):
+				var piece: Dictionary = _bag_cells[i][1]
+				var r_tier: String = String(piece.get("rarity", "common"))
+				slot.tooltip_text = _gear_name(piece)
+				if r_tier != "common":
+					slot.modulate = Color(Rarity.tier_info(r_tier).color)
+				if piece.get("locked", false):
+					count.text = "鎖"
+					count.show()
+				elif r_tier != "common":
+					count.text = Rarity.tier_info(r_tier).name.left(1)
+					count.show()
 		else:
 			slot.icon = null
 			slot.modulate = Color.WHITE if i < save.bag_slots else Color(0.35, 0.35, 0.4, 0.6)
@@ -1991,6 +2312,7 @@ func _fill_bag() -> void:
 	_buy_button.text = "買 10 瓶紅藥水（%d 楓幣）" % (10 * Sim.POTION_PRICE)
 	_potion_threshold.text = "紅水門檻 %d%%" % save.potion_pct
 	_overflow.text = "滿格半價賣素材：%s" % ("開" if save.sell_overflow else "關")
+	_auto_smelt_button.text = "自動熔煉：%s" % ("開" if save.get("auto_smelt", false) else "關")
 	_auto_blue.set_pressed_no_signal(save.auto_blue)
 	_auto_blue.text = "自動藍水：%s" % ("開" if save.auto_blue else "關")
 
@@ -2054,6 +2376,25 @@ func _toggle_overflow() -> void:
 	write_save()
 
 
+func _toggle_auto_smelt() -> void:
+	save.auto_smelt = not save.get("auto_smelt", false)
+	_fill_bag()
+	write_save()
+
+
+func _smelt_common_uncommon() -> void:
+	var res := Sim.smelt_common_uncommon(save)
+	if res.count == 0:
+		_show_toast("沒有可熔煉的白／綠裝備")
+		return
+	_sfx.play(&"coin")
+	_show_toast("熔煉 %d 件裝備：星塵 +%d、楓幣 +%d" % [res.count, res.stardust, res.meso])
+	UiAnim.burst(_smelt_button)
+	_fill_bag()
+	_refresh_hud()
+	write_save()
+
+
 func _on_auto_blue(on: bool) -> void:
 	save.auto_blue = on
 	_fill_bag()
@@ -2074,7 +2415,9 @@ func _show_report(r: Dictionary) -> void:
 	if r.potions > 0 or r.get("blues", 0) > 0:
 		lines.append("喝了 %d 瓶紅藥水、%d 瓶藍藥水" % [r.potions, r.get("blues", 0)])
 	if r.get("sale_meso", 0) > 0:
-		lines.append("其中 %d 楓幣來自滿格素材折售" % r.sale_meso)
+		lines.append("其中 %d 楓幣來自滿格折售／自動熔煉" % r.sale_meso)
+	if r.get("smelted", 0) > 0:
+		lines.append("自動熔煉 %d 件白綠裝，獲得星塵 +%d" % [r.smelted, r.get("stardust", 0)])
 	var loot := []
 	for key in r.items:
 		if key not in ["potion", "blue_potion"] and r.items[key] > 0:
@@ -2265,7 +2608,7 @@ func _flash_player(color: Color) -> void:
 
 ## The slash arc: wider and warmer for a skill hit.
 ## Toast grows from its center, holds, fades (UI standard §1, §5, §7).
-func _show_toast(text: String) -> void:
+func _show_toast(text: String, hold := 1.4) -> void:
 	_toast.text = text
 	_toast.modulate.a = 1.0
 	UiAnim.enable(_toast)
@@ -2274,7 +2617,7 @@ func _show_toast(text: String) -> void:
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast, "offset_transform_scale", Vector2.ONE, 0.18).from(Vector2.ZERO) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_toast_tween.tween_interval(1.4)
+	_toast_tween.tween_interval(hold)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.2)
 	UiAnim.play_sfx(self, APPEAR_SFX, 1.0)
 

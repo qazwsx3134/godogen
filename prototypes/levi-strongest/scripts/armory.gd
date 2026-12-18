@@ -5,6 +5,7 @@ extends RefCounted
 ## changes how the soldier looks (scripts/soldier_look.gd draws it; all designs are original placeholders).
 
 const AtomicFile = preload("res://addons/proto_kit/atomic_file.gd")
+const LootBag = preload("res://scripts/loot_bag.gd")
 const VERSION := 1
 ## Tests point this elsewhere so they never touch the player's save.
 static var save_path := "user://levi_armory.json"
@@ -139,19 +140,25 @@ func sorted_keys() -> Array:
 	return keys
 
 
-## A random item of a random rarity for a titan drop.
-static func roll(rng: RandomNumberGenerator) -> Dictionary:
-	var ids := ITEMS.keys()
-	var id: StringName = ids[rng.randi_range(0, ids.size() - 1)]
-	var r := rng.randf()
-	var rarity := 0
-	var acc := 0.0
-	for i in RARITY_WEIGHTS.size():
-		acc += RARITY_WEIGHTS[i]
-		if r < acc:
-			rarity = i
-			break
-	return {"id": id, "rarity": rarity}
+## A gear drop: item and rarity each come from their own shuffle bag (loot_bag.gd), never from dice.
+## Without bags (tools, tests) it draws from fresh ones, which still follow the odds.
+static func roll(rng: RandomNumberGenerator, items: RefCounted = null, rarities: RefCounted = null) -> Dictionary:
+	items = items if items else item_bag()
+	rarities = rarities if rarities else rarity_bag()
+	return {"id": items.draw(rng), "rarity": rarities.draw(rng)}
+
+
+## Every item once per refill.
+static func item_bag() -> RefCounted:
+	var c := {}
+	for id: StringName in ITEMS:
+		c[id] = 1
+	return LootBag.new(c)
+
+
+## RARITY_WEIGHTS as whole tokens: 150 N, 40 R, 9 SR, 1 UR per 200 drops.
+static func rarity_bag() -> RefCounted:
+	return LootBag.weighted(RARITY_WEIGHTS, 200)
 
 
 # --- Save ------------------------------------------------------------------------

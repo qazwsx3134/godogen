@@ -1,5 +1,11 @@
 # Cozy Isle 開發進度與交接狀態
 
+## 2026-12-14｜master｜景觀收藏與首次擴島（未提交）
+
+[收藏冊](docs/previews/album.png) 已接入島嶼選單。三種景觀永久記錄，暖燈迎客獎勵 4 點，足夠擴島一次。見 [實作計畫](docs/plans/2026-12-14-collection.md)、`scripts/collection_book.gd`、`scripts/main.gd` 和 `scenes/album.tscn`。
+
+Godot 4.7 L2 在專案內用 `godot --headless --fixed-fps 60 -s tests/test_collection.gd` 和相同參數的 `tests/test_island_poc.gd` 均通過。新增三種條件、擴島後外圈建造與重讀不重獎檢查。已檢視桌面截圖，尚待真人依提示試玩及手機驗證。第二座島待試玩後決定，未 push。
+
 ## 2026-12-13｜master｜細粒子與分層建造抽屜（未提交）
 
 - **專案與分支**：`prototypes/cozy-isle/`（`master`，未 commit／未 push；保留本工作區其他未提交內容）。

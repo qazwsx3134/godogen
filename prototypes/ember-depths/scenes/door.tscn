@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/door.gd" id="1_hpvv5"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_uvdjg"]
+size = Vector2(150, 80)
+
+[node name="Door" type="Area2D" unique_id=1068906708]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_hpvv5")
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1890666532]
+shape = SubResource("RectangleShape2D_uvdjg")
+
+[node name="Look" type="Polygon2D" parent="." unique_id=1664255975]
+unique_name_in_owner = true
+color = Color(0.35, 0.5, 0.75, 1)
+polygon = PackedVector2Array(-75, -30, 75, -30, 75, 30, -75, 30)
+
+[node name="Label" type="Label" parent="." unique_id=2053717949]
+unique_name_in_owner = true
+offset_left = -110.0
+offset_top = -110.0
+offset_right = 110.0
+offset_bottom = -66.0
+pivot_offset = Vector2(110, 44)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "精英"
+horizontal_alignment = 1
+vertical_alignment = 1

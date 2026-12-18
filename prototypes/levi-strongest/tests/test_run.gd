@@ -37,16 +37,30 @@ func _wipe_save() -> void:
 
 func _run() -> void:
 	root.size = Vector2i(540, 960)
+	if "--loot-audio" in OS.get_cmdline_user_args():
+		await _test_combat_audio()
+		await _test_drops()
+		await _test_gear()
+		await _test_stage_clear_auto_advance()
+		await _test_boss()
+		await _test_enemy_attack()
+		await _test_view_3d()
+		_wipe_save()
+		_finish("LOOT AUDIO")
+		return
 	await _test_stage_one()
 	await _test_pending_keeps_stage()
 	await _test_titan_freed_while_paused()
-	await _test_stage_clear_draft_and_gate()
+	await _test_stage_clear_auto_advance()
 	await _test_angel()
 	await _test_enemy_attack()
+	await _test_titan_shapes()
+	await _test_giant_variation()
 	await _test_aim_slows_enemies()
 	await _test_revive_and_defeat()
 	await _test_boss()
 	await _test_resources()
+	await _test_combat_audio()
 	await _test_drops()
 	await _test_pursuit()
 	await _test_spin()
@@ -139,7 +153,7 @@ func _test_titan_freed_while_paused() -> void:
 
 
 ## Clear -> bank EXP -> level-up draft (game paused, no launches) -> gate -> fly in -> stage 2.
-func _test_stage_clear_draft_and_gate() -> void:
+func _test_stage_clear_auto_advance() -> void:
 	await _fresh()
 	main.hp = 3
 	main.stage_exp = 4  # exactly one run level
@@ -156,12 +170,14 @@ func _test_stage_clear_draft_and_gate() -> void:
 	var picked: String = first.id
 	await _press(first)
 	_expect(main.build.run.rank(picked) == 1, "pressing a card takes that skill (%s)" % picked)
-	_expect(main.state == main.Run.STAGE_CLEAR and main.gate.visible and levi.state == levi.State.READY, "after the draft the gate opens and Levi can move")
+	_expect(main.state == main.Run.STAGE_CLEAR and not main.gate.visible and levi.state == levi.State.DISABLED, "after the draft no gate or launch is required")
 	main._on_choice(picked)
 	_expect(main.build.run.rank(picked) == 1, "a stale second pick is ignored")
-	levi.global_position = Vector2(200, 700)  # clear of the trees
-	levi.launch(Vector2(0, -1050))
-	await _until(func() -> bool: return main.stage == 2, "flying into the gate starts stage 2", 4.0)
+	main.set_paused(true)
+	await _ticks(36)
+	_expect(main.stage == 1, "pause freezes the transition")
+	main.set_paused(false)
+	await _until(func() -> bool: return main.stage == 2, "automatic stage advance", 3.0)
 	_expect(main.state == main.Run.STAGE_ACTIVE and levi.global_position == SPAWN and not main.gate.visible, "stage 2 starts at the spawn point, gate closed")
 	_expect(not levi.anchored and levi.hook_target == null and levi.hook_wait == 0.0, "stage entry releases the previous grapple")
 	for cable in main.feedback._cables:
@@ -178,7 +194,8 @@ func _test_angel() -> void:
 	var cards: Array = main.hud.get_node("%Cards").get_children()
 	_expect(cards.size() == 2 and cards[0].id == "angel_heal", "the angel offers a heal and one skill")
 	await _press(cards[0])
-	_expect(main.hp == 1 + main.config.angel_heal and main.state == main.Run.STAGE_CLEAR, "the heal restores hearts, then the gate opens")
+	_expect(main.hp == 1 + main.config.angel_heal and main.state == main.Run.STAGE_CLEAR, "the heal restores hearts, then the stage advances")
+	await _until(func(): return main.stage == 3, "angel reward triggers next wave")
 
 
 func _test_enemy_attack() -> void:
@@ -209,6 +226,59 @@ func _test_enemy_attack() -> void:
 	_mouse(SPAWN, false)
 	await _frames(1)
 	_expect(main.hp == hp - 1, "no damage while aiming")
+
+
+func _test_titan_shapes() -> void:
+	await _fresh()
+	main.wave.clear_all()
+	var origin := SPAWN + Vector2.UP * 140.0
+	for kind in [&"normal", &"abnormal", &"armored"]:
+		var t: Node2D = main.wave.spawn_at(kind, origin)
+		var hits: Array[int] = []
+		t.attack_struck.connect(func(source: Node2D): hits.append(source.id))
+		var target := origin + Vector2.DOWN * 45.0
+		t.tick(main.config.spawn_grace + 0.01, target)
+		t.tick(0.01, target)
+		_expect(t.act == t.Act.WINDUP and t.attack_contains(target), "%s telegraphs the target" % kind)
+		_expect(t.attack_contains(origin + Vector2(37, 30)) == (kind != &"abnormal"), "line can be sidestepped: %s" % kind)
+		_expect(t.attack_contains(origin + Vector2.UP * 45) == (kind == &"armored"), "stomp hits behind: %s" % kind)
+		_expect(t.attack_contains(origin + Vector2.DOWN * 95) == (kind == &"abnormal"), "only the line reaches far: %s" % kind)
+		t.tick(t.windup_time() - 0.01, origin + Vector2.LEFT * 45)
+		_expect(hits.is_empty() and t.facing.is_equal_approx(Vector2.DOWN), "locked telegraph waits: %s" % kind)
+		t.tick(0.02, target)
+		t.tick(0.02, target)
+		_expect(hits == [t.id] and t.act == t.Act.RECOVER, "single strike then recovery: %s" % kind)
+
+
+func _test_giant_variation() -> void:
+	await _fresh()
+	main.wave.clear_all()
+	var origin := Vector2(840, 1260)
+	# Complete the current draw bag before sampling full sets.
+	while not main.wave._skins.is_empty():
+		main.wave.spawn_at(&"normal", origin)
+	for kind in [&"normal", &"abnormal", &"armored"]:
+		var skins := {}
+		var bands := {}
+		for i in 3:
+			var titan = main.wave.spawn_at(kind, origin)
+			skins[titan.skin_key] = true
+			bands[floori((titan.visual_height - 7.0) / 1.75)] = true
+			_expect(titan.visual_height >= 7.0 and titan.visual_height <= 11.5, "height in range")
+		_expect(skins.size() == 3 and bands.size() == 3, "three faces and heights for " + kind)
+	var odd = main.wave.spawn_at(&"abnormal", origin)
+	var target := origin + Vector2.DOWN * 540.0
+	odd.tick(main.config.spawn_grace + 0.01, target)
+	var peak := 0.0
+	var left := false
+	var right := false
+	for i in 90:
+		odd.tick(1.0 / 60.0, target)
+		peak = maxf(peak, odd.walk_speed)
+		left = left or odd.dash_lean < -0.8
+		right = right or odd.dash_lean > 0.8
+	_expect(left and right and peak > main.config.normal_speed * 3.0, "abnormal bursts alternate flanks")
+	_expect(odd.position.distance_to(target) < 500.0, "pursuit works outside chapter one")
 
 
 func _test_aim_slows_enemies() -> void:
@@ -242,18 +312,19 @@ func _test_revive_and_defeat() -> void:
 	_expect(main.state == main.Run.REVIVE and main.hud.revive_panel.visible, "zero HP offers a revive, even when the stage clears in the same tick")
 	await _press(main.hud.get_node("%ReviveButton"))
 	_expect(main.state == main.Run.STAGE_CLEAR and main.hp == main.max_hp() and main.invulnerable_left > 0.0, "revive restores full HP with invulnerability, then the cleared stage goes on")
+	await _until(func(): return main.stage == 2, "revive advances after clear")
 	levi.run_kills = 3  # account EXP = kills + 5 per cleared stage
 	main.hp = 0
 	main._evaluate()
 	_expect(main.state == main.Run.DEFEAT and levi.state == levi.State.DISABLED, "the second death ends the run")
 	await _until(func() -> bool: return main.hud.results_panel.visible, "results appear after the banner", 3.0)
 	var shown: String = main.hud.get_node("%ResultStats").text
-	_expect(shown.contains("到達 第 1／10 關"), "results show the stage reached (%s)" % shown)
+	_expect(shown.contains("到達 第 2／10 關"), "results show the stage reached (%s)" % shown)
 	main._finish(main.Run.VICTORY, "x")
 	_expect(main.state == main.Run.DEFEAT, "the run result is decided once")
 	var p = Profile.new()
 	p.load_save(0)
-	_expect(p.best_stage(0) == 1 and p.exp == 3 and p.unlocked == 1, "a lost run still records the best stage and pays account EXP")
+	_expect(p.best_stage(0) == 2 and p.exp == 8 and p.unlocked == 1, "a lost run still records the best stage and pays account EXP")
 	var count: int = main.wave.titans.size()
 	await _ticks(60)
 	_expect(main.wave.titans.size() <= count, "no spawns after the run ends")
@@ -300,7 +371,7 @@ func _test_boss() -> void:
 	levi.velocity = Vector2(0, -900)
 	boss.nape.hp = 1.0
 	levi._hit_titan(boss.nape, boss.nape.global_position)
-	await _ticks(2)
+	await _until(func(): return main.state == main.Run.VICTORY, "boss loot before victory", 2.5)
 	_expect(main.state == main.Run.VICTORY and boss.is_defeated, "one nape hit wins the chapter")
 	var p = Profile.new()
 	p.load_save(0)
@@ -358,6 +429,37 @@ func _test_resources() -> void:
 	_expect(not speeds.is_empty() and speeds[0] < 600.0, "out of gas: no tree boost (%s)" % [speeds])
 
 
+func _test_combat_audio() -> void:
+	await _fresh()
+	main.wave.frozen = true
+	var bank = main.feedback.sfx
+	var events := []
+	bank.played.connect(func(key): events.append(key))
+	for key in bank._streams:
+		_expect(bank.stream_for(key).get_length() > 0, "audible placeholder " + str(key))
+	levi.launch(Vector2.UP * 750.0)
+	levi.titan_anchor = null
+	levi.anchored = true
+	levi.anchor = levi.position + Vector2.UP * 100
+	levi.anchor_wood = false
+	levi.hook_wait = 0.0
+	levi.hook_fired.emit(levi.anchor)
+	main.feedback._process(0.08)
+	main.feedback._process(0.08)
+	_expect(events.count(&"jet") == 1 and events.count(&"catch_wall") == 1 and events.has(&"hook_fire") and events.has(&"reel"), "fire, wall latch and continuous jet %s" % [events])
+	levi.anchor_wood = true
+	levi.hook_fired.emit(levi.anchor)
+	main.feedback._process(0.08)
+	_expect(events.has(&"catch_wood") and events.has(&"release"), "wood latch after release")
+	main.set_paused(true)
+	main.feedback._process(0.1)
+	_expect(not bank._jet.playing, "pause stops the jet")
+	main.set_paused(false)
+	levi.force_stop()
+	main.feedback._process(0.1)
+	_expect(events.has(&"land") and not bank._jet.playing, "landing stops the jet")
+
+
 func _test_drops() -> void:
 	await _fresh()
 	main.wave.frozen = true
@@ -370,8 +472,18 @@ func _test_drops() -> void:
 		"touching drops refills gas and adds a spare blade")
 	_expect(main.pickups.get_children().filter(func(p: Node) -> bool: return not p.is_queued_for_deletion()).size() == 1, "far drops stay on the ground")
 	main.wave.pending.clear()
+	var events := []
+	main.feedback.sfx.played.connect(func(key): events.append(key))
 	_kill_all()
-	await _ticks(2)
+	await _ticks(20)
+	_expect(main.state == main.Run.COLLECTING and main.pickups.get_child(0).progress > 0.0, "visible pull before next room")
+	main.set_paused(true)
+	var frozen: Vector2 = main.pickups.get_child(0).position
+	await _ticks(4)
+	_expect(main.pickups.get_child(0).position == frozen, "pause holds the pull")
+	main.set_paused(false)
+	await _until(func(): return main.state == main.Run.STAGE_CLEAR, "settle remaining supplies", 2.0)
+	_expect(events.filter(func(key): return key != &"fall") == [&"magnet", &"pickup", &"collected", &"clear"], "sweep and chime before clear %s" % [events])
 	_expect(is_equal_approx(levi.gas, 1.0 + 2.0 * main.config.gas_pickup_amount), "wave clear collects the remaining drops")
 	var rolls := 0
 	for i in 200:
@@ -387,13 +499,13 @@ func _test_pursuit() -> void:
 	main.wave.clear_all()
 	main.wave.pending.append(&"normal")
 	main.talents.ranks[&"chain_pursuit"] = 1
-	# Kill one titan straight ahead; the nearest other titan sits behind-right of the kill, a decoy further ahead.
+	# Kill one titan straight ahead; the nearest other titan sits behind-right of the kill, the intended target further ahead.
 	var first: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -80))
 	first.hp = 1.0
-	var target: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(60, -30))  # ~62 px from the kill point
+	main.wave.spawn_at(&"normal", SPAWN + Vector2(60, -30))
+	var target: Node2D = main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -210))
 	target.hp = 9999.0
 	target.max_hp = 9999.0
-	main.wave.spawn_at(&"normal", SPAWN + Vector2(0, -250))
 	var pursued: Array = []
 	levi.pursued.connect(func(_from: Vector2, to: Vector2) -> void: pursued.append(to))
 	levi.launch(Vector2(0, -900))
@@ -401,13 +513,10 @@ func _test_pursuit() -> void:
 		await physics_frame
 		if not pursued.is_empty():
 			break
-	_expect(pursued.size() == 1 and pursued[0] == target.global_position, "pursuit hooks the nearest titan, even behind")
+	_expect(pursued.size() == 1 and pursued[0] == target.global_position, "pursuit ignores the closer titan behind")
 	_expect(levi.hook_target == target and levi.velocity.length() >= main.config.pursuit_min_speed * main.config.pursuit_speed_boost - 1.0,
 		"the grapple reels Levi in faster (%d px/s)" % levi.velocity.length())
-	for i in 30:
-		await physics_frame
-		if target.hp < target.max_hp:
-			break
+	await _until(func(): return target.hp < target.max_hp, "forward pursuit reaches the next body through slow motion", 2.0)
 	_expect(target.hp < target.max_hp and levi.hook_target == null, "the grapple carries Levi into the hooked titan, then lets go")
 
 	# A tree between the kill and the only candidate blocks pursuit.
@@ -514,6 +623,17 @@ func _test_nape_critical() -> void:
 		levi.enemy_hit.connect(func(_id: int, d: float, _p: Vector2) -> void: dealt.append(d), CONNECT_ONE_SHOT)
 		levi.launch(Vector2(0, -700))
 		await _ticks(25)
+		_expect((main.clock.focus_left > 0.0) == (facing == Vector2.UP), "only nonlethal nape hits trigger focus")
+		if facing == Vector2.UP:
+			_expect(levi.combo == 0 and levi.relay.window_left > 0.0, "nape opens a turn without awarding a kill")
+			levi.air_turns_left = 1
+			_mouse(Vector2(100, 600), true)
+			await _frames(1)
+			_move(Vector2(200, 600))
+			_mouse(Vector2(200, 600), false)
+			await _frames(1)
+			_expect(levi.velocity.x < -300.0 and levi.air_turns_left == 1, "nape turn preserves the talent charge")
+			_expect(main.clock.focus_left == 0.0 and levi.relay.remaining == 0.0, "turn ends focus without inventing a streak")
 	_expect(dealt.size() == 2 and absf(dealt[1] / dealt[0] - main.config.nape_damage_multiplier) < 0.05,
 		"a hit from behind the neck deals x%.1f (%s)" % [main.config.nape_damage_multiplier, dealt])
 	_expect(napes == [Vector2.UP], "only the hit from behind is a nape critical (%s)" % [napes])
@@ -652,7 +772,13 @@ func _test_gear() -> void:
 	main.wave.frozen = true
 	main._drop(&"gear", levi.global_position + Vector2(8, 0), {"id": &"leather", "rarity": 1})
 	await _ticks(2)
-	_expect(main.armory.count(&"leather", 1) == 1, "touching a gear crate puts it in the backpack")
+	_expect(main.armory.count(&"leather", 1) == 0, "equipment waits for the sweep")
+	main.wave.pending.clear()
+	_kill_all()
+	await _until(func(): return main.gear_found == 1, "gear reaches Levi", 1.5)
+	_expect(main.state == main.Run.COLLECTING, "hold while the chime plays")
+	await _until(func(): return main.stage == 2, "auto advance after collection", 2.0)
+	_expect(main.armory.count(&"leather", 1) == 1, "gear paid exactly once")
 	var saved = Armory.new()
 	saved.load_save()
 	_expect(saved.count(&"leather", 1) == 1, "picked-up gear is saved at once")
@@ -846,10 +972,12 @@ func _test_large_chapter_fields() -> void:
 		current_scene = main
 		await _frames(2)
 		var map_name := "巨木之森" if chapter == 1 else "瑪利亞之牆"
-		var expected_bumpers := 24 if chapter == 1 else 36
+		var expected_bumpers := 22 if chapter == 1 else 62  # Anchor markers in giant_forest.tscn / maria.tscn
 		_expect(main.playfield.size == Vector2(1080, 1920), "%s has a doubled 1080×1920 playable field" % map_name)
 		_expect(main.wave.field == main.playfield, "%s wave spawns use the expanded bounds" % map_name)
 		_expect(main.bumpers.get_child_count() == expected_bumpers, "%s instantiates %d map collision anchors" % [map_name, expected_bumpers])
+		var narrow := _narrow_gaps(main)
+		_expect(narrow.is_empty(), "%s: solids and walls either touch or leave >= 80 px (%s)" % [map_name, narrow])
 		_expect(main.player.position.is_equal_approx(Vector2(540, 1760)) and main.gate.position.is_equal_approx(Vector2(540, 60)),
 			"%s rebases the player spawn and gate to the enlarged field" % map_name)
 		_expect(main.get_node("Walls/Top").shape.size == Vector2(1120, 40) and main.get_node("Walls/Left").shape.size == Vector2(40, 1920),
@@ -865,6 +993,27 @@ func _test_large_chapter_fields() -> void:
 			for node in forest.get_children():
 				if node.name.begins_with("Tree_") or node.name.begins_with("Tree-"):
 					_expect(absf(node.global_position.x) > 67.5 or absf(node.global_position.z) > 120.0, "decorative trunks remain beyond playable bounds")
+			var ring: Array[Vector2] = []
+			for node in forest.get_children():
+				if node.name.begins_with("Tree_") or node.name.begins_with("Rock_"):
+					ring.append(Vector2(node.global_position.x, node.global_position.z))
+			var gap := INF
+			for i in expected_bumpers:
+				for j in i:
+					gap = minf(gap, main.bumpers.get_child(i).position.distance_to(main.bumpers.get_child(j).position) / 8.0)
+			_expect(gap >= 26.0, "Poisson trunks stay at least 26 m apart (%.1f m)" % gap)
+			var widest := 0.0  # walk the arena edge: the nearest ring tree or rock is never far
+			for k in 200:
+				var t := k / 200.0 * 4.0
+				var side := int(t)
+				var f := t - side
+				var at: Vector2 = [Vector2(lerpf(-67.5, 67.5, f), -120), Vector2(67.5, lerpf(-120, 120, f)),
+					Vector2(lerpf(67.5, -67.5, f), 120), Vector2(-67.5, lerpf(120, -120, f))][side]
+				var near := INF
+				for p in ring:
+					near = minf(near, p.distance_to(at))
+				widest = maxf(widest, near)
+			_expect(widest < 26.0, "trees ring all four sides of the forest (widest gap %.1f m)" % widest)
 			for i in expected_bumpers:
 				_expect(view._trees[i].position.is_equal_approx(view.to3(main.bumpers.get_child(i).position)), "playable trees match collision shapes")
 			var distant_canopies := forest.get_node("DistantCanopies") as MultiMeshInstance3D
@@ -873,19 +1022,27 @@ func _test_large_chapter_fields() -> void:
 			_expect(not distant_canopies.visible, "top-down hides distant forest crowns")
 		else:
 			var maria := view.get_node("Maria")
-			for i in 12:
-				_expect(view._trees[i].scene_file_path.contains("/trees/") and absf(view._trees[i].position.x) > 10.0, "street trees leave the central avenue clear")
-			var houses := 0
-			var inns := 0
-			for child in maria.get_children():
-				if child.scene_file_path.ends_with("medieval_house.tscn"):
-					houses += 1
-				elif child.scene_file_path.ends_with("medieval_inn.tscn"):
-					inns += 1
-			_expect(houses == 21 and inns == 3, "Maria's walled district contains 21 reusable houses and 3 inns")
-			_expect(main.bumpers.get_child(12).radius() == 64.0 and main.bumpers.get_child(13).radius() == 48.0,
-				"house obstacle radii match Inn and House_2 footprints")
-			_expect(view._trees[12] == null and view._trees[13] == null, "house collision anchors do not add duplicate 3D columns")
+			var houses := maria.get_node("Houses").get_children()
+			var turns := {}
+			for house: Node3D in houses:  # open ground floors included: the solid covers the model's whole footprint
+				turns[roundi(rad_to_deg(house.rotation.y))] = true
+				var covered: bool = main.bumpers.get_children().any(func(b: Node2D) -> bool:
+					return b.get_node("Shape").shape is RectangleShape2D and _footprint_px(view, house).all(func(p: Vector2) -> bool: return b.clearance(p) < 1.0))
+				_expect(covered, "%s is solid over its whole footprint" % house.name)
+			_expect(houses.size() >= 50 and turns.size() >= 20, "Maria's houses stand at odds with each other (%d houses, %d angles)" % [houses.size(), turns.size()])
+			for i in main.bumpers.get_child_count():
+				var is_tree := maria.get_node("Anchor%d" % (i + 1)).has_meta(&"tree_obstacle")
+				_expect((view._trees[i] != null) == is_tree, "only tree anchors add a 3D tree")
+			for side in ["North", "South", "West", "East"]:
+				var pieces := maria.get_node("GreatWall").get_children().filter(func(n: Node) -> bool: return n.name.begins_with(side))
+				var top := 0.0
+				var length := 0.0
+				for piece: MeshInstance3D in pieces:
+					var box: AABB = piece.global_transform * piece.get_aabb()
+					top = maxf(top, box.end.y)
+					length += box.size.x if side in ["North", "South"] else box.size.z
+				_expect(top >= 50.0 and length >= (134.9 if side in ["North", "South"] else 239.9), "the %s wall is 50 m high and closed (%.0f m long)" % [side, length])
+			_expect(maria.has_node("GreatWall/NorthGate") and maria.has_node("GreatWall/SouthGate"), "both gates stand in the wall")
 		view.set_top_down(false)
 		for number in range(1, 10):
 			var def := Chapters.stage(chapter, number)
@@ -956,6 +1113,14 @@ func _test_levi_h3d() -> void:
 	var tall: float = preload("res://scripts/look.gd").HEIGHT[&"levi"]
 	_expect(absf(mesh.get_aabb().size.y * a.model.scale.y - tall) < 0.01, "the 1.6 cm FBX is scaled to Levi's %.1f m" % tall)
 	_expect(a.anim.current_animation == "idle" and a.anim.is_playing(), "Levi stands in his idle pose")
+	if ResourceLoader.exists("res://assets/models/gust/levi-gust.res"):
+		_expect(mesh.get_blend_shape_count() == 4 and a.cape.is_playing(), "gust morphs and skeleton play together")
+		var changed := false
+		for i in 12:
+			a.cape.advance(0.08)
+			for channel in 4:
+				changed = changed or absf(mesh.get_blend_shape_value(channel)) > 0.001
+		_expect(changed, "Cape_Gust drives visible blend weights")
 	a.aim_power = 1.0
 	a.play(&"holding-both")
 	_expect(is_equal_approx(a.anim.current_animation_position, LeviH3D.AIM_DEPTH), "full aim power = the deepest crouch")
@@ -992,7 +1157,19 @@ func _test_view_3d() -> void:
 		await _frames(2)
 		var view := battle.get_node("%View3D")
 		var arena := view.get_node("GiantForest" if ch == 1 else "Maria")
-		_expect(view.get_node("Walls").visible == (ch == 2), "chapter perimeter")
+		var chief = view._actor(&"boss")
+		var expected := "female-titan" if ch == 1 else "colossal-titan"
+		if ResourceLoader.exists("res://assets/models/gust/" + expected + ".res"):
+			_expect(chief.skin_key == expected, "boss mesh matches chapter %d" % ch)
+		chief.queue_free()
+		var victim = battle.wave.titans.front()
+		var victim_id: int = victim.get_instance_id()
+		victim.take_hit(victim.max_hp)
+		battle.wave.tick(0.0, battle.player.position)
+		view._sync_titans(1.0)
+		_expect(not battle.wave.titans.has(victim) and view._titans[victim_id].anim.current_animation == "die",
+			"the dead giant keeps falling after target removal")
+		_expect(not view.get_node("Walls").visible, "chapters 2-3 bring their own perimeter")
 		for i in battle.bumpers.get_child_count():
 			var anchor := arena.get_node("Anchor%d" % (i + 1))
 			_expect(view.to3(battle.bumpers.get_child(i).position).is_equal_approx(anchor.global_position), "chapter bumper projection")
@@ -1022,8 +1199,8 @@ func _test_view_3d() -> void:
 	_expect(ground.is_equal_approx(main.playfield.size / Look.PX_PER_M), "the 3D ground matches the arena at Look.PX_PER_M (%s)" % ground)
 	var sized := true
 	for t in main.wave.titans:
-		sized = sized and is_equal_approx(view._titans[t.get_instance_id()].height, Look.HEIGHT[t.kind])
-	_expect(sized, "titan models are as tall as Look.HEIGHT says (damage numbers sit on their heads)")
+		sized = sized and is_equal_approx(view._titans[t.get_instance_id()].height, t.visual_height)
+	_expect(sized, "titan models use their assigned height (damage numbers sit on their heads)")
 	levi.surface_hit.emit(Vector2(0, 500), Vector2.RIGHT, 1200.0, null)
 	levi.surface_hit.emit(Vector2(250, 500), Vector2.LEFT, 1200.0, main.bumpers.get_child(2))
 	var crack: Sprite3D = view._cracks[0]
@@ -1060,6 +1237,29 @@ func _test_view_3d() -> void:
 	await _frames(1)
 	_expect(levi.state == levi.State.FLYING and levi.velocity.y < -300.0 and absf(levi.velocity.x) < 60.0,
 		"dragging down on screen launches Levi up the arena (%s)" % levi.velocity)
+	if view._h3d:
+		var hero = view._levi
+		var initial: int = hero.air_phase
+		_expect(initial in range(4) and hero.pose_revision == 1, "launch and initial anchor pick once")
+		hero.play(&"sprint")
+		hero.anim.advance(0.6)
+		hero._process(1.6)
+		_expect(hero.air_phase == initial and hero.stride_pose(&"glide", 0.0) == hero.AIR_POSES[initial], "hold selected pose between casts")
+		hero.pose_rng.seed = 918
+		levi.flight_time = 0.3
+		var seen := {}
+		for i in 20:
+			var previous: int = hero.air_phase
+			levi.hook_fired.emit(Vector2(210, 320))
+			_expect(hero.air_phase != previous, "new cast changes pose")
+			_expect(hero.pose_stamp(&"glide", 0.0) == 210 * hero.air_phase, "selected key matches cast")
+			seen[hero.air_phase] = true
+		_expect(seen.size() == 4, "all four authored poses are reachable")
+		var before: int = hero.air_phase
+		hero.slash()
+		levi.pursued.emit(Vector2.ZERO, Vector2.UP)
+		hero._process(0.3)
+		_expect(hero.air_phase != before and hero.anim.assigned_animation == &"slash_right", "pursuit preserves slash and picks next pose")
 	view._drag_fwd = Vector2.RIGHT  # pressed while the camera looked east: a drag down pulls west, launching east
 	var pull: Vector2 = view.drag_to_world(Vector2(200, 300)) - view.drag_to_world(Vector2(200, 400))
 	var side: Vector2 = view.drag_to_world(Vector2(300, 300)) - view.drag_to_world(Vector2(200, 300))
@@ -1067,7 +1267,7 @@ func _test_view_3d() -> void:
 		and side.normalized().is_equal_approx(Vector2.DOWN), "drags map relative to the camera (%s, %s)" % [pull, side])
 	var gauge := main.hud.get_node("%Gear") as Control
 	gauge.show_gear(0.16, 0.72, 3)
-	_expect(gauge.get_node("LowGas").visible and gauge.get_node("LowGas").text == "16%", "low gas includes percentage")
+	_expect(gauge.get_node("LowGas").visible and gauge.get_node("LowGas").text == "GAS 16%", "low gas includes percentage")
 	gauge.show_gear(0.2, 0.72, 3)
 	_expect(not gauge.get_node("LowGas").visible, "warning clears at twenty percent")
 	var view_button: Button = main.hud.get_node("%ViewButton")
@@ -1079,10 +1279,21 @@ func _test_view_3d() -> void:
 	var crown: MeshInstance3D = view._tree_meshes[0][0]
 	_expect(crown.get_surface_override_material(1) == view.NO_LEAVES and crown.material_overlay == null,
 		"top-down hides the tree crowns and their hit flash")
+	for kind in [&"normal", &"abnormal", &"armored", &"boss"]:
+		var actor = view._actor(kind)
+		var key: String = view.CHAPTER_MODELS[0] if kind == &"boss" else view.PREVIEW_MODELS[kind]
+		if ResourceLoader.exists("res://assets/models/gust/" + key + ".res"):
+			_expect(actor.skin_key == key, "%s uses the new skin" % kind)
+		actor.strike(kind, 1.0, 0.0)
+		var contact: float = {&"normal": 0.6, &"abnormal": 0.1, &"armored": 0.2, &"boss": 0.6}[kind]
+		_expect(is_equal_approx(actor.anim.current_animation_position, actor.anim.current_animation_length * contact),
+			"%s samples its contact pose on the damage frame" % kind)
+		_expect(actor.anim.current_animation == &"giant/strike", "%s attack plays on UAL" % kind)
+		actor.queue_free()
 	var titan_anim: AnimationPlayer = view._actor(&"normal").anim
 	var clips := Array(titan_anim.get_animation_list())
 	clips.sort()
-	_expect(clips == ["attack-melee-right", "die", "idle", "walk"], "titans carry only their four UAL clips (%s)" % [clips])
+	_expect(clips == ["attack-melee-right", "die", "giant/strike", "idle", "walk"], "titans carry their UAL base clips and one special attack (%s)" % [clips])
 	_expect(view.top_down and view_button.text.ends_with("俯視") and view._levi.scale.x > 1.0,
 		"the camera button switches to the top-down view")
 	var saved: RefCounted = Profile.new()
@@ -1096,8 +1307,78 @@ func _test_view_3d() -> void:
 	view_button.pressed.emit()
 	_expect(not view.top_down and view._levi.scale.is_equal_approx(Vector3.ONE), "pressing again goes back over the shoulder at true scale")
 	_expect(crown.get_surface_override_material(1) == null and crown.material_overlay != null, "the crowns come back over the shoulder")
+	levi.force_stop()
+	main.wave.clear_all()
+	main._drop(&"gear", levi.global_position + Vector2(65, -60), {"id": &"leather", "rarity": 1})
+	var key3d: int = main.pickups.get_child(-1).get_instance_id()
+	await _ticks(25)
+	_expect(view._pickups.has(key3d) and view._pickups[key3d].position.y > 1.0, "gear arcs up towards the 3D waist")
+	await _until(func(): return main.gear_found > 0, "3D gear enters inventory", 2.0)
+	await _frames(2)
+	_expect(not view._pickups.has(key3d), "remove collected model")
 	main.queue_free()
 	main = null
 	await _frames(2)
+	# Fixed-FPS headless frames outrun the real-time WAV mixer after scene teardown.
+	if DisplayServer.get_name() == "headless":
+		OS.delay_msec(150)
 	_expect(root.canvas_cull_mask != 1 or preload("res://scripts/look.gd").bodies_2d, "leaving the battle restores the 2D view")
 	MainScript.view_3d = false
+
+
+## Gaps between solids (bumpers and the four walls) that are open but narrower than 80 px: pinball pockets.
+func _narrow_gaps(run: Node2D) -> Array[String]:
+	var field: Rect2 = run.playfield
+	var solids: Array = []  # [polygon, radius]
+	for r: Rect2 in [Rect2(field.position.x - 40, field.position.y, 40, field.size.y), Rect2(field.end.x, field.position.y, 40, field.size.y),
+			Rect2(field.position.x, field.position.y - 40, field.size.x, 40), Rect2(field.position.x, field.end.y, field.size.x, 40)]:
+		solids.append([_corners(Transform2D(0.0, r.get_center()), r.size), 0.0])
+	for b: Node2D in run.bumpers.get_children():
+		var shape: Shape2D = b.get_node("Shape").shape
+		solids.append([_corners(b.global_transform, shape.size), 0.0] if shape is RectangleShape2D else [PackedVector2Array([b.global_position]), shape.radius])
+	var bad: Array[String] = []
+	for i in solids.size():
+		for j in i:
+			var near := _gap(solids[i], solids[j])
+			var gap: float = near[0]
+			if gap <= 0.5 or gap >= 79.5:
+				continue
+			# a third building standing in the gap closes it
+			var filled := range(solids.size()).any(func(k: int) -> bool: return k != i and k != j and solids[k][0].size() == 4 and Geometry2D.is_point_in_polygon(near[1], solids[k][0]))
+			if not filled:
+				bad.append("%d-%d %.0f px" % [i, j, gap])
+	return bad
+
+
+func _corners(at: Transform2D, size: Vector2) -> PackedVector2Array:
+	var h := size * 0.5
+	return at * PackedVector2Array([-h, Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)])
+
+
+## [distance between two solids (0 when they touch), middle of the gap].
+func _gap(a: Array, b: Array) -> Array:
+	var pa: PackedVector2Array = a[0]
+	var pb: PackedVector2Array = b[0]
+	if pa.size() == 4 and pb.size() == 4 and not Geometry2D.intersect_polygons(pa, pb).is_empty():
+		return [0.0, pa[0]]
+	if pa.size() == 1 and Geometry2D.is_point_in_polygon(pa[0], pb) or pb.size() == 1 and Geometry2D.is_point_in_polygon(pb[0], pa):
+		return [0.0, pa[0]]
+	var best := INF
+	var mid := Vector2.ZERO
+	for i in pa.size():
+		for j in pb.size():
+			var q := Geometry2D.get_closest_points_between_segments(pa[i], pa[(i + 1) % pa.size()], pb[j], pb[(j + 1) % pb.size()])
+			if q[0].distance_to(q[1]) < best:
+				best = q[0].distance_to(q[1])
+				mid = (q[0] + q[1]) * 0.5
+	return [best - a[1] - b[1], mid]
+
+
+## The corners of a building model's ground footprint in 2D px.
+func _footprint_px(view: Node3D, building: MeshInstance3D) -> Array[Vector2]:
+	var box := building.get_aabb()
+	var out: Array[Vector2] = []
+	for corner in [Vector3(0, 0, 0), Vector3(1, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+		var at: Vector3 = building.global_transform * (box.position + box.size * corner)
+		out.append(view.origin + Vector2(at.x, at.z) * 8.0)
+	return out

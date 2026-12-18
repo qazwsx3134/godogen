@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/collection_album.gd" id="1_album"]
+[ext_resource type="PackedScene" path="res://scenes/collection_entry.tscn" id="2_entry"]
+[ext_resource type="Script" path="res://scripts/cozy_button.gd" id="3_button"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_album"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.22, 0.17, 0.145, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.84, 0.58, 0.8)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 10
+
+[node name="Album" type="PanelContainer"]
+custom_minimum_size = Vector2(760, 500)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -260.0
+offset_right = 380.0
+offset_bottom = 240.0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_album")
+script = ExtResource("1_album")
+entry_scene = ExtResource("2_entry")
+
+[node name="AlbumVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Header" type="HBoxContainer" parent="AlbumVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="AlbumVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.91, 0.72, 1)
+theme_override_font_sizes/font_size = 22
+text = "景觀收藏冊"
+
+[node name="BalanceLabel" type="Label" parent="AlbumVBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.96, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+text = "景觀資源　0"
+vertical_alignment = 1
+
+[node name="CloseBtn" type="Button" parent="AlbumVBox/Header"]
+custom_minimum_size = Vector2(72, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "關閉"
+script = ExtResource("3_button")
+squash = Vector2(0.1, 0.16)
+rot_degrees = 2.0
+
+[node name="NoticeLabel" type="Label" parent="AlbumVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.52, 1)
+theme_override_font_sizes/font_size = 15
+text = "新收藏"
+horizontal_alignment = 1
+
+[node name="IntroLabel" type="Label" parent="AlbumVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.84, 0.82, 0.9)
+theme_override_font_sizes/font_size = 14
+text = "依照局部提示安排景觀。確認落成後會揭曉完整條件，獎勵永久保留。"
+autowrap_mode = 3
+
+[node name="EntriesScroll" type="ScrollContainer" parent="AlbumVBox"]
+custom_minimum_size = Vector2(0, 360)
+layout_mode = 2
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="EntriesGrid" type="GridContainer" parent="AlbumVBox/EntriesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2

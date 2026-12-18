@@ -1,4 +1,4 @@
-extends "res://addons/proto_kit/test_kit.gd"
+extends "res://tests/field_test_kit.gd"
 ## L2: the idle hunting field end to end (spec docs/parallex/spec.md §10).
 ## godot --headless --fixed-fps 60 --script res://tests/test_hunt_field.gd
 ## xvfb-run -a godot --audio-driver Dummy --fixed-fps 60 --script res://tests/test_hunt_field.gd -- --capture
@@ -72,19 +72,6 @@ func _run() -> void:
 	_finish("HUNT FIELD L2")
 
 
-## UiAnim attaches one-shots to the viewport. Fixed FPS advances simulation
-## faster than the mixer, so a SceneTreeTimer cannot guarantee completion.
-func _drain_ui_audio() -> void:
-	await process_frame
-	var deadline := Time.get_ticks_msec() + 3000
-	while root.get_children().any(func(n): return n is AudioStreamPlayer):
-		if Time.get_ticks_msec() >= deadline:
-			_expect(false, "UI one-shots still attached after three seconds")
-			return
-		OS.delay_msec(5)
-		await process_frame
-
-
 func _test_start_and_trail() -> Node2D:
 	var f: Node2D = _spawn(T0)
 	var player: CharacterBody2D = f.get_node("%Player")
@@ -96,7 +83,7 @@ func _test_start_and_trail() -> Node2D:
 		if c != "\n" and not guard_font.has_char(c.unicode_at(0)):
 			guard_missing += c
 	_expect(guard_missing.is_empty() and guard_font == load("res://assets/fonts/NotoSansTC.otf"), "rotate-phone text renders in the CJK font")
-	_expect(f.save.map == "trail" and f.get_node("%Mobs").get_child_count() == 18, "a new save starts on the trail with two groups of nine")
+	_expect(f.save.map == "trail" and f.get_node("%Mobs").get_child_count() == 36, "a new save starts on the trail with dense packs (36 monsters)")
 	_expect(not f.get_node("%BagButton").visible and not f.has_node("%ShopButton"), "low-frequency controls stay off the HUD")
 	_expect(f.save.hp == Sim.max_hp(f.save) and f.save.mp == Sim.max_mp(f.save), "starts with full HP and MP")
 
@@ -158,8 +145,8 @@ func _test_maps(f: Node2D) -> void:
 	_expect(f.get_node("%MapOverlay/Panel").modulate.a > 0.95, "reopened map panel is opaque")
 	await _press(_row_action("MapList", ridge_index, f))
 	await _physics(0.4)
-	_expect(f.save.map == "ridge" and f.get_node("%Mobs").get_child_count() == 16 and not f.get_node("%MapOverlay").visible,
-		"picking ridge loads its scene with 16 monsters")
+	_expect(f.save.map == "ridge" and f.get_node("%Mobs").get_child_count() == 32 and not f.get_node("%MapOverlay").visible,
+		"picking ridge loads its scene with 32 monsters")
 	_expect(f.get_node("%MapSlot").get_child(0).get_node("Platforms").get_child_count() == 14, "ridge has its own platform layout")
 
 

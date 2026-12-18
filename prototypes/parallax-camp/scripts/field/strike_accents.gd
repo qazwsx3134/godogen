@@ -18,11 +18,11 @@ func _ready() -> void:
 		_strike = load(base + "strike.webp")
 
 
-func emit(skill: String, at: Vector2, dir: float, color: Color, family: int, contact: bool) -> void:
-	if events.size() >= 24:
+func emit(skill: String, at: Vector2, dir: float, color: Color, family: int, contact: bool, radius := 0.0) -> void:
+	if events.size() >= 36:
 		events.pop_front()
 	events.append({"id": skill, "at": to_local(at), "dir": dir, "color": PALETTE.get(skill, color),
-		"family": family, "hit": contact, "age": 0.0, "life": 0.30 if contact else 0.20})
+		"family": family, "hit": contact, "radius": radius, "age": 0.0, "life": 0.32 if contact else 0.22})
 	queue_redraw()
 
 
@@ -59,6 +59,10 @@ func _draw() -> void:
 			var width := 21.0 + reach * 11.0
 			draw_texture_rect_region(_strike, Rect2(-width * 0.5, -23, width, 43),
 				Rect2((2 - frame) * 54, 0, 54, 88), Color(1, 1, 1, ink.a))
+		if float(event.get("radius", 0.0)) > 0.0:
+			var r: float = float(event.radius) * (0.35 + 0.65 * reach)
+			draw_arc(Vector2.ZERO, r, -PI * 0.48, PI * 0.48, 28, ink, 5.0 * (1.0 - t))
+			draw_arc(Vector2.ZERO, r * 0.78, -PI * 0.42, PI * 0.42, 24, core, 2.5 * (1.0 - t))
 		var length := 7.0 + 21.0 * reach
 		match event.id:
 			"holy_smite":

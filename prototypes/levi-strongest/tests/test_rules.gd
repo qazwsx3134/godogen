@@ -99,9 +99,25 @@ func _armory_tests() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var tally := [0, 0, 0, 0]
-	for i in 20000:
-		tally[Armory.roll(rng).rarity] += 1
-	_expect(tally[0] > 14000 and tally[1] > 3500 and tally[2] > 600 and tally[3] > 30 and tally[3] < 200, "drop rarity odds N/R/SR/UR %s" % [tally])
+	var rarities: RefCounted = Armory.rarity_bag()
+	var items: RefCounted = Armory.item_bag()
+	var seen := {}
+	for i in 400:
+		var drop: Dictionary = Armory.roll(rng, items, rarities)
+		tally[drop.rarity] += 1
+		if i < Armory.ITEMS.size():
+			seen[drop.id] = true
+	_expect(tally == [300, 80, 18, 2], "rarity bag pays exactly N/R/SR/UR per 200 drops %s" % [tally])
+	_expect(seen.size() == Armory.ITEMS.size(), "item bag hands out every item once before repeating")
+	var LootBag = preload("res://scripts/loot_bag.gd")
+	for p in [0.04, 0.12, 0.3, 0.36, 0.5]:
+		var bag: RefCounted = LootBag.chance(p)
+		var size: int = bag.counts[true] + bag.counts[false]
+		var hits := 0
+		for i in size * 3:
+			hits += int(bag.draw(rng))
+		_expect(hits == bag.counts[true] * 3 and absf(float(bag.counts[true]) / size - p) <= p * 0.02,
+			"chance bag %.2f: %d/%d per refill, never more" % [p, bag.counts[true], size])
 
 
 func _clock_tests(cfg: CombatConfig) -> void:
@@ -126,4 +142,17 @@ func _clock_tests(cfg: CombatConfig) -> void:
 	clock.paused = true
 	clock.aiming = true
 	_expect(clock.tick(dt) == 0.0, "pause wins over aiming")
+	clock.focus_left = clock.focus_seconds
+	clock.tick(dt)
+	_expect(clock.focus_left == clock.focus_seconds, "pause preserves the full focus interval")
+	clock.paused = false
+	clock.aiming = false
+	clock.slow_motion(0.1, 0.1)
+	_expect(is_equal_approx(clock.tick(dt), dt * 0.1), "stronger spin cut-in wins")
+	for i in 8:
+		clock.tick(dt)
+	_expect(is_equal_approx(clock.tick(dt), dt * clock.focus_scale), "focus resumes after spin")
+	for i in 30:
+		clock.tick(dt)
+	_expect(is_equal_approx(clock.tick(dt), dt), "focus eases back to normal speed")
 	clock.free()

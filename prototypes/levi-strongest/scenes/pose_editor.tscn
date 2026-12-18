@@ -1,0 +1,181 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/pose_editor.gd" id="1_pose"]
+
+[node name="PoseEditor" type="VBoxContainer" unique_id=1821780960]
+script = ExtResource("1_pose")
+
+[node name="PoseToggle" type="Button" parent="." unique_id=1943570748]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "編輯姿勢  ·  E"
+
+[node name="PoseBody" type="VBoxContainer" parent="." unique_id=809479769]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PoseTime" type="Label" parent="PoseBody" unique_id=1545063489]
+unique_name_in_owner = true
+layout_mode = 2
+text = "動作與時間"
+
+[node name="Joint" type="OptionButton" parent="PoseBody" unique_id=1976581363]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
+
+[node name="XRow" type="HBoxContainer" parent="PoseBody" unique_id=1079173499]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="XLabel" type="Label" parent="PoseBody/XRow" unique_id=1151145885]
+unique_name_in_owner = true
+layout_mode = 2
+text = "X"
+
+[node name="XSlider" type="HSlider" parent="PoseBody/XRow" unique_id=1777276821]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = -180.0
+max_value = 180.0
+step = 0.5
+
+[node name="XValue" type="SpinBox" parent="PoseBody/XRow" unique_id=1294420829]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+min_value = -180.0
+max_value = 180.0
+step = 0.5
+
+[node name="YRow" type="HBoxContainer" parent="PoseBody" unique_id=900357257]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="YLabel" type="Label" parent="PoseBody/YRow" unique_id=429564481]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Y"
+
+[node name="YSlider" type="HSlider" parent="PoseBody/YRow" unique_id=1683502015]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = -180.0
+max_value = 180.0
+step = 0.5
+
+[node name="YValue" type="SpinBox" parent="PoseBody/YRow" unique_id=312483628]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+min_value = -180.0
+max_value = 180.0
+step = 0.5
+
+[node name="ZRow" type="HBoxContainer" parent="PoseBody" unique_id=1901063624]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ZLabel" type="Label" parent="PoseBody/ZRow" unique_id=458665263]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Z"
+
+[node name="ZSlider" type="HSlider" parent="PoseBody/ZRow" unique_id=1820911542]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = -180.0
+max_value = 180.0
+step = 0.5
+
+[node name="ZValue" type="SpinBox" parent="PoseBody/ZRow" unique_id=691582319]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+min_value = -180.0
+max_value = 180.0
+step = 0.5
+
+[node name="KeyButtons" type="HBoxContainer" parent="PoseBody" unique_id=857276171]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AddKey" type="Button" parent="PoseBody/KeyButtons" unique_id=1222384776]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "＋ 設幀"
+
+[node name="ZeroKey" type="Button" parent="PoseBody/KeyButtons" unique_id=102975672]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "歸零"
+
+[node name="RemoveKey" type="Button" parent="PoseBody/KeyButtons" unique_id=1112992656]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "刪除此幀"
+
+[node name="KeysTitle" type="Label" parent="PoseBody" unique_id=792018458]
+unique_name_in_owner = true
+layout_mode = 2
+text = "此關節的關鍵幀  ·  點選跳轉"
+
+[node name="KeyList" type="ItemList" parent="PoseBody" unique_id=2108122347]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 85)
+layout_mode = 2
+
+[node name="SaveBar" type="HBoxContainer" parent="PoseBody" unique_id=1267916008]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="UndoKey" type="Button" parent="PoseBody/SaveBar" unique_id=912506426]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "復原"
+
+[node name="RedoKey" type="Button" parent="PoseBody/SaveBar" unique_id=306063792]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "重做"
+
+[node name="SaveKeys" type="Button" parent="PoseBody/SaveBar" unique_id=937923116]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "儲存姿勢"
+
+[node name="PoseStatus" type="Label" parent="PoseBody" unique_id=818504936]
+unique_name_in_owner = true
+layout_mode = 2
+text = "調整即設幀，儲存後套用至戰鬥"
+autowrap_mode = 3

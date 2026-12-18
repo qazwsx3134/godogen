@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/boss_patterns.gd" id="1_patterns"]
+[ext_resource type="PackedScene" path="res://scenes/boss/ground_wave.tscn" id="2_wave"]
+[ext_resource type="PackedScene" path="res://scenes/boss/impact_zone.tscn" id="3_impact"]
+
+[node name="BossPatterns" type="Node2D"]
+z_index = 8
+script = ExtResource("1_patterns")
+
+[node name="GroundWave" parent="." instance=ExtResource("2_wave")]
+
+[node name="ImpactZone" parent="." instance=ExtResource("3_impact")]

@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/skill_vfx_gallery.gd" id="1_gal"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/skill_vfx_player.tscn" id="2_vfx"]
+[ext_resource type="PackedScene" path="res://scenes/fantasy_button.tscn" id="3_btn"]
+[ext_resource type="Theme" path="res://scenes/fantasy_theme.tres" id="4_theme"]
+
+[node name="SkillVfxGallery" type="Node2D"]
+script = ExtResource("1_gal")
+
+[node name="Backdrop" type="Polygon2D" parent="."]
+z_index = -5
+color = Color(0.06, 0.07, 0.12, 1)
+polygon = PackedVector2Array(-400, -400, 2000, -400, 2000, 1200, -400, 1200)
+
+[node name="GroundLine" type="Polygon2D" parent="."]
+z_index = -2
+color = Color(0.14, 0.18, 0.28, 1)
+polygon = PackedVector2Array(0, 440, 1440, 440, 1440, 446, 0, 446)
+
+[node name="CastOrigin" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(640, 420)
+
+[node name="HeroDummy" type="Polygon2D" parent="CastOrigin"]
+color = Color(0.55, 0.72, 0.95, 0.55)
+polygon = PackedVector2Array(-10, 0, -10, -34, 10, -34, 10, 0)
+
+[node name="SkillVfxPlayer" parent="." instance=ExtResource("2_vfx")]
+unique_name_in_owner = true
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Ui" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+
+[node name="TopBar" type="VBoxContainer" parent="Hud/Ui"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 18.0
+offset_right = -28.0
+offset_bottom = 120.0
+grow_horizontal = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Hud/Ui/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "01 / 18  [劍士] 熾焰半月斬"
+
+[node name="Subtitle" type="Label" parent="Hud/Ui/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Space 重播 / A・D 切換"
+
+[node name="Controls" type="HBoxContainer" parent="Hud/Ui/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AutoToggle" parent="Hud/Ui/TopBar/Controls" instance=ExtResource("3_btn")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 40)
+toggle_mode = true
+button_pressed = true
+text = "自動輪播：開"
+
+[node name="FlipDir" parent="Hud/Ui/TopBar/Controls" instance=ExtResource("3_btn")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 40)
+text = "面向：右"
+
+[node name="EffectGrid" type="GridContainer" parent="Hud/Ui"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -170.0
+offset_right = -28.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+columns = 6

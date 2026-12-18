@@ -1,5 +1,54 @@
 # parallax-camp 進度
 
+## 2026-12-18（五）｜master｜18 種三職高質感 2D 技能特效庫（00GameDevs Shader ＋ PixelFX 多層粒子）與試映室（未 commit）
+
+- **已完成**：
+  - 新增 4 支無貼圖 GL Compatibility 程序著色器（`shaders/vfx/`，`blend_add`）：`vfx_slash_energy.gdshader`（FBM 噪點侵蝕火焰／疾風／雙刃刀弧）、`vfx_beam_pillar.gdshader`（能量天柱／分形鋸齒落雷 SDF／七彩光譜雷射砲）、`vfx_magic_burst.gdshader`（熔岩爆裂／旋轉六芒星法陣／六角冰晶新星／虛空黑洞吸積盤）、`vfx_shockwave_ring.gdshader`（噪點撕裂擴散衝擊波環）。
+  - 新增獨立 RNG 加法粒子發射器 `scripts/vfx/vfx_particle_burst.gd`（不污染全域 `randf()`，支援 `spark`/`ember`/`shard`/`star`/`feather`/`inward` 6 種形狀）與 18 招多階段編排特效庫 `scripts/vfx/skill_vfx_library.gd`＋`scenes/vfx/skill_vfx_player.tscn`：
+    - **劍士（6）**：熾焰半月斬、疾風旋風斬、血月雙十字斬、聖光裁決柱、裂地重擊波、幻影五連斬。
+    - **弓手（6）**：穿林疾風箭、翡翠箭雨、鳳凰烈焰矢、冰霜散射箭、雷霆狙擊、星流連射。
+    - **法師（6）**：雷霆鏈擊、隕星天降、絕對零度冰爆、星紋天災、虛空黑洞、稜鏡魔導砲。
+  - 接入 `scripts/hunt_field.gd`：角色所有普攻三段連段與 8 招職業技能於出手／施放／爆裂時自動對應全套 18 招特效（揮空與空中施放亦完整演出）；`SkillVfxPlayer` 支援地形射線貼地（`collision_mask = 1 | 2` 涵蓋 `Ground` 與 `Platforms`），所有觸地型特效（天柱、裂地、落雷、隕石、冰爆、星紋天災、箭雨各箭獨立貼地）與彈跳火星／碎石／羽毛皆自動貼齊真實地面或平台高度。F1 DevPanel 保留 `VFX` 單招與全部輪播分頁；`prototypes/LESSONS.md` 與 `prototypes/godot-vfx/docs/VFX_CRAFT_LESSONS.md` 已同步記下實戰坑點與規範。
+  - 新增獨立 F6 特效展示場景 `scenes/vfx/skill_vfx_gallery.tscn`＋`scripts/vfx/skill_vfx_gallery.gd`（支援 18 鍵點選、自動輪播、方向翻轉、Space 重播與 A／D 切換）。
+- **驗證（WSL Godot 4.7.stable）**：
+  - `godot --headless --editor --import --quit`：**PASS**（0 error）。
+  - Xvfb 真實 OpenGL 接觸表 `tools/render_vfx_contact_sheet.gd` → `captures/vfx-contact-sheet.png` 目視檢驗並依 Sprite Fusion 迭代回修（抓出並修復 `vfx_magic_burst.gdshader` `fragment()` 內 `return` 在 GLES3 報錯、以及 4 支 shader 的 Bayer `step(bay, val)` 空白方格雜點，重拍確認無雜點與無切邊）。
+  - L2 `godot --headless --fixed-fps 60 --script res://tests/test_skill_vfx.gd`：**PASS**（4 支 shader 均編譯並回傳 uniform、18 招 6／6／6 均衡且全數生成與清理無誤、試映室 18 顆按鈕載入成功）。
+  - L2 `godot --headless --fixed-fps 60 --script res://tests/test_hunt_field.gd`：**PASS**（0 缺字；五圖即時 vs 閉式誤差 `trail 5%`、`ridge 2%`、`mushwood 6%`、`ruins 2%`、`starfall 4%`）。
+- **未驗證**：編輯器／實機動態播放全部 18 招待使用者檢驗。工作區未 commit、未 push。
+
+## 2026-12-17（四）｜master｜M4-1 五階裝備稀有度詞綴、打擊感加強、高密度怪群與大範圍群攻（未 commit）
+
+- **已完成（規則層）**：
+  - 新增 `scripts/sim/gear_rarity.gd`：定義五階裝備稀有度（`common` 普通白、`uncommon` 精良翠綠、`rare` 稀有寶藍、`epic` 史詩魅紫、`legendary` 傳說橘金）、武器／防具隨機詞綴池（攻擊／防禦／力量／敏捷／生命／暴擊率／暴擊傷害）與 4 條傳說獨特特效（`星落` 第 3 段連段 +25%、`狂血` 暴傷 +35%、`鐵壁` 減傷 -12%、`疾風` 暴率 +6%／閃避 +4%）。
+  - 接入 `scripts/idle_sim.gd`：商店裝固定為 `common` 無詞綴；怪物掉落依權重擲五階稀有度與詞綴；首領掉落（`boss = true`）保底 `rare` 以上。所有詞綴與傳說特效同步納入即時戰鬥與閉式 `settle()`；舊 v8 存檔自動補齊 `rarity`／`affixes`／`trait`／`stardust`／`auto_smelt`。
+  - 新增熔煉與星塵強化：`smelt_gear()`（單件，鎖定裝受保護）、`smelt_common_uncommon()`（一鍵熔煉未鎖定白／綠裝轉強化星塵與半價楓幣）、`auto_smelt`（即時與離線 `settle()` 自動熔煉弱於身上裝的白／綠掉落）、`stardust_enhance()`（消耗 10 星塵＋1 次強化格，必成 +2）。
+- **已完成（打擊感、怪群密度與大範圍群攻）**：
+  - `scripts/mob.gd`、`scripts/sfx.gd`、`scripts/field/strike_accents.gd`：受擊強化體積守恆擠壓伸展（重擊／暴擊 `0.66×1.38`、一般 `0.74×1.28`）、方向性後仰傾角與 `TRANS_BACK` 彈回、hitstop 期間高頻微震、暖白強閃光、擊殺爆彈；打擊音效依連擊數微升音高並帶隨機微變；群攻於每隻命中怪物獨立噴發斬痕並加繪扇形衝擊波。
+  - `scripts/hunt_field.gd`、`resources/combat/moves.tres`：各重生點改為成群雙倍密度生成（`trail` 36 隻、`ridge` 32 隻等），並校準 `idle_sim.gd` 五張地圖 `walk`（0.45／0.30／0.40／0.65／0.35 秒）。普攻第 3 段改 3 目標橫掃（1.45× 刀距）；`cleave` 劍氣縱橫（6 目標 2 段、2.6× 大範圍刀弧）、`holy_smite` 聖光重錘（6 目標 2 段）、`piercing_arrow`／`wind_volley`（5 目標貫穿）、`arc_bolt`（4 目標）／`starfall_burst`（6 目標 2 段，84 px 大爆破）可同時炸出大量跳字。
+- **已完成（稀有掉落演出、背包熔煉與 DevPanel）**：
+  - `scripts/field/loot_drop.gd`、`scripts/field/loot_spawner.gd`、`scripts/sfx.gd`：稀有／史詩／傳說裝備掉落當下即播放專屬音效（`rare_drop`／`epic_drop`／`legendary_drop`），天柱光束由地面彈性升起＋中央白金核線＋落地擴散光環；傳說掉落附帶震屏、鏡頭縮放與停頓（遵守 `reduced_motion`）。
+  - `scripts/hunt_field.gd` F1 DevPanel 新增「掉落稀有裝備（光柱＋音效）」（在角色前方一次噴出藍／紫／橘三件裝展示）與「隨機掉落一件裝備」。
+  - `scenes/ui/bag_supplies.tscn` 與 `scripts/hunt_field.gd`：背包新增「熔煉白綠」「自動熔煉：開／關」與星塵顯示，裝備檢視／強化視窗顯示詞綴、單件熔煉與「星塵強化（10 星塵必成 +2）」；離線報告補上自動熔煉與星塵。
+- **驗證（WSL Godot 4.7.stable）**：
+  - `godot --headless --editor --import --quit`：**PASS**（exit 0，無錯誤）。
+  - L1 `godot --headless --script res://tests/test_idle_sim.gd`：**PASS**（6 組配置閉式 vs 逐刀誤差 0.1%–1.3%，24h 結算 6.71 ms）。
+  - L2 `godot --headless --fixed-fps 60 --script res://tests/test_attack_paths.gd`：**PASS**。
+  - L2 `godot --headless --fixed-fps 60 --script res://tests/test_guardian.gd`：**PASS**（Lv.2 平均扛 4.74 擊）。
+  - L2 `godot --headless --fixed-fps 60 --script res://tests/test_hunt_field.gd`：**PASS**（Noto Sans TC 0 缺字；五圖即時 vs 閉式誤差 `trail 6%`、`ridge 6%`、`mushwood 1%`、`ruins 5%`、`starfall 0%`）。
+- **未重跑／未驗證**：`test_camp.gd`、`test_ridge_run.gd` 未改到對應系統（沿用先前證據）；實機遊玩手感待使用者確認。
+- **下一步**：進入 **M4-2**（5 套區域主題套裝 2／4 件效果＋首領保底代幣兌換），接著 **M4-3**（右上常駐目標導航 HUD＋其餘四位守層者預警與霸體破防條 `BREAK!`）。
+- **工作區狀態**：全部修改未 commit、未 push（保留其他專案修改）。
+
+## 2026-12-14（一）｜master｜藍殼蝸王首勝練習（未 commit）
+
+- **已完成**：依 `docs/plans/2026-12-14-guardian.md` 完成五項。`FieldJournal.boss_summon_cost()` 是唯一召喚價格來源；首層第一次支付 100 後，`journal.trail_retry` 持久保留免費重試，直到首勝清除資格並恢復 100 收費；其餘四圖每次收費。舊存檔缺欄會遷移為 false。
+- **已完成**：`BossPatterns`、`GroundWave`、`ImpactZone` 各有可編輯 `.tscn`，首層用兩種預警取代普通怪攻擊；每個 cast 單次命中。地面波警示長度由速度、作用時間與接觸半徑推導，首領血量提高以保留兩種預警的觀看窗口。
+- **已完成**：首領戰鎖定自動／手動切換，玩家保留移動、跳躍與閃避；擊殺、死亡、離圖與失效存檔路徑會取消預警並恢復原模式。召喚扣款與寫檔失敗具回滾，不留下幽靈首領。
+- **測試**：Godot 4.7 headless editor import 通過；`test_idle_sim.gd` L1、`test_guardian.gd` L2、`test_hunt_field.gd` L2 通過。Guardian L2 直接覆蓋跨圖／重載免費重試、首勝清除、雙擊、兩種招式、模式恢復及寫檔失敗回滾。
+- **重要檔案**：`scripts/sim/field_journal.gd`、`scripts/idle_sim.gd`、`scripts/hunt_field.gd`、`scripts/mob.gd`、`scripts/boss/*.gd`、`scenes/boss/*.tscn`、`tests/test_guardian.gd`。
+- **未完成／限制**：已檢查 Xvfb [地面波](docs/previews/guardian-wave.png) 與 [落點](docs/previews/guardian-impact.png) 預警；本次未做手機真機試玩。工作區未 commit、未 push，保留其他專案修改。
+
 ## 2026-12-11（五）｜master｜M3 三段連段、劍弓杖及二轉
 
 本次接續 `25bb12a7` 收錄的 M0～M2 狩獵場，M3 修改留在工作區。

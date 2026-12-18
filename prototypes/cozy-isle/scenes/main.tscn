@@ -12,6 +12,7 @@
 [ext_resource type="Shader" path="res://shaders/footprint_box.gdshader" id="6_trceg"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_a8y0u"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="8_jkv2x"]
+[ext_resource type="Script" path="res://scripts/collection_book.gd" id="9_collection"]
 
 [sub_resource type="ShaderMaterial" id="body_material"]
 shader = ExtResource("body_shader")
@@ -188,6 +189,9 @@ mesh = SubResource("QuadMesh_yc10j")
 unique_name_in_owner = true
 transform = Transform3D(0.8480481, 0, 0.52991927, 0, 1, 0, -0.52991927, 0, 0.8480481, 0, 0, 0)
 script = ExtResource("4_ya4ey")
+
+[node name="CollectionBook" type="Node" parent="." unique_id=164732984]
+script = ExtResource("9_collection")
 
 [node name="IslandTerrain" type="Node3D" parent="IslandPivot" unique_id=1551556103 instance=ExtResource("5_eb6dy")]
 

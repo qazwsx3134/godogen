@@ -1,5 +1,5 @@
-extends Button
-## One option on the level-up / angel screen.
+extends TacticalButton
+## One option on the level-up / angel screen (with JuicyButton feedback).
 
 signal picked(id: String)
 
@@ -7,6 +7,7 @@ var id := ""
 
 
 func _ready() -> void:
+	super._ready()
 	pressed.connect(func() -> void: picked.emit(id))
 
 

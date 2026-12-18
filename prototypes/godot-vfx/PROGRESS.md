@@ -1,5 +1,12 @@
 # godot-vfx 開發進度
 
+## 2026-12-18｜master｜收錄 Sprite Fusion／00GameDevs／PixelFX 特效製作準則與 Godot 4.7 踩坑（未提交）
+
+- 已完成：
+  - 下載研究 Sprite Fusion MIT 開放原始碼特效（`slash.ts`、`lightning.ts`、`holy-light.ts`、`explosion.ts`、`black-hole.ts`、`ice.ts`）與 Hugo Duprez 的《How to make (good) pixel art effects with Claude》文章，並透過 `parallax-camp` 18 招三職技能特效實作與 Xvfb 接觸表目視驗證。
+  - 新增 `docs/VFX_CRAFT_LESSONS.md` 並於 `README.md` 建立索引：明訂強制流程（`Draft → Render → Look → Refine`）、六條防廉價視覺鐵律（雙緩衝 4 階色塊＋Bayer 抖動＋柔光暈、橢圓透視、鞭打節奏與內側殘影、三段式前搖／爆發／餘韻、地面彈跳與描邊碎石／羽毛／煙霧粒子、負空間對比），以及 4 條 Godot 4.7 GL Compatibility 實戰踩坑（`fragment()` 禁 `return`、Bayer `step(bay + 0.001, val)` 防方格雜點、獨立 RNG 粒子防 `randf()` 污染、Xvfb 實繪驗 shader）。
+- 驗證：文件更新（規劃層級）；相關 shader 與 18 招特效於 `parallax-camp` 經 Xvfb 接觸表目視與 `test_skill_vfx.gd`／`test_hunt_field.gd` 驗證。
+
 ## 2026-12-01｜master｜建立統一特效庫、整併 godot-kit VFX 並新增 VFEZ／vfx.lab 分層模組（未提交）
 
 - 已完成：

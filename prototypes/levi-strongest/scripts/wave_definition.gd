@@ -14,3 +14,4 @@ extends Resource
 
 ## Ordered relay targets in arena pixels. Empty uses the scene spawn slots.
 var formation: Array[Vector2] = []
+var relay_trial := false

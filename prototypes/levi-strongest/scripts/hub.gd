@@ -7,7 +7,7 @@ const Talents = preload("res://scripts/talents.gd")
 const Armory = preload("res://scripts/armory.gd")
 const Profile = preload("res://scripts/profile.gd")
 const Chapters = preload("res://scripts/chapters.gd")
-const CHAPTER_ART := [preload("res://assets/art/ui/chapter1.png"), preload("res://assets/art/ui/chapter2.png")]
+const CHAPTER_ART := [preload("res://assets/art/ui/chapter1.png"), preload("res://assets/art/ui/chapter2.png"), preload("res://assets/art/ui/chapter3.png")]
 const Main = preload("res://scripts/main.gd")
 const DevPanel = preload("res://addons/godot_dev_panel/dev_panel.gd")
 const BATTLE := "res://scenes/main.tscn"
@@ -17,6 +17,7 @@ var talents: RefCounted = Talents.new()
 var armory: RefCounted = Armory.new()
 var profile: RefCounted = Profile.new()
 var tab := "Chapter"
+var _last_top_key := ""
 
 @onready var talent_page: Control = %TalentPage
 @onready var gear_page: Control = %GearPage
@@ -55,15 +56,19 @@ func show_tab(t: String) -> void:
 		get_node("%" + name + "Tab").button_pressed = name == t
 	match t:
 		"Talent": talent_page.open(talents, "天賦")
-		"Gear": gear_page.open(armory)
+		"Gear": gear_page.open(armory, talents)
 		"Chapter": _refresh_chapter()
 
 
 func _refresh_top() -> void:
-	%LevelLabel.text = "Lv %d" % profile.level
+	var wait: int = profile.next_stamina_in(now())
+	var key := "%d|%d|%d|%d|%d|%d" % [profile.level, profile.exp, profile.stamina, wait, profile.chapter, profile.unlocked]
+	if key == _last_top_key:
+		return
+	_last_top_key = key
+	%LevelLabel.text = "LV.%02d" % profile.level
 	%ExpBar.max_value = Profile.exp_to_next(profile.level)
 	%ExpBar.value = profile.exp
-	var wait: int = profile.next_stamina_in(now())
 	%StaminaLabel.text = "%d/%d" % [profile.stamina, Profile.STAMINA_MAX]
 	%StaminaTimer.text = "" if wait <= 0 else "+1　%d:%02d" % [wait / 60, wait % 60]
 	%StartButton.disabled = profile.chapter >= profile.unlocked or profile.stamina < Profile.STAMINA_COST

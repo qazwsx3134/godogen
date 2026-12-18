@@ -1,147 +1,290 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/inventory.gd" id="1_hj2ta"]
-[ext_resource type="Texture2D" path="res://assets/art/chars/levi.png" id="2_ty45s"]
+[ext_resource type="Script" path="res://scripts/tactical_button.gd" id="2_tbtn"]
+[ext_resource type="Script" path="res://addons/proto_kit/ui_anim/drag_scroll.gd" id="3_dscr"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_specs"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.07, 0.09, 0.08, 0.96)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.66, 0.56, 0.35, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 1
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inspector"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.09, 0.12, 0.10, 0.96)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.76, 0.64, 0.38, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 1
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_well"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05, 0.07, 0.06, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.42, 0.39, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
 
 [node name="Inventory" type="ColorRect" unique_id=431862380]
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.08, 0.1, 0.2, 0.94)
+color = Color(0.05, 0.07, 0.06, 0.96)
 script = ExtResource("1_hj2ta")
 
-[node name="Margin" type="MarginContainer" parent="." unique_id=1676950656]
+[node name="PageScroll" type="ScrollContainer" parent="." unique_id=1073740695]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 3
+script = ExtResource("3_dscr")
 
-[node name="Box" type="VBoxContainer" parent="Margin" unique_id=2003764554]
+[node name="Margin" type="MarginContainer" parent="PageScroll" unique_id=1676950656]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 18
+
+[node name="Box" type="VBoxContainer" parent="PageScroll/Margin" unique_id=2003764554]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="PageScroll/Margin/Box" unique_id=870440498]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Header" type="Label" parent="Margin/Box" unique_id=870440499]
+[node name="Header" type="Label" parent="PageScroll/Margin/Box/HeaderRow" unique_id=870440499]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 30
-text = "裝備"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.86, 0.75, 0.48, 1)
+theme_override_font_sizes/font_size = 24
+text = "武裝整備"
 vertical_alignment = 1
 
-[node name="Top" type="HBoxContainer" parent="Margin/Box" unique_id=1699347949]
+[node name="SubHeader" type="Label" parent="PageScroll/Margin/Box/HeaderRow" unique_id=870440500]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.46, 0.54, 0.50, 1)
+theme_override_font_sizes/font_size = 13
+text = "LOADOUT // 點裝備欄卸下"
+vertical_alignment = 2
+
+[node name="EquippedCount" type="Label" parent="PageScroll/Margin/Box/HeaderRow" unique_id=870440501]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.85, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+text = "0/4 已裝備"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="SlotsRow" type="HBoxContainer" parent="PageScroll/Margin/Box" unique_id=1699347949]
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Left" type="VBoxContainer" parent="Margin/Box/Top" unique_id=1629805041]
-layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="SlotHead" type="Button" parent="Margin/Box/Top/Left" unique_id=817612570]
+[node name="SlotHead" type="Button" parent="PageScroll/Margin/Box/SlotsRow" unique_id=817612570]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 112)
+custom_minimum_size = Vector2(0, 118)
 layout_mode = 2
-theme_override_constants/icon_max_width = 60
-theme_override_font_sizes/font_size = 16
+size_flags_horizontal = 3
+theme_override_constants/icon_max_width = 52
+theme_override_font_sizes/font_size = 13
 icon_alignment = 1
 vertical_icon_alignment = 0
 expand_icon = true
+script = ExtResource("2_tbtn")
 
-[node name="SlotBody" type="Button" parent="Margin/Box/Top/Left" unique_id=101815665]
+[node name="SlotBody" type="Button" parent="PageScroll/Margin/Box/SlotsRow" unique_id=101815665]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 112)
+custom_minimum_size = Vector2(0, 118)
 layout_mode = 2
-theme_override_constants/icon_max_width = 60
-theme_override_font_sizes/font_size = 16
+size_flags_horizontal = 3
+theme_override_constants/icon_max_width = 52
+theme_override_font_sizes/font_size = 13
 icon_alignment = 1
 vertical_icon_alignment = 0
 expand_icon = true
+script = ExtResource("2_tbtn")
 
-[node name="Hero" type="PanelContainer" parent="Margin/Box/Top" unique_id=222288909]
-layout_mode = 2
-theme_type_variation = &"CardPanel"
-
-[node name="Preview" type="TextureRect" parent="Margin/Box/Top/Hero" unique_id=979847682]
+[node name="SlotWeapon" type="Button" parent="PageScroll/Margin/Box/SlotsRow" unique_id=1134434067]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 236)
+custom_minimum_size = Vector2(0, 118)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/icon_max_width = 52
+theme_override_font_sizes/font_size = 13
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("2_tbtn")
+
+[node name="SlotFeet" type="Button" parent="PageScroll/Margin/Box/SlotsRow" unique_id=2081587366]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 118)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/icon_max_width = 52
+theme_override_font_sizes/font_size = 13
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("2_tbtn")
+
+[node name="SpecsPanel" type="PanelContainer" parent="PageScroll/Margin/Box" unique_id=222288909]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_specs")
+
+[node name="SpecsBox" type="VBoxContainer" parent="PageScroll/Margin/Box/SpecsPanel" unique_id=222288910]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpecsHead" type="HBoxContainer" parent="PageScroll/Margin/Box/SpecsPanel/SpecsBox" unique_id=222288911]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="PageScroll/Margin/Box/SpecsPanel/SpecsBox/SpecsHead" unique_id=222288912]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 0.74, 0.49, 1)
+theme_override_font_sizes/font_size = 15
+text = "當前作戰素質  COMBAT SPECS"
+
+[node name="CompareHint" type="Label" parent="PageScroll/Margin/Box/SpecsPanel/SpecsBox/SpecsHead" unique_id=222288913]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.62, 0.58, 1)
+theme_override_font_sizes/font_size = 12
+text = "基礎 + 裝備 + 天賦"
+horizontal_alignment = 2
+
+[node name="Rule" type="ColorRect" parent="PageScroll/Margin/Box/SpecsPanel/SpecsBox" unique_id=222288914]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.52, 0.46, 0.30, 0.55)
+
+[node name="StatsGrid" type="GridContainer" parent="PageScroll/Margin/Box/SpecsPanel/SpecsBox" unique_id=222288915]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 5
+columns = 2
+
+[node name="InspectorPanel" type="PanelContainer" parent="PageScroll/Margin/Box" unique_id=1847240669]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inspector")
+
+[node name="InspectorRow" type="HBoxContainer" parent="PageScroll/Margin/Box/InspectorPanel" unique_id=1847240668]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SelectedIconWell" type="PanelContainer" parent="PageScroll/Margin/Box/InspectorPanel/InspectorRow" unique_id=1847240667]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_icon_well")
+
+[node name="SelectedIcon" type="TextureRect" parent="PageScroll/Margin/Box/InspectorPanel/InspectorRow/SelectedIconWell" unique_id=1847240666]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-texture = ExtResource("2_ty45s")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Right" type="VBoxContainer" parent="Margin/Box/Top" unique_id=1489565826]
-layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="SlotWeapon" type="Button" parent="Margin/Box/Top/Right" unique_id=1134434067]
+[node name="Detail" type="Label" parent="PageScroll/Margin/Box/InspectorPanel/InspectorRow" unique_id=1847240670]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 112)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
-theme_override_constants/icon_max_width = 60
-theme_override_font_sizes/font_size = 16
-icon_alignment = 1
-vertical_icon_alignment = 0
-expand_icon = true
-
-[node name="SlotFeet" type="Button" parent="Margin/Box/Top/Right" unique_id=2081587366]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 112)
-layout_mode = 2
-theme_override_constants/icon_max_width = 60
-theme_override_font_sizes/font_size = 16
-icon_alignment = 1
-vertical_icon_alignment = 0
-expand_icon = true
-
-[node name="Detail" type="Label" parent="Margin/Box" unique_id=1847240670]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 72)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "點背包裡的裝備查看；點左右的裝備欄卸下"
-horizontal_alignment = 1
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.90, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "點選下方軍需背包查看裝備素質與替換對比"
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Actions" type="HBoxContainer" parent="Margin/Box" unique_id=1604994134]
+[node name="Actions" type="VBoxContainer" parent="PageScroll/Margin/Box/InspectorPanel/InspectorRow" unique_id=1604994134]
 layout_mode = 2
-theme_override_constants/separation = 16
+size_flags_vertical = 4
+theme_override_constants/separation = 6
 alignment = 1
 
-[node name="EquipButton" type="Button" parent="Margin/Box/Actions" unique_id=1508191623]
+[node name="EquipButton" type="Button" parent="PageScroll/Margin/Box/InspectorPanel/InspectorRow/Actions" unique_id=1508191623]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 64)
+custom_minimum_size = Vector2(112, 36)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 16
 text = "裝備"
+script = ExtResource("2_tbtn")
 
-[node name="MergeButton" type="Button" parent="Margin/Box/Actions" unique_id=1396564325]
+[node name="MergeButton" type="Button" parent="PageScroll/Margin/Box/InspectorPanel/InspectorRow/Actions" unique_id=1396564325]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 64)
+custom_minimum_size = Vector2(112, 34)
 layout_mode = 2
 theme_type_variation = &"GreenButton"
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 15
 text = "三合一"
+script = ExtResource("2_tbtn")
 
-[node name="BagTitle" type="Label" parent="Margin/Box" unique_id=1222869402]
+[node name="BagHeader" type="HBoxContainer" parent="PageScroll/Margin/Box" unique_id=1222869401]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 22
-text = "背包"
+
+[node name="BagTitle" type="Label" parent="PageScroll/Margin/Box/BagHeader" unique_id=1222869402]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 0.74, 0.49, 1)
+theme_override_font_sizes/font_size = 16
+text = "軍需背包  SUPPLY BAG"
 vertical_alignment = 1
 
-[node name="Scroll" type="ScrollContainer" parent="Margin/Box" unique_id=1073740695]
+[node name="BagCount" type="Label" parent="PageScroll/Margin/Box/BagHeader" unique_id=1222869403]
+unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
+theme_override_colors/font_color = Color(0.58, 0.65, 0.61, 1)
+theme_override_font_sizes/font_size = 13
+text = "0 件"
+horizontal_alignment = 2
+vertical_alignment = 1
 
-[node name="Bag" type="GridContainer" parent="Margin/Box/Scroll" unique_id=1067980360]
+[node name="Bag" type="GridContainer" parent="PageScroll/Margin/Box" unique_id=1067980360]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -149,17 +292,20 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 4
 
-[node name="Empty" type="Label" parent="Margin/Box" unique_id=1596680702]
+[node name="Empty" type="Label" parent="PageScroll/Margin/Box" unique_id=1596680702]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.72, 0.8, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.58, 0.64, 0.60, 1)
+theme_override_font_sizes/font_size = 15
 text = "背包是空的：打倒巨人會掉落裝備箱"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CloseButton" type="Button" parent="Margin/Box" unique_id=1455158250]
+[node name="CloseButton" type="Button" parent="PageScroll/Margin/Box" unique_id=1455158250]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 64)
+custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 20
 text = "關閉"
+script = ExtResource("2_tbtn")

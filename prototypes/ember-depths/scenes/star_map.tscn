@@ -1,0 +1,261 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/star_map.gd" id="1_fp76q"]
+[ext_resource type="PackedScene" path="res://scenes/star_node.tscn" id="2_ewo0i"]
+
+[node name="StarMap" type="Control" unique_id=1443479632]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_fp76q")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=2117790432]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.04, 0.09, 1)
+
+[node name="Lines" type="Control" parent="." unique_id=2074297337]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Stars" type="Control" parent="." unique_id=846018593]
+unique_name_in_owner = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="core" parent="Stars" unique_id=597279902 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 424.0
+offset_top = 275.0
+offset_right = 424.0
+offset_bottom = 275.0
+
+[node name="s1" parent="Stars" unique_id=492648819 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 334.7292
+offset_top = 242.50809
+offset_right = 334.7292
+offset_bottom = 242.50809
+
+[node name="s2" parent="Stars" unique_id=244392155 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 224.25314
+offset_top = 268.2771
+offset_right = 224.25314
+offset_bottom = 268.2771
+
+[node name="s3" parent="Stars" unique_id=1502798468 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 266.66367
+offset_top = 151.75522
+offset_right = 266.66367
+offset_bottom = 151.75522
+
+[node name="s4" parent="Stars" unique_id=1615574301 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 156.18759
+offset_top = 177.52423
+offset_right = 156.18759
+offset_bottom = 177.52423
+
+[node name="s5" parent="Stars" unique_id=112603432 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 71.615265
+offset_top = 146.74242
+offset_right = 71.615265
+offset_bottom = 146.74242
+
+[node name="s6" parent="Stars" unique_id=778439326 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 179.62813
+offset_top = 361.64523
+offset_right = 179.62813
+offset_bottom = 361.64523
+
+[node name="s7" parent="Stars" unique_id=42037958 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 292.4948
+offset_top = 51.54666
+offset_right = 292.4948
+offset_bottom = 51.54666
+
+[node name="s8" parent="Stars" unique_id=2131735062 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 35.955338
+offset_top = 259.33624
+offset_right = 35.955338
+offset_bottom = 259.33624
+
+[node name="b1" parent="Stars" unique_id=1723833453 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 513.2708
+offset_top = 242.50809
+offset_right = 513.2708
+offset_bottom = 242.50809
+
+[node name="b2" parent="Stars" unique_id=1007777200 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 581.33636
+offset_top = 151.75523
+offset_right = 581.33636
+offset_bottom = 151.75523
+
+[node name="b3" parent="Stars" unique_id=466631418 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 623.7469
+offset_top = 268.2771
+offset_right = 623.7469
+offset_bottom = 268.2771
+
+[node name="b4" parent="Stars" unique_id=78643904 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 691.8124
+offset_top = 177.52426
+offset_right = 691.8124
+offset_bottom = 177.52426
+
+[node name="b5" parent="Stars" unique_id=1687740194 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 776.38477
+offset_top = 146.74245
+offset_right = 776.38477
+offset_bottom = 146.74245
+
+[node name="b6" parent="Stars" unique_id=34973892 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 555.50525
+offset_top = 51.54669
+offset_right = 555.50525
+offset_bottom = 51.54669
+
+[node name="b7" parent="Stars" unique_id=483689157 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 668.3718
+offset_top = 361.64526
+offset_right = 668.3718
+offset_bottom = 361.64526
+
+[node name="b8" parent="Stars" unique_id=884999308 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 731.3279
+offset_top = 37.568817
+offset_right = 731.3279
+offset_bottom = 37.568817
+
+[node name="g1" parent="Stars" unique_id=1650347717 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 424.0
+offset_top = 370.0
+offset_right = 424.0
+offset_bottom = 370.0
+
+[node name="g2" parent="Stars" unique_id=834917569 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 486.0
+offset_top = 465.0
+offset_right = 486.0
+offset_bottom = 465.0
+
+[node name="g3" parent="Stars" unique_id=1272428424 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 362.0
+offset_top = 465.0
+offset_right = 362.0
+offset_bottom = 465.0
+
+[node name="g4" parent="Stars" unique_id=1871780781 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 424.0
+offset_top = 560.0
+offset_right = 424.0
+offset_bottom = 560.0
+
+[node name="g5" parent="Stars" unique_id=526450606 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 423.99997
+offset_top = 650.0
+offset_right = 423.99997
+offset_bottom = 650.0
+
+[node name="g6" parent="Stars" unique_id=1511128973 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 589.0
+offset_top = 475.0
+offset_right = 589.0
+offset_bottom = 475.0
+
+[node name="g7" parent="Stars" unique_id=979326507 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 259.0
+offset_top = 475.0
+offset_right = 259.0
+offset_bottom = 475.0
+
+[node name="g8" parent="Stars" unique_id=1411660435 instance=ExtResource("2_ewo0i")]
+layout_mode = 0
+offset_left = 542.0
+offset_top = 645.0
+offset_right = 542.0
+offset_bottom = 645.0
+
+[node name="Side" type="VBoxContainer" parent="." unique_id=1945680321]
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = 30.0
+offset_right = -40.0
+offset_bottom = -30.0
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Side" unique_id=1772329891]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "天賦星圖"
+vertical_alignment = 1
+
+[node name="Hint" type="Label" parent="Side" unique_id=1903590664]
+modulate = Color(0.75, 0.75, 0.85, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "用哪種武器升級，就得到那一區的星點。點亮的天賦對所有武器都有效。"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="PointsLabel" type="Label" parent="Side" unique_id=1067946401]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "單手劍　可用 ★0"
+vertical_alignment = 1
+
+[node name="StarDetail" type="Label" parent="Side" unique_id=993594530]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 22
+text = "點選星星查看"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="LightButton" type="Button" parent="Side" unique_id=600928653]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "點亮"
+
+[node name="CloseButton" type="Button" parent="Side" unique_id=1223306407]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "關閉"

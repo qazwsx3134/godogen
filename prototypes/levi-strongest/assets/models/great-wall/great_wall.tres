@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/stone_wall.gdshader" id="1_jyuew"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_jyuew")
+shader_parameter/stone = Color(0.65882355, 0.62352943, 0.54901963, 1)
+shader_parameter/mortar = Color(0.43529412, 0.40784314, 0.35686275, 1)
+shader_parameter/block = Vector2(2.2, 0.9)
+shader_parameter/joint = 0.07
+shader_parameter/damp_height = 14.0
+shader_parameter/streaks = 0.4

@@ -151,7 +151,7 @@ func _sync_titans() -> void:
 		if t.dead:
 			col = 0
 		elif t.act == t.Act.WINDUP:  # the pick-up crouch reads as winding up
-			col = 11 + clampi(int((1.0 - t.act_left / t.cfg.attack_windup) * 10.0), 0, 9)
+			col = 11 + clampi(int((1.0 - t.act_left / t.windup_time()) * 10.0), 0, 9)
 		var alpha: float = t._death / t.DEATH_TIME if t.dead else 1.0 - t._spawn / t.SPAWN_TIME * 0.6
 		_pose(s, _dir_for(s, t.facing), col, t._flash, t._punch, alpha)
 	for key in _titans.keys():
@@ -201,6 +201,8 @@ func _draw_overlay() -> void:
 			_hp_bar(t, c + Vector2(0, -t.radius - 10))
 			continue
 		var top: Vector2 = t.global_position - Vector2(0, FRAME_H * 0.9 * ART_SCALE * BODIES[t.kind][0] + 8.0)
+		if main.feedback.relay_active and main.player.shot_kills >= 2 and t.id == main.wave.relay_target_id:
+			main.feedback.draw_relay_marker(overlay, top, 1.0 / main.get_node("%Camera").zoom.x)
 		if t.act == t.Act.WINDUP:
 			overlay.draw_string(font, top + Vector2(-6, -8), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 30, Color(1, 0.3, 0.2))
 		_hp_bar(t, top)
