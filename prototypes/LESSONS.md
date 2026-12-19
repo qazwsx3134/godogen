@@ -31,6 +31,7 @@
 
 ## 測試與量測
 
+- **測試改了存檔路徑，卻還是讀到玩家的真實進度**（2026-12-18，ember-depths）→ autoload 的 `_ready` 在測試腳本換掉 `save_path`／`monument_path` 之前就已讀入 `user://` 裡的真實檔案；跨代保留的 profile（英魂、升級、檢查點）不會被 `reset()` 清掉，於是新一代從真實存檔的檢查點起步。測試開頭除了換路徑，也要手動清掉 profile 欄位（ember-depths 的 `_clear_profile()`）。
 - **用牆上時鐘（`Time.get_ticks_msec()`）做玩法邏輯，`--fixed-fps 60` 下十幾個測試連環失敗** → 用 `create_timer(秒, true, false, true)`（遊戲時間）或可注入的時鐘；`Tween` 要 `set_ignore_time_scale(true)`。（[testing-and-balance](godot-kit/skills/godot-prototype-to-itch/references/testing-and-balance.md#時間域陷阱最容易讓測試連環失敗的一個)、[CLAUDE.md](../CLAUDE.md) 2026-10-02） (×2：2026-11-04 debt-commission，kit 的 `haptics.gd` 用牆上時鐘算震動間隔，測試用 `create_timer` 等的遊戲時間比牆上快，第二下被當成太近吞掉 → 測試設 `haptics.clock`)
 - **headless 探針遇到 parse error 會卡到 timeout**；`var x := node.prop`（`node` 沒型別）會讓整支腳本 parse error → 臨時探針一律加 `timeout 120`，改寫成 `var x: bool = ...`。（[godot-prototype-to-itch](godot-kit/skills/godot-prototype-to-itch/SKILL.md)）
 - **兩個 Godot 測試程序同時跑會互刪存檔，假失敗** → debt-commission 的測試共用 `.cache/test-data`；完整測試、瀏覽器檢查、網頁重建一律依序跑；有測試在跑時 `verifier` 只做靜態檢查。（記憶檔 `godot-tests-run-sequentially`，2026-10-02）
@@ -147,12 +148,17 @@
 - **把 `debug/gdscript/warnings/untyped_declaration` 設成 Error，大半腳本編譯失敗、遊戲跑不起來**（2026-12-17，levi-strongest 19/48 支、parallax-camp 21/33 支，合計 252 處）→ 最常見的是 `for x in <沒標型別的 Array／Dictionary>` 的迴圈變數（字面值陣列也算；`Array[T]`、`range()` 不會報），其次是 `func():` lambda 沒寫 `-> void`／`-> bool`、`var x = X.new()`、`@onready var x = %Node`。修法：型別明確的直接標（字面值、常數表、節點、`for i: int in arr.size()`）；`X.new()` 改用 `:=`；資料來自 JSON 或存檔的 Dictionary、或陣列裡可能有已 free 的物件，就標 `: Variant`。已 free 的物件指派給有型別的變數會直接報錯，原本先檢查 `is_instance_valid` 的迴圈會被改壞。`unsafe_property_access`／`unsafe_method_access`／`unsafe_call_argument` 在這兩個原型各命中 1000 次以上（未標型別的 Dictionary 用 `.欄位` 存取也算），開成 Warn 會淹沒其他警告，所以維持 Ignore，只另外開 `unsafe_cast`、`missing_await`（Warn）。
 
 - **用細射線（`intersect_ray`）找「角色會撞到哪裡」，擦邊時對不上**（2026-12-11，levi-strongest 勾索）：射線是角色中心的一條線，角色本身有半徑；擦過樹幹時射線穿過去、身體卻撞上 → 用角色自己的形狀掃（`CharacterBody2D.test_move(global_transform, motion, collision)`，跟拖曳預覽同一套），接觸點就是真正的撞擊點。
-- **反彈遊戲的建築用圓形碰撞，角落與兩端能直接飛過去**（2026-12-14，levi-strongest 瑪利亞之牆）：房屋 10.7×16.4 m，碰撞圓直徑只有 12 m；原本的開場路線其實是擦過旅館角落才成立 → 建築用 `RectangleShape2D` 蓋住模型整個佔地（一樓是空的也一樣），尺寸從模型 AABB 量（`tools/maria_collision.gd`），測試檢查每棟模型佔地都在碰撞矩形內。
+- **反彈遊戲的建築用圓形碰撞，角落與兩端能直接飛過去**（2026-12-14，levi-strongest 瑪利亞之牆）：房屋 10.7×16.4 m，碰撞圓直徑只有 12 m；原本的開場路線其實是擦過旅館角落才成立 → 建築用 `RectangleShape2D` 蓋住模型整個佔地（一樓是空的也一樣），尺寸從模型 AABB 量（現由 `tools/maria_layout.gd` 產生，矩形跟著房屋的 Y 軸旋轉），測試檢查每棟模型佔地都在碰撞矩形內。
+- **「固體兩兩間距 ≥ 80 px」把一排相連的房屋判成窄縫**（2026-12-18，levi-strongest 瑪利亞之牆）：A、B、C 依序貼在一起，A 與 C 之間隔著 B 也量到 9 m，產生器怎麼推都收斂不了 → 量兩個固體的最近點時一併回傳縫的中點，中點落在第三棟裡就不算縫（`tools/maria_layout.gd` 的 `_filled`、`test_run.gd` 的 `_narrow_gaps`）。
 - **反彈物離牆太近、死巷，角色會在裡面一直彈**（2026-12-14，levi-strongest）：樹幹會補速，貼牆的窄縫能彈到 12 秒上限 → 排版規則「固體之間要嘛貼合、要嘛留 ≥ 80 px（4 個角色寬）」，死巷直接封掉，並用測試檢查所有固體兩兩間距；執行時再加保險：1 秒內在 60 px 範圍撞 6 次就結束這一發（`trap_*`）。
 - **畫在螢幕上的 3D 疊加線（用 `Camera3D.unproject_position` 投影的 `Line2D`）在鏡頭急轉時差一幀、起點沒接在角色身上**（2026-12-11，levi-strongest 勾索）：投影的節點比移動鏡頭的節點先跑 `_process`，用的是上一幀的鏡頭 → 投影的節點設較大的 `process_priority`（數字大的後跑）。點在鏡頭後方時 `unproject_position` 會給鏡像的座標，要先 `is_position_behind` 再隱藏。
 
 - **轉場中走進門卻沒反應，那扇門之後也失效**（2026-12-17，ember-depths）→ 門（Area2D）一碰到就把自己標成已用，但戰鬥端在淡入淡出期間（`_moving`）把它忽略，這一下就被吞掉了。新房間建好就解除移動鎖，淡入只是畫面效果；或改成由接收端決定是否消耗。機器人測試在新房間出現的下一幀就踩到門，才抓到這個問題。
 - **安全區的營火放在柱子上，永遠碰不到**（2026-12-17，ember-depths）→ 隨機柱子排法加上固定位置的道具，要對每一種排法檢查距離；長時間的機器人平衡探針會把它顯示成「卡在同一間房 300 秒」。
+
+- **`SurfaceTool.append_from()` 之後，先前用 `add_vertex()` 加的三角形全不見了**（2026-12-18，Godot 4.7，levi-strongest 城門）：併入的 mesh 有 index，SurfaceTool 改成依 index 輸出，沒 index 的頂點就不畫，城門只剩一圈浮雕 → 自己照 index 把對方的頂點一個個 `add_vertex()`（`tools/great_wall.gd` 的 `_merge`），或全程都用 index。
+- **由零件拼成的模型（木樑、屋瓦一片片）`ImporterMesh.generate_lods()` 的 LOD 永遠不換**（2026-12-18，Godot 4.7，Quaternius 村莊房屋）：它把誤差算成 5～12 m，要幾百公尺外才換，56 棟房屋在手機上全以 6k 三角形畫 → 取它算好的各級 index，自己用 `ArrayMesh.add_surface_from_arrays(..., lods)` 指定切換的誤差值（`tools/bake_village.gd`：45 m、110 m 換）。
+- **headless 模式存出的 MultiMesh 全是 0**：`--headless` 的 RenderingServer 是空殼，`set_instance_transform`／`set_instance_color` 寫進去的資料存檔時會丟掉，讀回也一樣讀不到；AABB 印出 0 就是這個徵兆（2026-12-18，cozy-isle）→ 烘焙或檢查 MultiMesh 要在真渲染器下跑（WSL 用 `xvfb-run -a godot ...`），見 [`build_oldtown_scenes.gd`](cozy-isle/tools/build_oldtown_scenes.gd)、[`test_oldtown.gd`](cozy-isle/tests/test_oldtown.gd)。
 
 ## 匯出與網頁版
 
@@ -215,6 +221,8 @@
 - **Godot 4.7 `fragment()` 內寫 `return`，`--headless` Dummy 測試全過，一進真實 OpenGL／Xvfb 卻報 `SHADER ERROR`**（2026-12-18，parallax-camp）→ `fragment()` 一律用 `if / else` 取代提早 `return`，且新寫 shader 必須跑 `xvfb-run` 實繪接觸表並目視確認無編譯錯誤與視覺瑕疵。（[VFX_CRAFT_LESSONS](godot-vfx/docs/VFX_CRAFT_LESSONS.md)）
 - **2D Shader 用 4×4 Bayer 抖動寫 `step(bay, val)`，空白 Quad 背景鋪滿整齊方格雜點**（2026-12-18，parallax-camp）→ Bayer 左上角 `bay == 0.0` 使 `step(0.0, 0.0) == 1.0`；一律改寫 `step(bay + 0.001, val) * step(0.01, val)`，外暈並乘上邊緣衰減，杜絕方格雜點與 Quad 裁切邊。（[VFX_CRAFT_LESSONS](godot-vfx/docs/VFX_CRAFT_LESSONS.md)）
 - **2D 觸地型技能特效（天柱、落雷、隕石、箭雨、震地環）直接生在角色座標，跳躍或高台邊施放時浮在空中**（2026-12-18，parallax-camp）→ 觸地特效與彈跳粒子在各自落點 X 向下做地形射線（`PhysicsRayQueryParameters2D`）求真實地面／平台高度再貼地生成，每個子落點獨立貼地。
+- **Blender Python 建模匯出的 GLB 在 Godot 顏色偏白**：Principled BSDF 的 Base Color 是線性值，把 sRGB 色碼直接填進去，到了 glTF／Godot 會再被當成線性轉一次（2026-12-18，cozy-isle）→ 填值前先把 sRGB 轉成線性，見 [`build_oldtown.py`](cozy-isle/tools/blender/build_oldtown.py) 的 `mat()`。
+- **Blender 5.3 能匯入與渲染 Gaussian Splat，但不能生成、訓練或匯出**（2026-12-18，cozy-isle）→ splat 要靠外部來源；用 `wm.ply_import` 匯入標準 3DGS PLY 會自動變成 `PointCloud.type == 'GAUSSIAN_SPLAT'`。研究與管線見 [GAUSSIAN-SPLAT-OLDTOWN](cozy-isle/docs/GAUSSIAN-SPLAT-OLDTOWN.md)。
 
 ## 音效與手機震動
 
